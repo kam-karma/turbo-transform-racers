@@ -257,7 +257,7 @@ def tub():
     white = 0xfbfbfa
     box((34, 3, 24), (0, 1.5, 0), 'plastic', white, bevel=0.6)
     for sx in (-1, 1):
-        box((5, 28, 24), (sx * 13.5, 15, 0), 'plastic', white, bevel=1.4, segs=3)
+        box((5, 26.2, 23.8), (sx * 13.5, 16.1, 0), 'plastic', white, bevel=1.4, segs=3)
         cyl(2.8, 23.7, (sx * 13.2, 29.2, 0), 'plastic', white, axis='z', verts=16)
         box((0.4, 20, 23.4), (sx * 16.15, 14, 0), 'plastic', 0xe8eef0)
 

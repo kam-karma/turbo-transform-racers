@@ -340,7 +340,7 @@ export function buildAnchors(kt: KurguTrack, batches: BatchSink, models: Readonl
       return
     }
     const mod = MODULES[a.kind]
-    const step = a.kind === 'books' || MODULES[a.kind] === books ? 13 : 24
+    const step = a.kind === 'books' || MODULES[a.kind] === books ? 16.5 : 24
     const [c0, c1] = furnitureCover(kt)[ai]
     let i = 0
     for (let s = c0 + step / 2; s < c1; s += step) {

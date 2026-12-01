@@ -219,8 +219,8 @@ def window():
 def curtain():
     """One curtain panel, 14 wide and 82 tall (top at y 0), gathered in soft folds, with rings."""
     me = bpy.data.meshes.new('curtain')
-    cols = 28
-    rows = 12
+    cols = 64
+    rows = 14
     verts = []
     faces = []
     for j in range(rows + 1):
@@ -229,7 +229,7 @@ def curtain():
         for i in range(cols + 1):
             u = i / cols
             x = (u - 0.5) * 14 * flare
-            z = 1.6 * math.sin(u * math.pi * 7) * (0.6 + 0.4 * j / rows)
+            z = 1.1 * math.sin(u * math.pi * 8) * (0.7 + 0.3 * j / rows)
             verts.append(B(x, y, z))
     for j in range(rows):
         for i in range(cols):
