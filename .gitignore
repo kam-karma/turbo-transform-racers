@@ -16,3 +16,4 @@ assets/ref/cdn-urls.json
 .env
 .env.*
 dist-crazygames/
+release/*.zip
