@@ -36,6 +36,9 @@ if '--check' in opt:
     kit_check.beauty(os.path.join(d, f'{car}-beauty.png'))
     kit_check.beauty(os.path.join(d, f'{car}-beauty2.png'), az=-145, el=24)
 if '--out' in opt:
-    spec.finish(objs)
+    objs = spec.finish(objs)
+    for o in objs:
+        print(f'  final {o.name:14s} {tris(o):6d} tris  mats={[m.name for m in o.data.materials]}')
+    print('FINAL TRIS', sum(tris(o) for o in objs))
     export_glb(opt['--out'])
     print('WROTE', opt['--out'], os.path.getsize(opt['--out']))

@@ -49,7 +49,7 @@ def _plane_basis(direction):
     return d, u, v
 
 
-def recess(name, tree, outline, to3d, direction, depth, mats, floor_mi=0, wall_mi=1, spacing=0.06, lift=0.35):
+def recess(name, tree, outline, to3d, direction, depth, mats, floor_mi=0, wall_mi=1, spacing=0.11, lift=0.35):
     """A recess cutter from a closed 2D outline [(a, b), …] (no repeated end point).
     to3d(a, b) -> a 3D point on the view plane in front of the body; rays go along `direction`.
     The floor lies `depth` under the surface (along the normal): glass, lens seat, intake."""
@@ -65,6 +65,9 @@ def recess(name, tree, outline, to3d, direction, depth, mats, floor_mi=0, wall_m
         for j in range(1, gy):
             a = min(xs) + (max(xs) - min(xs)) * i / gx
             b = min(ys) + (max(ys) - min(ys)) * j / gy
+            # a deterministic jitter keeps grid rows off exact alignments (exact-boolean slivers)
+            a += spacing * 0.17 * math.sin(i * 12.9898 + j * 78.233)
+            b += spacing * 0.17 * math.sin(i * 39.346 + j * 11.135)
             if _inside((a, b), outline) and _dist_to_poly((a, b), outline) > spacing * 0.45:
                 pts.append(Vector((a, b)))
     edges = [(i, (i + 1) % n) for i in range(n)]
@@ -76,6 +79,7 @@ def recess(name, tree, outline, to3d, direction, depth, mats, floor_mi=0, wall_m
         o = to3d(p.x, p.y)
         hit, nrm = cast(tree, o - d * 3.0, d)
         if hit is None:
+            print('  recess', name, 'ray missed at', tuple(round(c, 3) for c in o))
             hit, nrm = o, -d
         floor.append(bm.verts.new(hit - nrm * depth))
         top.append(bm.verts.new(hit - d * lift))

@@ -48,14 +48,14 @@ def tyre(bm, R, w, rim_r, segs=28, groove=0.022, mi=0):
     Rb = R - groove
     sw = R - rim_r
     prof = [
-        (-h + 0.03, rim_r), (-h + 0.004, rim_r + 0.18 * sw), (-h, rim_r + 0.5 * sw), (-h + 0.012, rim_r + 0.8 * sw),
+        (-h + 0.03, rim_r), (-h, rim_r + 0.5 * sw),
         (-h + 0.04, Rb - 0.012), (-h + 0.065, Rb), (-0.014, Rb), (0.014, Rb), (h - 0.065, Rb),
         (h - 0.04, Rb - 0.012), (h - 0.012, rim_r + 0.8 * sw), (h, rim_r + 0.5 * sw), (h - 0.004, rim_r + 0.18 * sw),
         (h - 0.03, rim_r),
     ]
     rings, _ = _revolve(bm, prof, segs)
     faces = []
-    rows = {5: [], 7: []}  # band faces between profile points 5-6 (row A) and 7-8 (row B)
+    rows = {3: [], 5: []}  # band faces between profile points 3-4 (row A) and 5-6 (row B)
     for k in range(len(rings)):
         a, b = rings[k], rings[(k + 1) % len(rings)]
         start = len(faces)
@@ -63,7 +63,7 @@ def tyre(bm, R, w, rim_r, segs=28, groove=0.022, mi=0):
         if k in rows:
             rows[k] = faces[start:]
     # raised tread blocks, the two rows staggered by one segment
-    pick = [f for j, f in enumerate(rows[5]) if j % 2 == 0] + [f for j, f in enumerate(rows[7]) if j % 2 == 1]
+    pick = [f for j, f in enumerate(rows[3]) if j % 2 == 0] + [f for j, f in enumerate(rows[5]) if j % 2 == 1]
     res = bmesh.ops.extrude_discrete_faces(bm, faces=pick)
     for f in res['faces']:
         mid = f.calc_center_median()
@@ -84,7 +84,7 @@ def rim(bm, R_rim, x_o, style='dish', segs=24, mi=0, mi_dark=None, spokes=5):
     if style == 'dish':
         prof = [(x_o - 0.09, 0), (x_o - 0.09, r), (x_o, r), (x_o + 0.004, 0.93 * r), (x_o - 0.012, 0.84 * r),
                 (x_o - 0.034, 0.72 * r), (x_o - 0.038, 0.5 * r), (x_o - 0.018, 0.44 * r), (x_o - 0.014, 0.36 * r),
-                (x_o + 0.012, 0.3 * r), (x_o + 0.03, 0.17 * r), (x_o + 0.035, 0)]
+                (x_o + 0.004, 0.3 * r), (x_o + 0.014, 0.17 * r), (x_o + 0.017, 0)]
         rings, _ = _revolve(bm, prof, segs)
         out = []
         for a, b in zip(rings, rings[1:]):
@@ -120,13 +120,13 @@ def rim(bm, R_rim, x_o, style='dish', segs=24, mi=0, mi_dark=None, spokes=5):
             f.material_index = mi
 
 
-def wheel(name, centre, R, w, side, mats, style='dish', rim_frac=0.54, segs=28):
+def wheel(name, centre, R, w, side, mats, style='dish', rim_frac=0.54, segs=24):
     """A wheel object at `centre` (axle point; tyre outer face at centre.x + side*w/2).
     mats = (tyre material, rim material[, dark material])."""
     bm = bmesh.new()
     rim_r = R * rim_frac
     tyre(bm, R, w, rim_r, segs=segs, mi=0)
-    rim(bm, rim_r * 1.02, w / 2 - 0.035, style=style, segs=24, mi=1, mi_dark=2 if len(mats) > 2 else 1)
+    rim(bm, rim_r * 1.02, w / 2 - 0.035, style=style, segs=18, mi=1, mi_dark=2 if len(mats) > 2 else 1)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     if side < 0:
         bm.transform(__import__('mathutils').Matrix.Scale(-1, 4, (1, 0, 0)))

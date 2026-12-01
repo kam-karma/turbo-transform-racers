@@ -72,6 +72,29 @@ WINDSCREEN_BOTTOM = [(640, 628), (560, 632)]
 REAR_WINDOW = {'cx': 686.5, 'cy': 539, 'rx': 152, 'ry': 61, 'sq': 3.4}
 
 
+# lamps: front (front px), rear (back px); radii in px of that view
+HEADLIGHT = {'u': 439, 'v': 753, 'lens': 44, 'bezel': 54, 'tilt': 0.45}
+TAILLIGHT = {'u': 455.5, 'v': 725.5, 'lens': 33, 'tilt': 0.5}
+# front intake slot (front px), rear diffuser notch (back px), exhaust tips (back px + side px)
+INTAKE = {'u': 687, 'v': 884, 'rx': 166, 'ry': 24, 'sq': 5, 'depth': 0.05}
+DIFFUSER = {'half': 214, 'top': 868, 'depth_px': 70}
+EXHAUST = {'us': [520.5, 570.5], 'v': 900.5, 'r': 22, 'tip_x': 1252, 'len_px': 80}
+# stripe (front px half-widths): pink core to 73.5, white pinstripe to 96.5
+STRIPE = {'core': 73.5, 'pin': 96.5}
+# grooves: door seam (side px), bonnet line (front px, left half; mirrored)
+DOOR_SEAM = [(589, 640), (585, 700), (584, 800), (586, 852), (594, 876), (612, 887), (700, 889), (768, 887),
+             (787, 878), (799, 850), (811, 762), (822, 682), (831, 614)]
+BONNET_SEAM = [(497, 650), (512, 680), (532, 708), (560, 732), (600, 750), (650, 757), (688, 758)]
+HANDLE = {'x': 768, 'y': 657, 'len': 64, 'h': 15}
+B_PILLAR = {'x0': 827, 'y0': 474, 'x1': 830, 'y1': 612, 'w': 11}
+# rear wing (stock_spoiler): end-plate paddle (side px), blade airfoil (side px), span and posts (back px)
+WING_PLATE = [(1112, 546), (1117, 529), (1134, 518), (1180, 505), (1228, 491), (1249, 487), (1258, 495),
+              (1256, 514), (1244, 529), (1200, 545), (1150, 557), (1125, 562), (1114, 557)]
+WING_BLADE = [(1122, 543), (1140, 530), (1190, 516), (1240, 502), (1250, 506), (1244, 520), (1196, 536), (1140, 550),
+              (1125, 552)]
+WING = {'half_span': 279, 'plate_half': 11, 'post_u': 163, 'post_w': 13,
+        'post': [(1148, 625), (1166, 546), (1204, 536), (1196, 625)]}
+
 def build(stage='all'):
     import kit_build as kb
     spec = __import__(__name__)
@@ -83,4 +106,5 @@ def build(stage='all'):
 
 
 def finish(objs):
-    pass
+    import kit_build as kb
+    return kb.assemble(objs)
