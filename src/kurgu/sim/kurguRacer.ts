@@ -16,8 +16,13 @@ export interface DroppedPart { readonly s: number; readonly d: number; readonly 
 export interface KurguState {
   readonly r: RacerState
   readonly lo: Loadout
-  /** The gate being driven and whether on its detour. */
-  readonly route: { readonly gate: number; readonly alt: boolean } | null
+  /**
+   * The gate being driven and whether on its detour. It is chosen before the detour lane starts
+   * to swing out (so the car never jumps onto it) and kept until the lane has swung back in
+   * after the gate (so the car never jumps off it); `on` marks the stretch where the gate's
+   * rules (form, slower lane) apply: from just before s0 to s1.
+   */
+  readonly route: { readonly gate: number; readonly alt: boolean; readonly on: boolean } | null
   readonly nextGate: number
   readonly nextRow: number
   readonly nextObs: number
@@ -163,14 +168,25 @@ function magnetPull(m: Mut, kt: KurguTrack, ev: KurguEvent[]): void {
   if (i !== r.nextCoin) m.r = { ...r, nextCoin: i, coins: r.coins + got }
 }
 
+/** Metres before a gate where its rules start to apply (the form switch, the slower lane). */
+const engageAt = (speed: number): number => Math.max(12, speed * 0.8)
+
 function decideGate(m: Mut, kt: KurguTrack, ev: KurguEvent[]): void {
   const r = m.r
-  if (m.route !== null && r.s >= kt.def.gates[m.route.gate].s1) m.route = null
-  if (m.route !== null || m.nextGate >= kt.def.gates.length) return
+  if (m.route !== null) {
+    const cur = kt.def.gates[m.route.gate]
+    // The detour lane is back on the main one: forget the gate.
+    if (r.s >= kt.altSpan(cur).b) m.route = null
+    else if (!m.route.on && r.s < cur.s1 && r.s >= cur.s0 - engageAt(r.speed)) m.route = { ...m.route, on: true }
+    else if (m.route.on && r.s >= cur.s1) m.route = { ...m.route, on: false }
+  }
+  if (m.nextGate >= kt.def.gates.length) return
   const g = kt.def.gates[m.nextGate]
-  if (r.s < g.s0 - Math.max(12, r.speed * 0.8)) return
+  // Decided before its detour lane starts to swing out, and never while inside another gate.
+  if (r.s < Math.min(kt.altSpan(g).a - 2, g.s0 - engageAt(r.speed))) return
+  if (m.route !== null && r.s < kt.def.gates[m.route.gate].s1) return
   const ok = canPass(g, m.lo, m.flightT)
-  m.route = { gate: g.index, alt: !ok }
+  m.route = { gate: g.index, alt: !ok, on: r.s >= g.s0 - engageAt(r.speed) }
   m.nextGate++
   if (ok) m.gatesOk++
   else m.gatesAlt++
@@ -260,9 +276,9 @@ export function stepKurgu(k: KurguState, inp: RaceInput, base: RacerParams, kt: 
   if (k.r.finished || !(dt > 0)) return { st: k, events }
   const m: Mut = { ...k }
   decideGate(m, kt, events)
-  const gate = m.route === null ? null : kt.def.gates[m.route.gate]
+  const gate = m.route === null || !m.route.on ? null : kt.def.gates[m.route.gate]
   const form = gate === null ? 'car' : formFor(gate, m.route?.alt === true)
-  const track = m.route?.alt === true ? kt.alt : kt.main
+  const track = gate !== null && m.route?.alt === true ? kt.alt : kt.main
   const params = paramsFor(base, m, kt, gate)
   magnetPull(m, kt, events)
   const s0 = m.r.s

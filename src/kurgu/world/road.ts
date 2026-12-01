@@ -10,9 +10,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { GateDef, KurguTrack } from '../sim/kurguTrack'
 import { altPoint } from '../sim/layout'
 import { Batch, BOX, trs } from './batch'
+import { furnitureCover } from './furniture'
 import type { Materials } from './materials'
 import { mergeIndexed, samplesBetween, sweepFrames, type FrameFn, type PStrip } from './sweep'
-import { chevronTexture, climbTexture, deckTexture, waterTexture } from './textures'
+import { deckSurface } from './surfaces'
+import { chevronTexture, climbTexture, waterTexture } from './textures'
 
 export const PIECE_M = 16
 const RAIL_H = 1.15
@@ -27,16 +29,41 @@ const CHANNEL = new THREE.Color(0x1f8fb0)
 
 const pieceColor = (pal: readonly THREE.Color[]) => (s: number): THREE.Color => pal[Math.floor(s / PIECE_M) % pal.length]
 
-function railStrips(h: number, pal: readonly THREE.Color[]): PStrip[] {
+/** The rail on one side (+1 left, -1 right) of a deck of half-width h. */
+function railStrip(h: number, pal: readonly THREE.Color[], side: 1 | -1): PStrip {
   const c = pieceColor(pal)
-  return [
-    { pts: [{ d: h + RAIL_W, y: BASE_Y }, { d: h + RAIL_W, y: RAIL_H - 0.35 }, { d: h + RAIL_W - 0.25, y: RAIL_H }, { d: h + 0.25, y: RAIL_H }, { d: h, y: RAIL_H - 0.35 }, { d: h, y: 0 }], color: c },
-    { pts: [{ d: -h, y: 0 }, { d: -h, y: RAIL_H - 0.35 }, { d: -h - 0.25, y: RAIL_H }, { d: -h - RAIL_W + 0.25, y: RAIL_H }, { d: -h - RAIL_W, y: RAIL_H - 0.35 }, { d: -h - RAIL_W, y: BASE_Y }], color: c },
-    { pts: [{ d: -h - RAIL_W, y: BASE_Y }, { d: h + RAIL_W, y: BASE_Y }], color: () => BASE },
-  ]
+  if (side > 0) return { pts: [{ d: h + RAIL_W, y: BASE_Y }, { d: h + RAIL_W, y: RAIL_H - 0.35 }, { d: h + RAIL_W - 0.25, y: RAIL_H }, { d: h + 0.25, y: RAIL_H }, { d: h, y: RAIL_H - 0.35 }, { d: h, y: 0 }], color: c }
+  return { pts: [{ d: -h, y: 0 }, { d: -h, y: RAIL_H - 0.35 }, { d: -h - 0.25, y: RAIL_H }, { d: -h - RAIL_W + 0.25, y: RAIL_H }, { d: -h - RAIL_W, y: RAIL_H - 0.35 }, { d: -h - RAIL_W, y: BASE_Y }], color: c }
 }
 
-const deckStrip = (h: number, y = 0): PStrip => ({ pts: [{ d: h, y, u: 0 }, { d: -h, y, u: 1 }] })
+const baseStrip = (h: number): PStrip => ({ pts: [{ d: -h - RAIL_W, y: BASE_Y }, { d: h + RAIL_W, y: BASE_Y }], color: () => BASE })
+
+/** Contiguous runs of the samples where `keep` holds (at least two samples each). */
+function runs(ss: readonly number[], keep: (s: number) => boolean): number[][] {
+  const out: number[][] = []
+  let cur: number[] = []
+  for (const s of ss) {
+    if (keep(s)) cur.push(s)
+    else {
+      if (cur.length > 1) out.push(cur)
+      cur = []
+    }
+  }
+  if (cur.length > 1) out.push(cur)
+  return out
+}
+
+/** Sideways offset of a gate's side lane from the main lane at s (0 for gaps: that lane is below). */
+function laneOffset(kt: KurguTrack, g: GateDef, s: number): number {
+  return g.kind === 'gap' ? 0 : Math.abs(g.alt.side) * kt.altBlend(g, s)
+}
+
+/** Clear of each other: the lane's inner rail and the main road's rail on that side both fit. */
+const SEPARATE = 2 * 7 + 2 * RAIL_W - 0.05
+
+/** The deck, split in eight across so its texture stays straight on banked curves (no kinks along the quad diagonals). */
+let deckCols = 8
+const deckStrip = (h: number, y = 0): PStrip => ({ pts: Array.from({ length: deckCols + 1 }, (_, i) => ({ d: h - (2 * h * i) / deckCols, y, u: i / deckCols })) })
 
 export interface RoadView {
   readonly group: THREE.Group
@@ -64,9 +91,14 @@ function pierGeometry(): THREE.BufferGeometry {
 }
 
 export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadView {
+  // Low: half the deck columns and longer sample steps (the road is a big share of the triangles).
+  deckCols = decor >= 1 ? 8 : 4
+  const coarse = decor >= 1 ? 1 : 1.6
   const group = new THREE.Group()
-  const deckTex = deckTexture()
-  const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.55, envMapIntensity: 0.7 })
+  const deck = deckSurface(decor >= 1 ? 1024 : 512)
+  const deckTex = deck.map
+  // Satin moulded plastic (a clear coat glared white against the garden sky).
+  const deckMat = new THREE.MeshStandardMaterial({ map: deck.map, normalMap: deck.normalMap, roughnessMap: deck.roughnessMap, roughness: 1, envMapIntensity: 0.35, normalScale: new THREE.Vector2(0.8, 0.8) })
   const climbTex = climbTexture()
   const climbMat = new THREE.MeshStandardMaterial({ map: climbTex, roughness: 0.45 })
   const wTex = waterTexture()
@@ -74,12 +106,14 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
   const waterMat = new THREE.MeshStandardMaterial({ map: wTex, color: 0x9be8ff, transparent: true, opacity: 0.82, roughness: 0.06, envMapIntensity: 1.6, emissive: 0x0a4a66, emissiveIntensity: 0.25 })
   const lipTex = chevronTexture('#ffcf3a', '#ff5a5a')
   const lipMat = new THREE.MeshStandardMaterial({ map: lipTex, roughness: 0.4 })
-  const owned: { dispose(): void }[] = [deckTex, deckMat, climbTex, climbMat, wTex, waterMat, lipTex, lipMat]
+  const owned: { dispose(): void }[] = [deckTex, deck.normalMap, deck.roughnessMap, deckMat, climbTex, climbMat, wTex, waterMat, lipTex, lipMat]
   const main: FrameFn = (s) => kt.main.frameAt(s)
   const sections = kt.main.def.sections
   const piers: Pier[] = []
-  const anchors = kt.def.anchors
-  const onFurniture = (s: number): boolean => anchors.some((a) => s > a.s0 - 6 && s < a.s1 + 6)
+  const sideGates = kt.def.gates.filter((g) => g.kind !== 'gap')
+  const railCut = (side: 1 | -1, s: number): boolean => sideGates.some((g) => Math.sign(g.alt.side) === side && s >= kt.altSpan(g).a && s <= kt.altSpan(g).b && laneOffset(kt, g, s) < SEPARATE)
+  const cover = furnitureCover(kt)
+  const onFurniture = (s: number): boolean => cover.some(([a, b]) => s > a - 6 && s < b + 6)
 
   // Main road, in chunks for frustum culling.
   let start = 0
@@ -97,18 +131,21 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
     const h = (sec.width ?? 14) / 2
     let bend = 0
     for (let s = s0; s <= s1; s += 8) bend = Math.max(bend, Math.abs(kt.main.frameAt(s).curvH), Math.abs(kt.main.frameAt(s).curvV))
-    const ss = samplesBetween(s0, s1, bend > 0.004 ? 2.5 : 5)
+    const ss = samplesBetween(s0, s1, (bend > 0.004 ? 2.5 : 5) * coarse)
     if (sec.surface === 'gap') {
       // Lips on both edges of the gap.
       for (const [a, b] of [[s0 - 5, s0], [s1, s1 + 5]]) group.add(new THREE.Mesh(sweepFrames(main, samplesBetween(a, b, 1), [deckStrip(h, 0.04)], 5), lipMat))
       continue
     }
+    // Where a side lane branches off or joins, the main road is open on that side (no rail
+    // for the car to drive through); both rails return once the lanes are apart.
+    for (const side of [1, -1] as const) for (const run of runs(ss, (s) => !railCut(side, s))) rails.push(sweepFrames(main, run, [railStrip(h, RAINBOW, side)]))
     if (sec.surface === 'water') {
-      rails.push(sweepFrames(main, ss, [...railStrips(h, RAINBOW), { pts: [{ d: h, y: -1.4 }, { d: -h, y: -1.4 }], color: () => CHANNEL }]))
+      rails.push(sweepFrames(main, ss, [baseStrip(h), { pts: [{ d: h, y: -1.4 }, { d: -h, y: -1.4 }], color: () => CHANNEL }]))
       const surf = sweepFrames(main, ss, [deckStrip(h, -0.3)], 24)
       group.add(new THREE.Mesh(surf, waterMat))
     } else {
-      rails.push(sweepFrames(main, ss, railStrips(h, RAINBOW)))
+      rails.push(sweepFrames(main, ss, [baseStrip(h)]))
       if (sec.surface === 'climb') group.add(new THREE.Mesh(sweepFrames(main, ss, [deckStrip(h)], 8), climbMat))
       else decks.push(sweepFrames(main, ss, [deckStrip(h)], PIECE_M))
     }
@@ -130,6 +167,10 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
   // Detour lanes.
   for (const g of kt.def.gates) buildDetour(kt, g, group, deckMat, mats, piers)
 
+  // Fewer draw calls: everything swept so far (chunks, detour lanes, lips, climbs, water) is
+  // merged per material within cells of the floor plan, small enough to cull (bigger on Low).
+  mergeInCells(group, decor >= 1 ? 420 : 1100)
+
   // Joint clips on the rails, every piece.
   const clips = new Batch()
   const clipGeo = BOX()
@@ -138,7 +179,8 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
     const f = kt.main.frameAt(s)
     const h = f.width / 2
     const yaw = Math.atan2(f.t.x, f.t.z)
-    for (const side of [1, -1]) {
+    for (const side of [1, -1] as const) {
+      if (railCut(side, s)) continue
       const p = kt.main.toWorld(s, side * (h + RAIL_W / 2), RAIL_H)
       clips.add(clipGeo, trs(p.x, p.y, p.z, -f.pitch, yaw, 0, RAIL_W + 0.35, 0.45, 1.1), 0xfff6e0)
     }
@@ -166,12 +208,21 @@ function buildDetour(kt: KurguTrack, g: GateDef, group: THREE.Group, deckMat: TH
     const f = kt.main.frameAt(s)
     return { pos: altPoint(kt, g, s, 0, -0.06), left: f.left, up: f.up }
   }
-  const e = 22
-  const ss = samplesBetween(g.s0 - e, g.s1 + e, 2).filter((s) => kt.altBlend(g, s) > 0.12)
-  if (ss.length < 2) return
+  const span = kt.altSpan(g)
   const h = kt.main.frameAt((g.s0 + g.s1) / 2).width / 2
+  // A side lane starts where its deck meets the main deck's edge (never lying on it: no
+  // z-fighting, no rail across the main road) and gets its inner rail once the two are apart;
+  // the lane under a gap is drawn all the way (no main deck above it there).
+  const all = samplesBetween(span.a, span.b, 2)
+  const ss = all.filter((s) => g.kind === 'gap' || laneOffset(kt, g, s) >= 2 * h - 0.3)
+  if (ss.length < 2) return
+  const outer = (g.kind === 'gap' ? 1 : Math.sign(g.alt.side)) as 1 | -1
   group.add(new THREE.Mesh(sweepFrames(lane, ss, [deckStrip(h)], PIECE_M), deckMat))
-  group.add(new THREE.Mesh(sweepFrames(lane, ss, railStrips(h, DETOUR)), mats.plastic))
+  const strips = [railStrip(h, DETOUR, outer), baseStrip(h), ...(g.kind === 'gap' ? [railStrip(h, DETOUR, -1)] : [])]
+  group.add(new THREE.Mesh(sweepFrames(lane, ss, strips), mats.plastic))
+  if (g.kind !== 'gap') {
+    for (const run of runs(ss, (s) => laneOffset(kt, g, s) >= SEPARATE)) group.add(new THREE.Mesh(sweepFrames(lane, run, [railStrip(h, DETOUR, -outer as 1 | -1)]), mats.plastic))
+  }
   for (let i = 0; i < ss.length; i += 10) {
     const s = ss[i]
     for (const side of [1, -1]) {
@@ -219,4 +270,24 @@ function buildPiers(piers: readonly Pier[], decor: number, owned: { dispose(): v
   im.receiveShadow = true
   im.computeBoundingSphere()
   return im
+}
+
+/** Merges the indexed meshes of `group` that share a material and a cell of the floor plan. */
+function mergeInCells(group: THREE.Group, cell: number): void {
+  const bins = new Map<string, THREE.Mesh[]>()
+  for (const o of [...group.children]) {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || o.geometry.getIndex() === null) continue
+    const g = o.geometry as THREE.BufferGeometry
+    if (g.boundingSphere === null) g.computeBoundingSphere()
+    const c = (g.boundingSphere as THREE.Sphere).center
+    const key = `${(o.material as THREE.Material).uuid}|${Math.floor(c.x / cell)}|${Math.floor(c.z / cell)}`
+    const list = bins.get(key) ?? []
+    list.push(o)
+    bins.set(key, list)
+  }
+  for (const list of bins.values()) {
+    if (list.length < 2) continue
+    for (const m of list) group.remove(m)
+    group.add(new THREE.Mesh(mergeIndexed(list.map((m) => m.geometry as THREE.BufferGeometry)), list[0].material))
+  }
 }

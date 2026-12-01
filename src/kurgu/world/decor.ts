@@ -78,11 +78,13 @@ export function buildDecor(kt: KurguTrack, lay: HouseLayout, batches: BatchSink,
       placed.push({ x: spot.x, z: spot.z, r: def.r + 6 })
       blobs.push({ x: spot.x, z: spot.z, w: def.r * 2.4, l: def.r * 2.4, yaw })
     }
-    for (let z = room.z0 + 24; z < room.z1 - 24; z += spacing) {
-      for (let x = lay.x0 + 26; x < lay.x1 - 26; x += spacing) {
+    // The open garden is huge: its flowers stand a little further apart (triangle budget).
+    const sp = room.zone === 'bahce' ? spacing * 1.3 : room.zone === 'cocuk' ? spacing * 1.25 : spacing
+    for (let z = room.z0 + 24; z < room.z1 - 24; z += sp) {
+      for (let x = lay.x0 + 26; x < lay.x1 - 26; x += sp) {
         const def = set.floor[Math.floor(rnd() * set.floor.length) % set.floor.length]
-        const px = x + (rnd() - 0.5) * spacing * 0.7
-        const pz = z + (rnd() - 0.5) * spacing * 0.7
+        const px = x + (rnd() - 0.5) * sp * 0.7
+        const pz = z + (rnd() - 0.5) * sp * 0.7
         if (rnd() < 0.5 || !hash.clear(px, pz, def.r, def.h) || !free(px, pz, def.r)) continue
         const yaw = rnd() * Math.PI * 2
         def.build(new Placer(batches, px, 0, pz, yaw), rnd)

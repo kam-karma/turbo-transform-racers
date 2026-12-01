@@ -16,7 +16,7 @@ export const DEVEV_4 = kurguTrack('devev4', 'Bahçe Turu', [
   { len: 90, surface: 'road', coins: { n: 4, d: 0 } },
   { len: 220, surface: 'road', turn: 180, row: 'float|propeller|bigwheel', rowAt: 150, coins: { n: 6, d: -3 } },
   { len: 60, surface: 'road' },
-  { len: 160, surface: 'water', width: 16, coins: { n: 6, d: 3 } },
+  { len: 160, surface: 'water', coins: { n: 6, d: 3 } },
   { len: 80, surface: 'road', coins: { n: 3, d: 0 } },
   { len: 220, surface: 'road', turn: -180 },
   { len: 80, surface: 'road' },
@@ -24,7 +24,7 @@ export const DEVEV_4 = kurguTrack('devev4', 'Bahçe Turu', [
   // Flower garden (right-first)
   { len: 60, surface: 'road', zone: 'bahce', row: 'treads|wing|rocket', rowAt: 30 },
   { len: 110, surface: 'road', turn: -90, coins: { n: 4, d: 0 } },
-  { len: 60, surface: 'climb', pitchTo: 30, width: 12 },
+  { len: 60, surface: 'climb', pitchTo: 30 },
   { len: 50, surface: 'road', pitchTo: 0, under: 'pot' },
   { len: 220, surface: 'road', turn: 180, under: 'bench', coins: { n: 8, d: 0 }, hidden: { at: 110, d: 5.5, part: 'magnet' } },
   { len: 60, surface: 'road', pitchTo: 5, ramp: true, under: 'bench' },

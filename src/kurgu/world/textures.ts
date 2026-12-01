@@ -40,44 +40,6 @@ function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, rot:
   c.closePath()
 }
 
-/** Toy-track deck: glossy violet moulded plastic, one 16 m piece per texture tile (v). */
-export const deckTexture = (): THREE.CanvasTexture => canvasTex(256, 512, (c, w, h) => {
-  const g = c.createLinearGradient(0, 0, w, 0)
-  g.addColorStop(0, '#6a4fd8')
-  g.addColorStop(0.12, '#8a6cf2')
-  g.addColorStop(0.5, '#9a7ef8')
-  g.addColorStop(0.88, '#8a6cf2')
-  g.addColorStop(1, '#6a4fd8')
-  c.fillStyle = g
-  c.fillRect(0, 0, w, h)
-  speckle(c, w, h, 2000, 0.04, 3)
-  // Two moulded lane grooves with a light catch on one edge.
-  for (const x of [0.3, 0.7]) {
-    c.fillStyle = 'rgba(40,20,110,0.35)'
-    c.fillRect(x * w - 6, 0, 12, h)
-    c.fillStyle = 'rgba(255,255,255,0.35)'
-    c.fillRect(x * w + 5, 0, 2, h)
-  }
-  // Edge lines and centre dashes.
-  c.fillStyle = 'rgba(255,255,255,0.8)'
-  c.fillRect(10, 0, 6, h)
-  c.fillRect(w - 16, 0, 6, h)
-  c.fillStyle = '#ffd34d'
-  for (let y = 48; y < h; y += 128) {
-    c.beginPath(); c.roundRect(w / 2 - 6, y, 12, 52, 6); c.fill()
-  }
-  // The joint between two pieces, with puzzle tabs and rivets.
-  c.fillStyle = 'rgba(30,10,80,0.55)'
-  c.fillRect(0, 0, w, 6)
-  c.fillStyle = '#9a7ef8'
-  for (const x of [0.18, 0.82]) {
-    c.beginPath(); c.arc(x * w, 7, 13, 0, Math.PI); c.fill()
-    c.strokeStyle = 'rgba(30,10,80,0.5)'; c.lineWidth = 3; c.stroke()
-  }
-  c.fillStyle = 'rgba(255,255,255,0.55)'
-  for (const x of [0.06, 0.94]) for (const y of [26, h - 20]) { c.beginPath(); c.arc(x * w, y, 4, 0, Math.PI * 2); c.fill() }
-})
-
 /** Climb deck: treads moulded across the track. */
 export const climbTexture = (): THREE.CanvasTexture => canvasTex(256, 256, (c, w, h) => {
   c.fillStyle = '#ffd36b'
@@ -89,89 +51,6 @@ export const climbTexture = (): THREE.CanvasTexture => canvasTex(256, 256, (c, w
     c.fillRect(0, y + 12, w, 3)
   }
 })
-
-const FLOOR: Readonly<Record<ZoneId, Draw>> = {
-  cocuk: (c, w, h) => {
-    // Honey oak planks.
-    const rows = 8
-    for (let i = 0; i < rows; i++) {
-      const tone = [0xd9a066, 0xcf955c, 0xe0aa72, 0xc98d55][i % 4]
-      c.fillStyle = `#${tone.toString(16)}`
-      c.fillRect(0, (i * h) / rows, w, h / rows)
-      c.strokeStyle = 'rgba(110,60,25,0.25)'
-      for (let k = 0; k < 14; k++) {
-        c.beginPath()
-        const y = (i * h) / rows + 4 + ((k * 7) % (h / rows - 8))
-        c.moveTo(0, y)
-        c.bezierCurveTo(w * 0.3, y + 3, w * 0.6, y - 3, w, y + 1)
-        c.stroke()
-      }
-      c.fillStyle = 'rgba(80,40,15,0.55)'
-      c.fillRect(0, (i * h) / rows, w, 3)
-      c.fillRect(((i * 37) % 8) * (w / 8), (i * h) / rows, 3, h / rows)
-    }
-  },
-  mutfak: (c, w, h) => {
-    const n = 4
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        c.fillStyle = (i + j) % 2 === 0 ? '#f4efe6' : '#3e6f8f'
-        c.fillRect((i * w) / n, (j * h) / n, w / n, h / n)
-      }
-    }
-    c.strokeStyle = 'rgba(60,50,40,0.35)'
-    c.lineWidth = 3
-    for (let i = 0; i <= n; i++) {
-      c.beginPath(); c.moveTo((i * w) / n, 0); c.lineTo((i * w) / n, h); c.stroke()
-      c.beginPath(); c.moveTo(0, (i * h) / n); c.lineTo(w, (i * h) / n); c.stroke()
-    }
-    speckle(c, w, h, 3000, 0.05, 5)
-  },
-  banyo: (c, w, h) => {
-    c.fillStyle = '#cfeee9'
-    c.fillRect(0, 0, w, h)
-    const n = 8
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        c.fillStyle = (i * 3 + j * 5) % 7 === 0 ? '#9fdcd6' : '#e2f6f3'
-        c.fillRect((i * w) / n + 2, (j * h) / n + 2, w / n - 4, h / n - 4)
-      }
-    }
-    speckle(c, w, h, 2000, 0.04, 7)
-  },
-  bahce: (c, w, h) => {
-    c.fillStyle = '#6dbb45'
-    c.fillRect(0, 0, w, h)
-    let a = 9
-    const rnd = (): number => ((a = (a * 16807) % 2147483647) / 2147483647)
-    for (let i = 0; i < 7000; i++) {
-      const x = rnd() * w
-      const y = rnd() * h
-      c.strokeStyle = ['#4f9a33', '#86d05a', '#5fae3b', '#9be06c'][i % 4]
-      c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(x + (rnd() - 0.5) * 4, y - 4 - rnd() * 6)
-      c.stroke()
-    }
-  },
-  garaj: (c, w, h) => {
-    c.fillStyle = '#7f888f'
-    c.fillRect(0, 0, w, h)
-    speckle(c, w, h, 9000, 0.14, 11)
-    c.fillStyle = 'rgba(30,30,40,0.22)'
-    for (const [x, y, r] of [[0.3, 0.6, 50], [0.75, 0.25, 34]]) {
-      c.beginPath(); c.ellipse(x * w, y * h, r, r * 0.7, 0.4, 0, Math.PI * 2); c.fill()
-    }
-    // Painted parking stripe and slab joints.
-    c.fillStyle = 'rgba(255,205,60,0.85)'
-    c.fillRect(w * 0.47, 0, w * 0.06, h)
-    c.strokeStyle = 'rgba(40,40,50,0.45)'
-    c.lineWidth = 3
-    c.strokeRect(0, 0, w, h)
-  },
-}
-
-export const floorTexture = (zone: ZoneId): THREE.CanvasTexture => canvasTex(512, 512, FLOOR[zone])
 
 /** The blue star rug of the kid's room (concept art). */
 export const rugTexture = (): THREE.CanvasTexture => canvasTex(1024, 1024, (c, w, h) => {
@@ -341,3 +220,63 @@ export const chevronTexture = (a: string, b: string): THREE.CanvasTexture => can
     c.fill()
   }
 })
+
+/** Sunlight a window throws on the floor: four soft panes split by the cross bars. */
+export const windowLightTexture = (): THREE.CanvasTexture => canvasTex(256, 256, (c, w, h) => {
+  c.fillStyle = '#000'
+  c.fillRect(0, 0, w, h)
+  c.filter = 'blur(7px)'
+  c.fillStyle = 'rgb(255,226,170)'
+  const m = 28
+  const bar = 10
+  const pw = (w - 2 * m - bar) / 2
+  const ph = (h - 2 * m - bar) / 2
+  for (const i of [0, 1]) for (const j of [0, 1]) c.fillRect(m + i * (pw + bar), m + j * (ph + bar), pw, ph)
+  c.filter = 'none'
+}, false)
+
+/** The house seen from the garden: painted clapboard siding with soft shadow lines. */
+export const facadeTexture = (): THREE.CanvasTexture => canvasTex(512, 512, (c, w, h) => {
+  c.fillStyle = '#f1e6d2'
+  c.fillRect(0, 0, w, h)
+  const rows = 12
+  for (let i = 0; i < rows; i++) {
+    const y = (i * h) / rows
+    const g = c.createLinearGradient(0, y, 0, y + h / rows)
+    g.addColorStop(0, 'rgba(120,90,60,0.28)')
+    g.addColorStop(0.18, 'rgba(255,255,255,0.12)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = g
+    c.fillRect(0, y, w, h / rows)
+  }
+  speckle(c, w, h, 3000, 0.04, 23)
+})
+
+/** The window view at night: deep blue sky, stars, a crescent moon, lit windows next door. */
+export const nightWindowTexture = (): THREE.CanvasTexture => canvasTex(512, 512, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, '#0b1238')
+  g.addColorStop(0.65, '#1d2a66')
+  g.addColorStop(1, '#2b3570')
+  c.fillStyle = g
+  c.fillRect(0, 0, w, h)
+  let a = 29
+  const rnd = (): number => ((a = (a * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < 90; i++) {
+    c.fillStyle = `rgba(255,250,220,${0.4 + rnd() * 0.6})`
+    const r = rnd() < 0.85 ? 1.2 : 2.4
+    c.beginPath(); c.arc(rnd() * w, rnd() * h * 0.62, r, 0, Math.PI * 2); c.fill()
+  }
+  c.fillStyle = '#fff3c4'
+  c.beginPath(); c.arc(380, 110, 40, 0, Math.PI * 2); c.fill()
+  c.fillStyle = '#152060'
+  c.beginPath(); c.arc(398, 98, 38, 0, Math.PI * 2); c.fill()
+  c.fillStyle = '#121a3c'
+  c.fillRect(30, 330, 150, 182)
+  c.beginPath(); c.moveTo(20, 330); c.lineTo(105, 270); c.lineTo(190, 330); c.fill()
+  c.fillStyle = '#ffd27a'
+  for (const [x, y] of [[55, 360], [120, 360], [55, 430]]) c.fillRect(x, y, 34, 30)
+  c.fillStyle = '#0e1630'
+  c.beginPath(); c.arc(360, 360, 95, 0, Math.PI * 2); c.fill()
+  c.fillRect(0, 440, w, h - 440)
+}, false)

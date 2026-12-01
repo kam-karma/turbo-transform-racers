@@ -7,6 +7,7 @@
 import * as THREE from 'three'
 import type { Anchor, AnchorKind, KurguTrack } from '../sim/kurguTrack'
 import { BOX, type BatchSink, CONE, CYL, Placer, RBOX, SPHERE, TORUS } from './batch'
+import { drawModel, drawModelS } from './models'
 
 export interface Blob { x: number; z: number; w: number; l: number; yaw: number }
 
@@ -37,10 +38,22 @@ function spanOf(kt: KurguTrack, a: Anchor): Span {
   return { cx: mid.pos.x, cz: mid.pos.z, yaw: Math.atan2(mid.t.x, mid.t.z), len: Math.hypot(p1.x - p0.x, p1.z - p0.z), top, straight: hMax - hMin < 0.25 }
 }
 
-type Hero = (p: Placer, L: number, T: number, r: () => number) => { w: number; l: number }
+/** A hero piece of furniture `l` long (along the road), its top at T. */
+type Hero = (p: Placer, l: number, T: number, r: () => number) => { w: number; l: number }
 
-const bed: Hero = (p, L, T) => {
-  const l = Math.max(L + 26, 86)
+/** How much longer than the road span over it each hero is (overhang, minimum length). */
+const HERO_LEN: Readonly<Partial<Record<AnchorKind, (L: number) => number>>> = {
+  bed: (L) => Math.max(L + 26, 86), desk: (L) => Math.max(L + 18, 56), table: (L) => Math.max(L + 24, 70), sink: (L) => Math.max(L + 24, 70),
+  box: (L) => Math.max(L + 14, 34), toolbox: (L) => Math.max(L + 12, 40), pot: (L) => Math.max(L + 16, 44),
+}
+
+const bed: Hero = (p, l, T) => {
+  if (drawModelS(p, 'bed_body', 0xffffff, 0, 0, 0, 1, T / 30, (l - 4) / 100)) {
+    drawModelS(p, 'bed_head', 0xffffff, 0, 0, l / 2, 1, T / 30, 1)
+    drawModelS(p, 'bed_foot', 0xffffff, 0, 0, -l / 2, 1, T / 30, 1)
+    drawModel(p, 'teddy', 0xffffff, -17, T - 0.5, -l * 0.22, 0.2, Math.PI / 2)
+    return { w: 58, l: l + 6 }
+  }
   const w = 50
   const leg = T * 0.38
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -64,8 +77,12 @@ const bed: Hero = (p, L, T) => {
   return { w: w + 8, l: l + 6 }
 }
 
-const desk: Hero = (p, L, T, r) => {
-  const l = Math.max(L + 18, 56)
+const desk: Hero = (p, l, T, r) => {
+  if (drawModelS(p, 'desk', 0xffffff, 0, 0, 0, 1, T / 40, l / 56)) {
+    drawModel(p, 'desk_lamp', 0xffffff, 17, T, -l / 2 + 10, 1, Math.PI)
+    drawModel(p, 'pencil_cup', 0xffffff, 17, T, l / 2 - 10, 1, r() * 6)
+    return { w: 52, l: l + 4 }
+  }
   const w = 48
   p.part('wood', RBOX(0.08), 0xc98a52, 0, T - 1.2, 0, w, 2.4, l)
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.part('wood', RBOX(0.15), 0xb8773f, x * (w / 2 - 2.5), (T - 2.4) / 2, z * (l / 2 - 2.5), 3.2, T - 2.4, 3.2)
@@ -90,11 +107,13 @@ const desk: Hero = (p, L, T, r) => {
   return { w: w + 4, l: l + 4 }
 }
 
-const table: Hero = (p, L, T, r) => {
-  const l = Math.max(L + 24, 70)
+const table: Hero = (p, l, T, r) => {
+  const modelled = drawModelS(p, 'table', 0xffffff, 0, 0, 0, 1, T / 40, l / 70)
   const w = 56
-  p.part('wood', RBOX(0.06), 0xd3a26a, 0, T - 1.3, 0, w, 2.6, l)
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.part('wood', CYL(14), 0xb8803f, x * (w / 2 - 4), (T - 2.6) / 2, z * (l / 2 - 4), 3.4, T - 2.6, 3.4)
+  if (!modelled) {
+    p.part('wood', RBOX(0.06), 0xd3a26a, 0, T - 1.3, 0, w, 2.6, l)
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.part('wood', CYL(14), 0xb8803f, x * (w / 2 - 4), (T - 2.6) / 2, z * (l / 2 - 4), 3.4, T - 2.6, 3.4)
+  }
   for (const z of [-l / 4, l / 4]) {
     for (const x of [-20, 20]) {
       p.part('plastic', CYL(24), 0xffffff, x, T + 0.4, z, 12, 0.8, 12)
@@ -105,8 +124,8 @@ const table: Hero = (p, L, T, r) => {
   return { w: w + 6, l: l + 6 }
 }
 
-const box: Hero = (p, L, T) => {
-  const l = Math.max(L + 14, 34)
+const box: Hero = (p, l, T) => {
+  if (drawModelS(p, 'toy_box', 0xffffff, 0, 0, 0, 1, T / 30, l / 34)) return { w: 40, l: l + 6 }
   const w = 34
   p.part('wood', RBOX(0.06), 0x3f7fd0, 0, T / 2 - 1, 0, w, T - 2, l)
   p.part('wood', RBOX(0.08), 0x2f63ad, 0, T - 0.8, 0, w + 2, 1.8, l + 2)
@@ -115,12 +134,14 @@ const box: Hero = (p, L, T) => {
   return { w: w + 6, l: l + 6 }
 }
 
-const pot: Hero = (p, L, T) => {
-  const R = Math.max(L / 2 + 8, 22)
-  const g = new THREE.CylinderGeometry(R, R * 0.78, 1, 28)
-  p.part('matte', g, 0xc8643c, 0, T / 2, 0, 1, T, 1)
-  p.part('matte', TORUS(0.22), 0xd67450, 0, T - 0.5, 0, R * 2.1, R * 2.1, 6, Math.PI / 2)
-  p.part('matte', CYL(28), 0x5a3a22, 0, T - 0.8, 0, R * 1.9, 0.6, R * 1.9)
+const pot: Hero = (p, l, T) => {
+  const R = l / 2
+  if (!drawModelS(p, 'pot', 0xffffff, 0, 0, 0, R / 22, T / 30, R / 22)) {
+    const g = new THREE.CylinderGeometry(R, R * 0.78, 1, 28)
+    p.part('matte', g, 0xc8643c, 0, T / 2, 0, 1, T, 1)
+    p.part('matte', TORUS(0.22), 0xd67450, 0, T - 0.5, 0, R * 2.1, R * 2.1, 6, Math.PI / 2)
+    p.part('matte', CYL(28), 0x5a3a22, 0, T - 0.8, 0, R * 1.9, 0.6, R * 1.9)
+  }
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2
     const side = Math.cos(a) > 0 ? 1 : -1
@@ -131,8 +152,8 @@ const pot: Hero = (p, L, T) => {
   return { w: R * 2.2, l: R * 2.2 }
 }
 
-const toolbox: Hero = (p, L, T) => {
-  const l = Math.max(L + 12, 40)
+const toolbox: Hero = (p, l, T) => {
+  if (drawModelS(p, 'toolbox', 0xffffff, 0, 0, 0, 1, T / 30, l / 40)) return { w: 36, l: l + 4 }
   const w = 32
   p.part('metal', RBOX(0.05), 0xd8342c, 0, T / 2, 0, w, T, l)
   for (let y = T * 0.25; y < T - 2; y += T * 0.25) p.part('metal', BOX(), 0x9c1f1a, 0, y, 0, w + 0.4, 0.6, l + 0.4)
@@ -140,7 +161,7 @@ const toolbox: Hero = (p, L, T) => {
   return { w: w + 4, l: l + 4 }
 }
 
-const HEROES: Partial<Record<AnchorKind, Hero>> = { bed, desk, table, box, pot, toolbox, sink: table }
+const HEROES: Partial<Record<AnchorKind, Hero>> = { bed, desk, table, box, pot, toolbox }
 
 type Module = (p: Placer, T: number, r: () => number, i: number) => void
 
@@ -158,6 +179,10 @@ const books: Module = (p, T, r) => {
 }
 
 const shelf: Module = (p, T, r) => {
+  if (drawModelS(p, 'shelf', 0xffffff, 0, 0, 0, 1, T / 40, 1)) {
+    if (r() < 0.4) p.part('plastic', SPHERE(16), BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)], (r() - 0.5) * 6, T + 4, 0, 8, 8, 8)
+    return
+  }
   const w = 30
   p.part('wood', BOX(), 0xf2e3c8, 0, T - 0.8, 0, w, 1.6, 22)
   p.part('wood', BOX(), 0xf2e3c8, 0, T * 0.5, 0, w, 1.2, 22)
@@ -169,14 +194,17 @@ const shelf: Module = (p, T, r) => {
 }
 
 const counter: Module = (p, T, r, i) => {
+  const modelled = drawModelS(p, 'counter', 0xffffff, 0, 0, 0, 1, T / 40, 1)
   const w = 36
-  p.part('matte', BOX(), 0x4a3b33, 0, 1.5, 0, w - 4, 3, 23)
-  p.part('wood', BOX(), 0xfaf6ee, 0, (T - 2) / 2 + 1.5, 0, w, T - 5, 24)
-  for (const x of [-1, 1]) {
-    p.part('plastic', RBOX(0.06), 0x8fc9e8, x * (w / 2 + 0.3), (T - 2) / 2 + 1.5, 0, 0.8, T - 8, 21.5)
-    p.part('metal', RBOX(0.4), 0xd9dde3, x * (w / 2 + 1), T - 7, 0, 1, 1.4, 8)
+  if (!modelled) {
+    p.part('matte', BOX(), 0x4a3b33, 0, 1.5, 0, w - 4, 3, 23)
+    p.part('wood', BOX(), 0xfaf6ee, 0, (T - 2) / 2 + 1.5, 0, w, T - 5, 24)
+    for (const x of [-1, 1]) {
+      p.part('plastic', RBOX(0.06), 0x8fc9e8, x * (w / 2 + 0.3), (T - 2) / 2 + 1.5, 0, 0.8, T - 8, 21.5)
+      p.part('metal', RBOX(0.4), 0xd9dde3, x * (w / 2 + 1), T - 7, 0, 1, 1.4, 8)
+    }
+    p.part('wood', RBOX(0.05), 0xe7d3b3, 0, T - 1, 0, w + 3, 2, 24.2)
   }
-  p.part('wood', RBOX(0.05), 0xe7d3b3, 0, T - 1, 0, w + 3, 2, 24.2)
   if (i % 3 === 1) {
     const side = r() < 0.5 ? -1 : 1
     p.part('plastic', CYL(18), [0xff6b5a, 0x3fa9ff, 0xffd23f][i % 3], side * 13, T + 3.5, 0, 6, 7, 6)
@@ -185,8 +213,11 @@ const counter: Module = (p, T, r, i) => {
 }
 
 const tub: Module = (p, T, r, i) => {
-  p.part('plastic', RBOX(0.1), 0xffffff, 0, 1.5, 0, 34, 3, 24)
-  for (const x of [-1, 1]) p.part('plastic', RBOX(0.3), 0xffffff, x * 13.5, (T + 2) / 2, 0, 5, T + 2, 24)
+  const modelled = drawModelS(p, 'tub', 0xffffff, 0, 0, 0, 1, (T + 2) / 32, 1)
+  if (!modelled) {
+    p.part('plastic', RBOX(0.1), 0xffffff, 0, 1.5, 0, 34, 3, 24)
+    for (const x of [-1, 1]) p.part('plastic', RBOX(0.3), 0xffffff, x * 13.5, (T + 2) / 2, 0, 5, T + 2, 24)
+  }
   for (let k = 0; k < 3; k++) p.part('plastic', SPHERE(12), 0xffffff, (r() < 0.5 ? -1 : 1) * (10 + r() * 2), T + 0.5 + r() * 2, (r() - 0.5) * 20, 3 + r() * 3, 2.4 + r() * 2, 3 + r() * 3)
   if (i % 4 === 2) {
     const x = r() < 0.5 ? -13.5 : 13.5
@@ -197,6 +228,7 @@ const tub: Module = (p, T, r, i) => {
 }
 
 const bench: Module = (p, T, _r, i) => {
+  if (drawModelS(p, 'bench', 0xffffff, 0, 0, 0, 1, T / 20, 1)) return
   for (let k = -2; k <= 2; k++) p.part('wood', RBOX(0.2), 0x9b6337, k * 6.4, T - 0.8, 0, 5.6, 1.6, 25)
   if (i % 2 === 0) for (const x of [-14, 14]) p.part('metal', BOX(), 0x2d3a35, x, (T - 1.6) / 2, 0, 1.6, T - 1.6, 2)
   p.part('wood', RBOX(0.2), 0x9b6337, 18, T + 8, 0, 1.6, 6, 25, 0, 0, 0.15)
@@ -227,29 +259,64 @@ function placeModel(model: THREE.Object3D, sp: Span, w: number, l: number): THRE
 }
 
 /** Builds every anchor of the track into the batches (or as models); returns contact shadows. */
+/**
+ * Along-road room for a piece of furniture around the middle of its span: it must stay out of
+ * gaps (the detour lane dips there) with a little air, metres back and forward from the middle.
+ */
+function room(kt: KurguTrack, mid: number): { back: number; fwd: number } {
+  let back = Infinity
+  let fwd = Infinity
+  for (const g of kt.def.gates) {
+    if (g.kind !== 'gap') continue
+    if (g.s1 <= mid) back = Math.min(back, mid - g.s1 - GAP_AIR)
+    if (g.s0 >= mid) fwd = Math.min(fwd, g.s0 - mid - GAP_AIR)
+  }
+  return { back: Math.max(0, back), fwd: Math.max(0, fwd) }
+}
+
+const GAP_AIR = 2
+
+/** The s ranges really covered by furniture (the road needs no piers there). */
+export function furnitureCover(kt: KurguTrack): [number, number][] {
+  return kt.def.anchors.map((a) => {
+    const mid = (a.s0 + a.s1) / 2
+    const r = room(kt, mid)
+    return [Math.max(a.s0, mid - r.back), Math.min(a.s1, mid + r.fwd)]
+  })
+}
+
+/** Builds every anchor of the track into the batches (or as models); returns contact shadows. */
 export function buildAnchors(kt: KurguTrack, batches: BatchSink, models: ReadonlyMap<AnchorKind, THREE.Object3D>, objects: THREE.Object3D[]): Blob[] {
   const blobs: Blob[] = []
   kt.def.anchors.forEach((a, ai) => {
     const r = rand(ai + 3)
     const sp = spanOf(kt, a)
     const hero = HEROES[a.kind]
-    if (hero !== undefined && sp.straight && sp.top > 3) {
+    const want = HERO_LEN[a.kind]
+    if (hero !== undefined && want !== undefined && sp.straight && sp.top > 3) {
+      // Long enough to carry the road, never reaching into a gap: shift it back if it would.
+      const fit = room(kt, (a.s0 + a.s1) / 2)
+      const l = Math.min(want(sp.len), fit.back + fit.fwd)
+      const shift = Math.max(-fit.back + l / 2, Math.min(fit.fwd - l / 2, 0))
+      const tx = Math.sin(sp.yaw)
+      const tz = Math.cos(sp.yaw)
+      const at = { ...sp, cx: sp.cx + tx * shift, cz: sp.cz + tz * shift }
       const model = models.get(a.kind)
       if (model !== undefined) {
-        const w = a.kind === 'pot' ? Math.max(sp.len + 16, 44) : 50
-        const l = Math.max(sp.len + 20, 56)
-        objects.push(placeModel(model, sp, w, l))
-        blobs.push({ x: sp.cx, z: sp.cz, w: w * 1.15, l: l * 1.1, yaw: sp.yaw })
+        const w = a.kind === 'pot' ? l : 50
+        objects.push(placeModel(model, at, w, l))
+        blobs.push({ x: at.cx, z: at.cz, w: w * 1.15, l: l * 1.1, yaw: sp.yaw })
         return
       }
-      const size = hero(new Placer(batches, sp.cx, 0, sp.cz, sp.yaw), sp.len, sp.top, r)
-      blobs.push({ x: sp.cx, z: sp.cz, w: size.w * 1.15, l: size.l * 1.1, yaw: sp.yaw })
+      const size = hero(new Placer(batches, at.cx, 0, at.cz, sp.yaw), l, sp.top, r)
+      blobs.push({ x: at.cx, z: at.cz, w: size.w * 1.15, l: size.l * 1.1, yaw: sp.yaw })
       return
     }
     const mod = MODULES[a.kind]
     const step = a.kind === 'books' || MODULES[a.kind] === books ? 13 : 24
+    const [c0, c1] = furnitureCover(kt)[ai]
     let i = 0
-    for (let s = a.s0 + step / 2; s < a.s1; s += step) {
+    for (let s = c0 + step / 2; s < c1; s += step) {
       const f = kt.main.frameAt(s)
       const T = f.pos.y - 0.9
       if (T < 1.5) continue
@@ -260,4 +327,3 @@ export function buildAnchors(kt: KurguTrack, batches: BatchSink, models: Readonl
   })
   return blobs
 }
-

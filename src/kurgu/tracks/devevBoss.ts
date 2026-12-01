@@ -30,7 +30,7 @@ export const DEVEV_BOSS = kurguTrack('devevboss', 'Robot Süpürge', [
   { len: 80, surface: 'road', obs: [[40, -3, 'can']] },
   { len: 220, surface: 'road', turn: -180, coins: { n: 8, d: 0 } },
   { len: 80, surface: 'road' },
-  { len: 60, surface: 'climb', pitchTo: 32, width: 12 },
+  { len: 60, surface: 'climb', pitchTo: 32 },
   { len: 60, surface: 'road', pitchTo: 0, under: 'counter' },
   { len: 100, surface: 'road', under: 'counter', coins: { n: 4, d: 0 } },
   { len: 220, surface: 'road', turn: 180, pitchTo: -9, under: 'books' },
