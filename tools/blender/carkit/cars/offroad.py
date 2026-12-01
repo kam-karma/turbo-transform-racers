@@ -21,6 +21,25 @@ kit_check.ortho.__defaults__ = (1024, 512)
 
 
 # ---------------------------------------------------------------------------------------------
+# robust boolean (kit_core.boolean with the exact solver's self-intersection handling on)
+
+def boolean_self(target, cutter, op='DIFFERENCE', hole_tolerant=False):
+    import bpy
+    from kit_core import apply_modifiers, mat_index
+    for m in cutter.data.materials:
+        mat_index(target, m)
+    mod = target.modifiers.new('bool', 'BOOLEAN')
+    mod.operation = op
+    mod.solver = 'EXACT'
+    mod.object = cutter
+    mod.material_mode = 'TRANSFER'
+    mod.use_self = True
+    mod.use_hole_tolerant = hole_tolerant
+    apply_modifiers(target)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+
+
+# ---------------------------------------------------------------------------------------------
 # materials
 
 def mats(colors, livery=()):
