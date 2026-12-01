@@ -37,13 +37,14 @@ function facingRoad(track: Track, s: number, side: number, d: number, y: number)
 export function buildStreet(track: Track, c: KaosCircuit, kit: Kit | null, decor: number): Street {
   const L = c.lapLen
   const hw = c.spec.width / 2
-  const field = new PropField()
+  const field = new PropField(decor)
   const mat = kitMaterial()
   const heads: THREE.Vector3[] = []
   const lampItems: PropItem[] = []
   const glowA = new THREE.Color(c.palette.a)
   const glowB = new THREE.Color(c.palette.b)
-  for (const site of lampSites(c)) {
+  const sites = lampSites(c, decor)
+  for (const site of sites) {
     const m = facingRoad(track, L + site.s, site.side, site.side * (hw + LAMP_OUT), WALK_Y)
     lampItems.push({ m, c: site.side > 0 ? glowA : glowB })
     heads.push(HEAD.clone().applyMatrix4(m))
@@ -57,7 +58,7 @@ export function buildStreet(track: Track, c: KaosCircuit, kit: Kit | null, decor
     const side = k % 2 === 0 ? 1 : -1
     const d = side * (hw + WALK_OUT - PARAPET_W - 0.45)
     for (const ds of [0, 1.15]) {
-      if (lampSites(c).some((l) => l.side === side && Math.abs(l.s - (s + ds)) < 2.5)) continue
+      if (sites.some((l) => l.side === side && Math.abs(l.s - (s + ds)) < 2.5)) continue
       kioskItems.push({ m: facingRoad(track, L + s + ds, side, d, WALK_Y), c: pal[Math.floor(r() * pal.length)] })
     }
   }

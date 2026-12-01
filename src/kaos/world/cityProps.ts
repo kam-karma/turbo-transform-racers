@@ -73,7 +73,7 @@ export interface CityProps {
 }
 
 export function buildCityProps(towers: readonly Tower[], blocks: readonly Block[], field: RoadField, groundY: number, boards: readonly FacadeBoard[], kit: Kit | null, decor: number): CityProps {
-  const props = new PropField()
+  const props = new PropField(decor)
   const mat = kitMaterial()
   if (kit === null) return { group: props.group, update() {}, dispose() {} }
   const ac: PropItem[] = []
@@ -160,8 +160,8 @@ export function buildCityProps(towers: readonly Tower[], blocks: readonly Block[
     }
   }
   // budgets: the nearest facades keep their detail, the rest is dropped
-  const cap = (xs: PropItem[], n: number): PropItem[] => xs.slice(0, Math.round(n * Math.max(0.4, decor)))
-  props.add(kit.geo.ac, mat, cap(ac, 320), 300)
+  const cap = (xs: PropItem[], n: number): PropItem[] => xs.slice(0, Math.round(n * decor * decor))
+  props.add(kit.geo.ac, mat, cap(ac, 320 * decor), 300)
   props.add(kit.geo.balcony, mat, cap(balc, 320), 320)
   props.add(kit.geo.sign, mat, cap(signs, 60), 500)
   props.add(kit.geo.roofac, mat, cap(roofac, 70), 450)

@@ -10,7 +10,7 @@ import type { KaosCircuit } from '../tracks/index'
 import { BARRIER_IN, BARRIER_W, DEPTH, PARAPET_H, PARAPET_W, WALK_OUT, WALK_Y } from './deck'
 import { neonMetal } from './materials'
 
-const RAIL_STEP = 3.5
+const RAIL_STEP = 3.6
 const PIER_STEP = 42
 /** Jersey barrier profile from the lane edge: (across, up), inner face first. */
 const JERSEY: readonly (readonly [number, number])[] = [
@@ -59,6 +59,17 @@ class Builder {
 
 const at = (f: Frame, d: number, y: number): THREE.Vector3 =>
   new THREE.Vector3(f.pos.x + f.left.x * d + f.up.x * y, f.pos.y + f.left.y * d + f.up.y * y, f.pos.z + f.left.z * d + f.up.z * y)
+
+/**
+ * A continuous rail piece between two frames: top and both long sides only (the end caps of
+ * consecutive pieces touch and the underside sits on the deck, so neither is ever seen).
+ */
+function sweep(b: Builder, fa: Frame, fb: Frame, d0: number, d1: number, y0: number, y1: number, color: THREE.Color, g: number, top = color, topGlow = g): void {
+  const [lo, hi] = d0 < d1 ? [d0, d1] : [d1, d0]
+  b.quad(at(fa, lo, y1), at(fa, hi, y1), at(fb, hi, y1), at(fb, lo, y1), top, topGlow)
+  b.quad(at(fa, hi, y0), at(fb, hi, y0), at(fb, hi, y1), at(fa, hi, y1), color, g)
+  b.quad(at(fb, lo, y0), at(fa, lo, y0), at(fa, lo, y1), at(fb, lo, y1), color, g)
+}
 
 /** Box spanning two frames across [d0, d1] and up [y0, y1]. */
 function span(b: Builder, fa: Frame, fb: Frame, d0: number, d1: number, y0: number, y1: number, color: THREE.Color, g: number, top?: THREE.Color, topGlow?: number): void {
@@ -134,15 +145,18 @@ export function buildStructures(track: Track, c: KaosCircuit, groundY: number): 
       // steel top rail on posts, gold cap
       const r0 = side * (hw + BARRIER_IN + 0.24)
       const r1 = side * (hw + BARRIER_IN + 0.36)
-      span(b, fa, fb, r0, r1, 1.06, 1.16, steel, 0, gold, 2.4)
-      const fp = track.frameAt(L + i * step + 0.12)
-      span(b, fa, fp, side * (hw + BARRIER_IN + 0.26), side * (hw + BARRIER_IN + 0.34), 0.86, 1.06, steel, 0)
+      sweep(b, fa, fb, r0, r1, 1.06, 1.16, steel, 0, gold, 2.4)
+      if (i % 2 === 0) {
+        const fp = track.frameAt(L + i * step + 0.12)
+        span(b, fa, fp, side * (hw + BARRIER_IN + 0.26), side * (hw + BARRIER_IN + 0.34), 0.86, 1.06, steel, 0)
+      }
       // outer parapet with a handrail and a low glow line on its inner face
       const o1 = side * (hw + WALK_OUT)
       const o0 = side * (hw + WALK_OUT - PARAPET_W)
-      span(b, fa, fb, o0, o1, WALK_Y, WALK_Y + PARAPET_H, concrete, 0, steel, 0)
-      span(b, fa, fb, o0 - side * 0.02, o0, WALK_Y + 0.1, WALK_Y + 0.14, side > 0 ? pa : pb, 1.6)
-      span(b, fa, fb, o0 - side * 0.04, o1 + side * 0.04, WALK_Y + PARAPET_H, WALK_Y + PARAPET_H + 0.08, steel, 0)
+      sweep(b, fa, fb, o0, o1, WALK_Y, WALK_Y + PARAPET_H, concrete, 0, steel, 0)
+      const g0 = o0 - side * 0.02
+      if (side > 0) b.quad(at(fb, g0, WALK_Y + 0.1), at(fa, g0, WALK_Y + 0.1), at(fa, g0, WALK_Y + 0.14), at(fb, g0, WALK_Y + 0.14), pa, 1.6)
+      else b.quad(at(fa, g0, WALK_Y + 0.1), at(fb, g0, WALK_Y + 0.1), at(fb, g0, WALK_Y + 0.14), at(fa, g0, WALK_Y + 0.14), pb, 1.6)
     }
   }
   // hammerhead piers: a chamfered column, a cap beam under the deck, bearings and a glow collar

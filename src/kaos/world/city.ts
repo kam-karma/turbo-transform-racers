@@ -112,6 +112,11 @@ vec3 room(vec2 id, vec2 f, vec3 rd, float seed, float litP, out float lit) {
   float r1 = h2(id * 1.37 + seed);
   float r2 = h2(id * 2.11 - seed);
   lit = step(r0, litP);
+  #ifdef LOW
+  // low quality: a flat lit pane instead of the ray-marched room
+  vec3 lcl = r1 < 0.45 ? vec3(1.0, 0.72, 0.42) : r1 < 0.75 ? vec3(0.78, 0.88, 1.0) : mix(uA, uB, r2);
+  return lcl * lit * (0.5 + 0.9 * r2) * (0.75 + 0.25 * f.y) + vec3(0.012, 0.012, 0.025);
+  #endif
   float depth = 0.8 + r1 * 0.9;
   vec3 p = vec3(f, 0.0);
   vec3 bound = vec3(step(0.0, rd.x), step(0.0, rd.y), depth);
@@ -342,7 +347,7 @@ export function towerBlocks(towers: readonly Tower[], groundY: number): Block[] 
   return out
 }
 
-export function buildTowers(blocks: readonly Block[], groundY: number, c: KaosCircuit): { mesh: THREE.InstancedMesh; material: THREE.ShaderMaterial } {
+export function buildTowers(blocks: readonly Block[], groundY: number, c: KaosCircuit, low = false): { mesh: THREE.InstancedMesh; material: THREE.ShaderMaterial } {
   const geo = new THREE.BoxGeometry(1, 1, 1)
   geo.translate(0, 0.5, 0)
   const n = Math.max(1, blocks.length)
@@ -359,6 +364,7 @@ export function buildTowers(blocks: readonly Block[], groundY: number, c: KaosCi
     fragmentShader: FRAG,
     fog: true,
   })
+  if (low) material.defines = { LOW: '' }
   const mesh = new THREE.InstancedMesh(geo, material, n)
   const m = new THREE.Matrix4()
   blocks.forEach((b, i) => {

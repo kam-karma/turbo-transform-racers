@@ -315,18 +315,18 @@ def board():
         p.append(box('glow', (0.08, 0.04, H + 0.2), (x, -0.31, base + H / 2)))
     p.append(box('dark', (W, 0.1, H), (0, 0.28, base + H / 2)))
     # back truss
-    for x in [-W / 2 + k * W / 6 for k in range(7)]:
+    for x in [-W / 2 + k * W / 3 for k in range(4)]:
         p.append(box('metal', (0.12, 0.12, H), (x, 0.6, base + H / 2)))
     for z in (base + 1.0, base + H / 2, base + H - 1.0):
         p.append(box('metal', (W, 0.12, 0.12), (0, 0.6, z)))
-    for k in range(6):
-        x0 = -W / 2 + k * W / 6
-        p.append(tube('metal', [(x0, 0.6, base + 1.0), (x0 + W / 6, 0.6, base + H - 1.0)], 0.04, 4))
+    for k in range(3):
+        x0 = -W / 2 + k * W / 3
+        p.append(tube('metal', [(x0, 0.6, base + 1.0), (x0 + W / 3, 0.6, base + H - 1.0)], 0.05, 3))
     # catwalk and spot lamps on arms
     p.append(box('grill', (W, 0.9, 0.06), (0, -0.85, base - 0.45)))
     p.append(box('metal', (W, 0.04, 0.04), (0, -1.28, base + 0.4)))
     for x in (-W / 2 + 2, -W / 6, W / 6, W / 2 - 2):
-        p.append(tube('dark', [(x, -0.3, base - 0.3), (x, -1.6, base - 0.2)], 0.05, 6))
+        p.append(tube('dark', [(x, -0.3, base - 0.3), (x, -1.6, base - 0.2)], 0.05, 4))
         p.append(cyl('dark', 0.16, 0.36, (x, -1.65, base - 0.15), rot=(math.radians(-60), 0, 0), verts=8))
         p.append(cyl('lamp', 0.12, 0.02, (x, -1.82, base - 0.05), rot=(math.radians(-60), 0, 0), verts=8))
     return join('board', p)

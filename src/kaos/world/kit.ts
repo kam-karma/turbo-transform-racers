@@ -127,7 +127,7 @@ export interface PropItem {
   readonly c?: THREE.Color
 }
 
-const CHUNK = 220
+const CHUNK = 340
 
 /**
  * Many instances of kit props split into spatial chunks (one instanced draw each), so the
@@ -136,6 +136,9 @@ const CHUNK = 220
 export class PropField {
   readonly group = new THREE.Group()
   private readonly chunks: { mesh: THREE.InstancedMesh; centre: THREE.Vector3; radius: number; range: number }[] = []
+
+  /** `decor` < 1 (low quality) pulls every prop's draw range in. */
+  constructor(private readonly decor = 1) {}
 
   /** `range`: how far from the camera this prop type is still drawn. */
   add(geo: THREE.BufferGeometry, mat: THREE.Material, items: readonly PropItem[], range = 600): void {
@@ -156,7 +159,7 @@ export class PropField {
       })
       mesh.computeBoundingSphere()
       const bs = mesh.boundingSphere ?? new THREE.Sphere()
-      this.chunks.push({ mesh, centre: bs.center.clone(), radius: bs.radius, range })
+      this.chunks.push({ mesh, centre: bs.center.clone(), radius: bs.radius, range: range * (this.decor < 0.75 ? 0.65 : 1) })
       this.group.add(mesh)
     }
   }

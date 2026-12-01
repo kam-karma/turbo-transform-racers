@@ -44,11 +44,11 @@ export interface LampSite {
   readonly side: number
 }
 
-/** Lamps on both sidewalks, staggered, skipping the arch zones. */
-export function lampSites(c: KaosCircuit): LampSite[] {
+/** Lamps on both sidewalks, staggered, skipping the arch zones (half as many on low quality). */
+export function lampSites(c: KaosCircuit, decor = 1): LampSite[] {
   const zones = archZones(c)
   const out: LampSite[] = []
-  const n = Math.floor(c.lapLen / LAMP_STEP)
+  const n = Math.floor((c.lapLen / LAMP_STEP) * (decor < 0.75 ? 0.5 : 1))
   const step = c.lapLen / n
   for (let k = 0; k < n; k++) {
     for (const side of [1, -1]) {

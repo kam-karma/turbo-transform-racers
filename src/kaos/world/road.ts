@@ -79,7 +79,7 @@ vec3 lamps(vec3 N, vec3 V, float rough, float diffuse) {
   vec3 R = reflect(-V, N);
   float azR = atan(R.x, R.z);
   vec3 acc = vec3(0.0);
-  for (int i = 0; i < ${MAX_LAMPS}; i++) {
+  for (int i = 0; i < NLAMPS; i++) {
     vec4 L = uLamps[i];
     if (L.w <= 0.0) continue;
     vec3 toL = L.xyz - vW;
@@ -297,6 +297,8 @@ export function buildRoad(track: Track, c: KaosCircuit, rain: boolean): RoadView
     fragmentShader: FRAG,
     fog: true,
     side: THREE.DoubleSide,
+    // low quality (no rain) lights the road with the four nearest lamps only
+    defines: { NLAMPS: rain ? MAX_LAMPS : 4 },
   })
   const mesh = new THREE.Mesh(geo, material)
   mesh.frustumCulled = false

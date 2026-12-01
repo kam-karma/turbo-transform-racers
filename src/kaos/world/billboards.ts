@@ -154,7 +154,7 @@ export interface BoardView {
   dispose(): void
 }
 
-export function buildBoards(all: readonly Board[], kit: Kit | null, groundY: number, palette: readonly number[]): BoardView {
+export function buildBoards(all: readonly Board[], kit: Kit | null, groundY: number, palette: readonly number[], decor = 1): BoardView {
   const group = new THREE.Group()
   const n = Math.max(1, all.length)
   const geo = kit !== null ? kit.screen.clone() : new THREE.PlaneGeometry(RIG_W, RIG_H).translate(0, RIG_H / 2, 0.32)
@@ -182,7 +182,7 @@ export function buildBoards(all: readonly Board[], kit: Kit | null, groundY: num
   screens.count = all.length
   screens.frustumCulled = false
   group.add(screens)
-  const props = new PropField()
+  const props = new PropField(decor)
   const kitMat = kitMaterial()
   const legGeo = legGeometry()
   if (kit !== null) {
