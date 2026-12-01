@@ -51,7 +51,7 @@ const STAT_ROWS = (): readonly [keyof CarStats, string][] => [['speed', L('Hız'
 
 /** The hero car icon re-tinted to a car's hue (the icon is yellow, hue ≈ 48°). */
 /** Cars with their own artwork (public/ui/cars/<id>.png, from tools/icons/car_thumbs.py). */
-const CAR_THUMBS: ReadonlySet<string> = new Set(['kivilcim', 'kumbocegi', 'pitircik', 'roket', 'tosbik', 'nane', 'firtina', 'cakal', 'buzul', 'simsek', 'magma'])
+const CAR_THUMBS: ReadonlySet<string> = new Set(['kivilcim', 'kumbocegi', 'pitircik', 'roket', 'tosbik', 'nane', 'firtina', 'cakal', 'buzul', 'simsek', 'magma', 'kartal'])
 
 export function carIcon(hue: number, carId = ''): HTMLElement {
   if (CAR_THUMBS.has(carId)) {
