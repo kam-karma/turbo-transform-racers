@@ -4,6 +4,7 @@
  * packed at the front and the draw range covers exactly them.
  */
 import * as THREE from 'three'
+import { PUFF_CELLS, SHAPE_PUFF } from './fxTextures'
 
 /** What to spawn. Callers keep one of these and overwrite its fields: no garbage per emit. */
 export interface EmitSpec {
@@ -36,49 +37,103 @@ export function newSpec(): EmitSpec {
 
 const VERT = /* glsl */ `
 attribute vec4 aColor;
-attribute vec3 aParams;
+attribute vec4 aParams;
 uniform float uScale;
 varying vec4 vColor;
 varying float vRot;
 varying float vShape;
+varying float vAge;
+varying float vNear;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float depth = max(0.2, -mv.z);
+  gl_PointSize = min(aParams.x * uScale / depth, 512.0);
+  // Soft-particle stand-in: pull the sprite towards the camera by half its size, so a puff
+  // sitting on the road is drawn in front of it instead of being cut by a hard line.
+  float pull = min(aParams.x * 0.5, depth * 0.5);
+  mv.xyz += normalize(-mv.xyz) * pull;
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = min(aParams.x * uScale / max(0.2, -mv.z), 512.0);
   vColor = aColor;
   vRot = aParams.y;
   vShape = aParams.z;
+  vAge = aParams.w;
+  // Fade what passes right by the lens (big puffs blowing back past the chase camera).
+  vNear = smoothstep(1.2, 3.5, depth);
 }
 `
 
 const FRAG = /* glsl */ `
 uniform sampler2D uMap;
+uniform vec3 uLightDir;
+uniform vec3 uSunColor;
+uniform vec3 uSkyColor;
+uniform vec3 uGroundColor;
 varying vec4 vColor;
 varying float vRot;
 varying float vShape;
+varying float vAge;
+varying float vNear;
 void main() {
-  vec2 p = gl_PointCoord - 0.5;
+  vec2 q = gl_PointCoord - 0.5;
   float c = cos(vRot), s = sin(vRot);
-  p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
+  vec2 p = vec2(c * q.x - s * q.y, s * q.x + c * q.y) + 0.5;
   if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;
   p = clamp(p, 0.01, 0.99);
-  vec2 cell = vec2(mod(vShape, 2.0), floor(vShape / 2.0 + 0.01));
-  vec4 t = texture2D(uMap, vec2((p.x + cell.x) * 0.5, 1.0 - (p.y + cell.y) * 0.5));
-  float a = t.a * vColor.a;
+  float shape = floor(vShape + 0.01);
+  vec2 cell = vec2(mod(shape, 4.0), floor(shape / 4.0 + 0.01));
+  vec4 t = texture2D(uMap, vec2((p.x + cell.x) * 0.25, 1.0 - (p.y + cell.y) * 0.5));
+  bool smoke = shape == 2.0 || (shape >= 4.0 && shape <= 6.0);
+  bool flame = shape == 7.0;
+  float a;
+  vec3 rgb;
+  if (smoke) {
+    // Age erodes the puff from its thin edges inwards: it breaks into wisps as it dies.
+    float erode = vAge * 0.55;
+    a = smoothstep(erode, erode + 0.45, t.a) * vColor.a;
+    // Texture normal (x right, y up) turned with the sprite; z faces the camera.
+    vec2 nt = t.rg * 2.0 - 1.0;
+    vec2 nr = vec2(c * nt.x + s * nt.y, -s * nt.x + c * nt.y);
+    vec3 n = normalize(vec3(nr, max(0.15, sqrt(max(0.0, 1.0 - dot(nr, nr))))));
+    float ndl = dot(n, uLightDir);
+    float wrap = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+    vec3 amb = mix(uGroundColor, uSkyColor, n.y * 0.5 + 0.5);
+    // Thin, sun-facing edges glow when the sun is behind the smoke (forward scattering).
+    float back = pow(clamp(-uLightDir.z, 0.0, 1.0), 3.0) * (1.0 - t.a) * 0.9;
+    float occl = mix(0.72, 1.0, t.b);
+    rgb = vColor.rgb * (amb * occl + uSunColor * (wrap * 0.9 + back));
+  } else if (flame) {
+    float heat = t.r;
+    a = t.a * vColor.a * (1.0 - vAge * 0.4);
+    // Hot white-yellow core, the particle colour through the body, darker licks at the rim.
+    vec3 core = vec3(1.6, 1.45, 1.1);
+    rgb = mix(vColor.rgb * (0.45 + heat), core, smoothstep(0.55, 1.0, heat) * (1.0 - vAge));
+  } else {
+    a = t.a * vColor.a;
+    rgb = vColor.rgb * t.rgb;
+  }
+  a *= vNear;
   if (a < 0.003) discard;
   #ifdef GLOW
   // Premultiplied "additive with some cover": adds light like a glow but also covers part of
   // what is behind, so sparkles still read against a bright daytime sky.
-  gl_FragColor = vec4(vColor.rgb * t.rgb * a, a * 0.7);
+  gl_FragColor = vec4(rgb * a, a * 0.7);
   #else
-  gl_FragColor = vec4(vColor.rgb * t.rgb, a);
+  gl_FragColor = vec4(rgb * a, a);
   #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `
 
+/** Live lighting the smoke shades with, found once per scene (first sun, first hemisphere). */
+interface SceneLights {
+  scene: THREE.Object3D | null
+  sun: THREE.DirectionalLight | null
+  hemi: THREE.HemisphereLight | null
+}
+
 const drawSize = new THREE.Vector2()
+const scratch = new THREE.Vector3()
 
 export class ParticlePool {
   readonly points: THREE.Points
@@ -99,13 +154,19 @@ export class ParticlePool {
   private readonly parAttr: THREE.BufferAttribute
   private readonly uScale = { value: 800 }
   private readonly ranges = new Map<THREE.BufferAttribute, { start: number; count: number }>()
+  /** Sun direction in view space and the light colours the smoke shades with. */
+  private readonly lightDir = new THREE.Vector3(-0.3, 0.8, -0.5).normalize()
+  private readonly sunColor = new THREE.Color(0.9, 0.85, 0.75)
+  private readonly skyColor = new THREE.Color(0.55, 0.62, 0.72)
+  private readonly groundColor = new THREE.Color(0.42, 0.38, 0.36)
+  private readonly lights: SceneLights = { scene: null, sun: null, hemi: null }
 
   constructor(capacity: number, atlas: THREE.Texture, additive: boolean, camera: THREE.PerspectiveCamera) {
     this.capacity = Math.max(16, Math.floor(capacity))
     const c = this.capacity
     this.pos = new Float32Array(c * 3)
     this.col = new Float32Array(c * 4)
-    this.par = new Float32Array(c * 3)
+    this.par = new Float32Array(c * 4)
     this.vel = new Float32Array(c * 3)
     this.time = new Float32Array(c * 4)
     this.tint = new Float32Array(c * 7)
@@ -113,20 +174,28 @@ export class ParticlePool {
     const geo = new THREE.BufferGeometry()
     this.posAttr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)
     this.colAttr = new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage)
-    this.parAttr = new THREE.BufferAttribute(this.par, 3).setUsage(THREE.DynamicDrawUsage)
+    this.parAttr = new THREE.BufferAttribute(this.par, 4).setUsage(THREE.DynamicDrawUsage)
     for (const a of [this.posAttr, this.colAttr, this.parAttr]) this.ranges.set(a, { start: 0, count: 0 })
     geo.setAttribute('position', this.posAttr)
     geo.setAttribute('aColor', this.colAttr)
     geo.setAttribute('aParams', this.parAttr)
     geo.setDrawRange(0, 0)
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: atlas }, uScale: this.uScale },
+      uniforms: {
+        uMap: { value: atlas },
+        uScale: this.uScale,
+        uLightDir: { value: this.lightDir },
+        uSunColor: { value: this.sunColor },
+        uSkyColor: { value: this.skyColor },
+        uGroundColor: { value: this.groundColor },
+      },
       vertexShader: VERT,
       fragmentShader: FRAG,
       transparent: true,
       depthWrite: false,
       defines: additive ? { GLOW: 1 } : {},
-      blending: additive ? THREE.CustomBlending : THREE.NormalBlending,
+      // Both pools write premultiplied colour.
+      blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
     })
@@ -135,9 +204,40 @@ export class ParticlePool {
     this.points.frustumCulled = false
     this.points.renderOrder = additive ? 11 : 10
     // Point sizes are in pixels, so world-metre sizes need the real drawing-buffer height.
-    this.points.onBeforeRender = (renderer) => {
+    this.points.onBeforeRender = (renderer, scene, cam) => {
       renderer.getDrawingBufferSize(drawSize)
       this.uScale.value = (drawSize.y * 0.5) / Math.tan((camera.fov * Math.PI) / 360)
+      if (!additive) this.light(scene, cam)
+    }
+  }
+
+  /**
+   * Follows the scene's own sun and sky light, so smoke is lit like the world it is in (every
+   * world brings its lights; none = a neutral daylight default).
+   */
+  private light(scene: THREE.Object3D, cam: THREE.Camera): void {
+    const L = this.lights
+    if (L.scene !== scene) {
+      L.scene = scene
+      L.sun = null
+      L.hemi = null
+      scene.traverse((o) => {
+        if (L.sun === null && o instanceof THREE.DirectionalLight) L.sun = o
+        if (L.hemi === null && o instanceof THREE.HemisphereLight) L.hemi = o
+      })
+    }
+    const sun = L.sun
+    if (sun !== null) {
+      sun.getWorldPosition(this.lightDir)
+      this.lightDir.sub(sun.target.getWorldPosition(scratch)).normalize().transformDirection(cam.matrixWorldInverse)
+      // Three's Lambert scale (colour × intensity / π), toned down so white smoke keeps its shading.
+      this.sunColor.copy(sun.color).multiplyScalar((sun.intensity / Math.PI) * 0.78)
+    }
+    const hemi = L.hemi
+    if (hemi !== null) {
+      const k = (hemi.intensity / Math.PI) * 0.95
+      this.skyColor.copy(hemi.color).multiplyScalar(k)
+      this.groundColor.copy(hemi.groundColor).multiplyScalar(k * 0.85)
     }
   }
 
@@ -172,9 +272,12 @@ export class ParticlePool {
     this.phys[i3] = e.gravity
     this.phys[i3 + 1] = e.drag
     this.phys[i3 + 2] = e.spin
-    this.par[i3 + 1] = e.rot
-    this.par[i3 + 2] = e.shape
-    this.par[i3] = 0
+    const i4p = i * 4
+    this.par[i4p + 1] = e.rot
+    // Every smoke puff picks one of the billow variants so a trail never repeats a shape.
+    this.par[i4p + 2] = e.shape === SHAPE_PUFF ? PUFF_CELLS[Math.floor(Math.random() * PUFF_CELLS.length)] : e.shape
+    this.par[i4p] = 0
+    this.par[i4p + 3] = 0
     return true
   }
 
@@ -201,7 +304,7 @@ export class ParticlePool {
     if (this.n > 0) {
       this.markDirty(this.posAttr, this.n * 3)
       this.markDirty(this.colAttr, this.n * 4)
-      this.markDirty(this.parAttr, this.n * 3)
+      this.markDirty(this.parAttr, this.n * 4)
     }
   }
 
@@ -236,8 +339,9 @@ export class ParticlePool {
     this.col[i4 + 2] = this.tint[i7 + 2] + (this.tint[i7 + 5] - this.tint[i7 + 2]) * t
     this.col[i4 + 3] = this.tint[i7 + 6] * fade
     const ease = 1 - (1 - t) * (1 - t)
-    this.par[i3] = this.time[i4 + 2] + (this.time[i4 + 3] - this.time[i4 + 2]) * ease
-    this.par[i3 + 1] += this.phys[i3 + 2] * dt
+    this.par[i4] = this.time[i4 + 2] + (this.time[i4 + 3] - this.time[i4 + 2]) * ease
+    this.par[i4 + 1] += this.phys[i3 + 2] * dt
+    this.par[i4 + 3] = t
   }
 
   /** Move the last live particle into slot i. */
@@ -247,7 +351,7 @@ export class ParticlePool {
     copy(this.pos, 3, last, i)
     copy(this.vel, 3, last, i)
     copy(this.col, 4, last, i)
-    copy(this.par, 3, last, i)
+    copy(this.par, 4, last, i)
     copy(this.time, 4, last, i)
     copy(this.tint, 7, last, i)
     copy(this.phys, 3, last, i)
