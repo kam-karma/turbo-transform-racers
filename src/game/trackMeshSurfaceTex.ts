@@ -121,7 +121,7 @@ function asphalt(f: Fields): void {
   for (let k = 0; k < 5200; k++) {
     const light = r()
     stamp(f, Math.floor(r() * SIZE), Math.floor(r() * SIZE), 0.9 + r() * 2.2, 0.6 + r() * 0.5,
-      light < 0.15 ? 0.95 : light < 0.3 ? 0.12 : 0.42 + r() * 0.3, 0.62 + r() * 0.15)
+      light < 0.06 ? 0.78 : light < 0.22 ? 0.14 : 0.36 + r() * 0.24, 0.62 + r() * 0.15)
   }
   for (let k = 0; k < 7; k++) crack(f, r, 60 + r() * 140, 0.5, 0.05, 1.1)
 }
