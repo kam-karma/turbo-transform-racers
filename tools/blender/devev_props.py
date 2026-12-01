@@ -136,8 +136,8 @@ def text(body, size, loc, rot, mat, color, depth=0.25):
     t.data.extrude = depth
     t.data.align_x = 'CENTER'
     t.data.align_y = 'CENTER'
-    t.data.bevel_depth = depth * 0.25
-    t.data.bevel_resolution = 1
+    t.data.bevel_depth = 0
+    t.data.resolution_u = 3
     bpy.ops.object.convert(target='MESH')
     return finish(active(), mat, color, smooth=0.5)
 
@@ -164,17 +164,28 @@ def export(name):
         export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_texcoords=False,
     )
     print(f'exported {path} tris={tris}')
+    # Low-quality twin: the same prop collapsed to about a third of the triangles.
+    for o in bpy.context.scene.objects:
+        if o.type == 'MESH' and len(o.data.polygons) > 60:
+            m = o.modifiers.new('lod', 'DECIMATE')
+            m.ratio = 0.35
+    lo = os.path.join(OUT, f'{name}_lo.glb')
+    bpy.ops.export_scene.gltf(
+        filepath=lo, export_format='GLB', export_apply=True, export_yup=True,
+        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
+        export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_texcoords=False,
+    )
+    print(f'exported {lo}')
 
 
 # --- props ------------------------------------------------------------------------------------
 
 def brick():
     """Studded building brick, 10 x 10 x 8 (tinted), studs with a lip and a moulded logo ring."""
-    cube((10, 10, 8), (0, 0, 4), 'plastic.tint', 0xffffff, bevel=0.55, segs=4)
+    cube((10, 10, 8), (0, 0, 4), 'plastic.tint', 0xffffff, bevel=0.55, segs=3)
     for x in (-2.5, 2.5):
         for y in (-2.5, 2.5):
-            cyl(1.55, 1.3, (x, y, 8.6), 'plastic.tint', 0xffffff, verts=28, bevel=0.22, segs=3)
-            torus(1.0, 0.09, (x, y, 9.26), 'plastic.tint', 0xffffff, maj=24, mn=6)
+            cyl(1.55, 1.3, (x, y, 8.6), 'plastic.tint', 0xffffff, verts=18, bevel=0.22, segs=2)
 
 
 def letter_block():
@@ -214,7 +225,7 @@ def rings():
     for i, c in enumerate(cols):
         R = 7.2 - i * 0.85
         r = 2.0 - i * 0.12
-        torus(R, r, (0, 0, z), 'plastic', c, maj=32, mn=12, scale=(1, 1, 0.82))
+        torus(R, r, (0, 0, z), 'plastic', c, maj=26, mn=10, scale=(1, 1, 0.82))
         z += r * 2 * 0.82 + 0.05
     sphere(3.0, (0, 0, z + 2.4), 'plastic', 0xe8473f, seg=24, rings=14)
 
@@ -230,10 +241,10 @@ def top():
 
 def duck():
     """Rubber duck: soft body and head, orange bill, glossy eyes."""
-    sphere(5.0, (0, 0.4, 4.4), 'plastic', 0xffd21f, scale=(1.0, 1.35, 0.82), sub=1, seg=16, rings=10)
+    sphere(5.0, (0, 0.4, 4.4), 'plastic', 0xffd21f, scale=(1.0, 1.35, 0.82), sub=1, seg=12, rings=8)
     sphere(1.8, (0, 6.2, 6.2), 'plastic', 0xffd21f, scale=(0.9, 1.4, 0.8), rot=(-0.6, 0, 0), sub=1, seg=14, rings=8)
-    sphere(3.3, (0, -3.0, 9.6), 'plastic', 0xffd21f, sub=1, seg=16, rings=10)
-    sphere(1.7, (0, -6.4, 9.0), 'plastic', 0xff8a1f, scale=(1.15, 1.25, 0.42), sub=1, seg=16, rings=10)
+    sphere(3.3, (0, -3.0, 9.6), 'plastic', 0xffd21f, sub=1, seg=12, rings=8)
+    sphere(1.7, (0, -6.4, 9.0), 'plastic', 0xff8a1f, scale=(1.15, 1.25, 0.42), sub=1, seg=12, rings=8)
     for sx in (-1, 1):
         sphere(0.72, (sx * 1.55, -5.55, 10.6), 'plastic', 0x1a1a22, seg=14, rings=8)
         sphere(0.24, (sx * 1.45, -6.18, 10.85), 'glow', 0xffffff, seg=8, rings=6)
@@ -268,7 +279,8 @@ def daisy():
     sp.use_endpoint_u = True
     sp.order_u = 3
     curve.bevel_depth = 0.75
-    curve.bevel_resolution = 3
+    curve.bevel_resolution = 1
+    curve.resolution_u = 6
     o = bpy.data.objects.new('stem', curve)
     bpy.context.scene.collection.objects.link(o)
     bpy.ops.object.select_all(action='DESELECT')
@@ -277,11 +289,11 @@ def daisy():
     bpy.ops.object.convert(target='MESH')
     finish(active(), 'matte', 0x3f8f2f)
     for sx, z in ((1, 14), (-1, 22)):
-        sphere(5.0, (sx * 4.2, 0, z), 'matte', 0x58b23e, scale=(1.0, 0.45, 0.12), rot=(0, sx * -0.5, 0), seg=16, rings=8)
+        sphere(5.0, (sx * 4.2, 0, z), 'matte', 0x58b23e, scale=(1.0, 0.45, 0.12), rot=(0, sx * -0.5, 0), seg=12, rings=6)
     for k in range(12):
         a = 2 * math.pi * k / 12
-        sphere(3.6, (math.cos(a) * 4.6, math.sin(a) * 4.6, 46.2), 'matte.tint', 0xffffff, scale=(1.0, 0.42, 0.14), rot=(0.18, 0, a), seg=14, rings=8)
-    sphere(2.8, (0, 0, 46.8), 'matte', 0xf5b81c, scale=(1, 1, 0.55), seg=20, rings=10)
+        sphere(3.6, (math.cos(a) * 4.6, math.sin(a) * 4.6, 46.2), 'matte.tint', 0xffffff, scale=(1.0, 0.42, 0.14), rot=(0.18, 0, a), seg=10, rings=6)
+    sphere(2.8, (0, 0, 46.8), 'matte', 0xf5b81c, scale=(1, 1, 0.55), seg=14, rings=7)
 
 
 def cone():
@@ -358,9 +370,111 @@ def teddy():
         sphere(3.6, (sx * 3.8, -9.6, 32.2), 'fabric', 0xd8443c, scale=(1.0, 0.45, 0.75), rot=(0, sx * 0.3, 0), sub=1, seg=14, rings=8)
 
 
+def leafy(r, loc, scale, seed, color_lo, color_hi, mat='matte', strength=0.22, subdiv=3):
+    """A lumpy foliage clump: displaced icosphere, shaded darker underneath."""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdiv, radius=r, location=loc)
+    o = active()
+    o.scale = scale
+    tex = bpy.data.textures.new(f'clouds{seed}', 'CLOUDS')
+    tex.noise_scale = 0.55
+    tex.noise_depth = 2
+    m = o.modifiers.new('disp', 'DISPLACE')
+    m.texture = tex
+    m.strength = r * strength
+    m.texture_coords = 'OBJECT'
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    o.location = (loc[0] + seed * 13.7, loc[1], loc[2])
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    o.location = loc
+    finish(o, mat, color_hi, smooth=1.2)
+    # Shade by height and facing: dark, cool underside; warm, light top.
+    me = o.data
+    ca = me.color_attributes['Col']
+    lo = lin(color_lo)
+    hi = lin(color_hi)
+    zmin = min(v.co.z for v in me.vertices)
+    zmax = max(v.co.z for v in me.vertices)
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index]
+            t = (v.co.z - zmin) / max(1e-6, zmax - zmin)
+            t = max(0.0, min(1.0, 0.25 + 0.6 * t + 0.25 * v.normal.z))
+            ca.data[li].color = tuple(lo[i] + (hi[i] - lo[i]) * t for i in range(3)) + (1.0,)
+    return o
+
+
+def tree():
+    """Stylized garden tree, ~160 m: flared trunk with three limbs, clustered lumpy canopy."""
+    lathe([(0, 0), (13, 0), (10, 3), (8.2, 10), (7.4, 40), (6.6, 80), (5.6, 104), (0, 104)], 'wood', 0x7a5232, steps=24)
+    for ang, tilt, h in ((0.4, 0.75, 70), (2.5, 0.85, 82), (4.4, 0.7, 92)):
+        L = 34
+        cx = math.cos(ang) * math.sin(tilt) * L / 2
+        cy = math.sin(ang) * math.sin(tilt) * L / 2
+        cyl(4.2, L, (cx, cy, h + math.cos(tilt) * L / 2), 'wood', 0x7a5232, verts=14, r2=2.4, rot=(0, tilt, ang))
+    clumps = [((0, 0, 128), 36, (1.15, 1.15, 0.85)), ((-28, 8, 112), 24, (1, 1, 0.85)), ((26, -10, 116), 26, (1, 1, 0.85)),
+              ((6, 26, 110), 24, (1, 1, 0.85)), ((-6, -24, 118), 22, (1, 1, 0.85)), ((14, 10, 150), 22, (1, 1, 0.8)), ((-16, -6, 148), 20, (1, 1, 0.8))]
+    for i, (loc, r, sc) in enumerate(clumps):
+        leafy(r, loc, sc, i, 0x2f6e26, 0x8fd457, subdiv=4)
+
+
+def bush():
+    """Hedge bush: a pair of lumpy clumps, about 26 m long and 20 m tall."""
+    leafy(11, (0, 0, 10), (1.2, 1.0, 0.9), 1, 0x2c6a24, 0x76c049)
+    leafy(9, (8, 2, 13), (1.0, 1.0, 0.85), 2, 0x2c6a24, 0x76c049)
+    leafy(8, (-8, -1, 12), (1.0, 1.0, 0.85), 3, 0x2c6a24, 0x76c049)
+
+
+def fountain():
+    """Garden fountain: stone basin with a thick rim, water, pedestal, upper bowl, jet."""
+    stone = 0xbdb6a8
+    lathe([(0, 0), (30, 0), (31, 1), (31, 7.4), (30, 8.4), (27.6, 8.4), (27.2, 7.2), (27.2, 1.6), (0, 1.6)], 'matte', stone, steps=56)
+    cyl(27.3, 0.6, (0, 0, 6.4), 'plastic', 0x5fc8e8, verts=56)
+    lathe([(0, 6), (6, 6), (4.2, 9), (3.4, 20), (4.4, 24), (0, 24)], 'matte', stone, steps=32)
+    lathe([(0, 24), (4, 24), (11.6, 28.6), (12, 30), (11, 30.4), (3, 27.4), (0, 27.4)], 'matte', stone, steps=40)
+    cyl(10.8, 0.4, (0, 0, 29.6), 'plastic', 0x5fc8e8, verts=40)
+    lathe([(0, 29), (1.4, 29), (0.9, 33), (0.3, 36.5), (0, 37)], 'glow', 0xc8f4ff, steps=20)
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        torus(1.6, 0.25, (math.cos(a) * 22, math.sin(a) * 22, 7.05), 'glow', 0xe6fbff, maj=16, mn=4, scale=(1, 1, 0.3))
+
+
+def coin():
+    """Toy gold coin, radius 0.92: raised rim, recessed field and a domed star on both faces;
+    axis along glTF +Z (it faces the car), centred on the origin."""
+    lathe([(0, -0.09), (0.7, -0.09), (0.76, -0.14), (0.9, -0.14), (0.92, -0.1), (0.92, 0.1), (0.9, 0.14), (0.76, 0.14), (0.7, 0.09), (0, 0.09)],
+          'metal', 0xffc93c, steps=40, smooth=0.6)
+    for side in (-1, 1):
+        pts = []
+        for k in range(10):
+            ang = math.pi / 2 + k * math.pi / 5
+            r = 0.5 if k % 2 == 0 else 0.22
+            pts.append((r * math.cos(ang), r * math.sin(ang)))
+        base = side * 0.085
+        verts = [(x, y, base) for x, y in pts] + [(x * 0.82, y * 0.82, base + side * 0.06) for x, y in pts] + [(0, 0, base + side * 0.1)]
+        faces = []
+        for k in range(10):
+            j = (k + 1) % 10
+            quad = (k, j, 10 + j, 10 + k)
+            tri = (10 + k, 10 + j, 20)
+            faces.append(quad if side > 0 else tuple(reversed(quad)))
+            faces.append(tri if side > 0 else tuple(reversed(tri)))
+        me = bpy.data.meshes.new('star')
+        me.from_pydata(verts, [], faces)
+        me.update()
+        st = bpy.data.objects.new('star', me)
+        bpy.context.scene.collection.objects.link(st)
+        finish(st, 'metal', 0xffe27a, smooth=0)
+    for o in bpy.context.scene.objects:
+        o.rotation_euler = (math.pi / 2, 0, 0)
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+
 PROPS = {
     'brick': brick, 'letter_block': letter_block, 'rings': rings, 'top': top, 'duck': duck, 'mushroom': mushroom,
-    'daisy': daisy, 'cone': cone, 'tire': tire, 'paint_can': paint_can, 'watering_can': watering_can, 'apple': apple, 'teddy': teddy,
+    'daisy': daisy, 'cone': cone, 'tire': tire, 'paint_can': paint_can, 'watering_can': watering_can, 'apple': apple, 'teddy': teddy, 'tree': tree, 'bush': bush, 'fountain': fountain, 'coin': coin,
 }
 
 for name, make in PROPS.items():

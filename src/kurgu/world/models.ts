@@ -10,7 +10,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { MatKey, Placer } from './batch'
 
-export const PROP_MODELS = ['brick', 'letter_block', 'rings', 'top', 'duck', 'mushroom', 'daisy', 'cone', 'tire', 'paint_can', 'watering_can', 'apple', 'teddy'] as const
+export const PROP_MODELS = ['brick', 'letter_block', 'rings', 'top', 'duck', 'mushroom', 'daisy', 'cone', 'tire', 'paint_can', 'watering_can', 'apple', 'teddy', 'tree', 'bush', 'fountain', 'coin'] as const
 export type PropModelName = (typeof PROP_MODELS)[number]
 
 export interface ModelPart { readonly key: MatKey; readonly tint: boolean; readonly geo: THREE.BufferGeometry }
@@ -18,8 +18,10 @@ export interface ModelPart { readonly key: MatKey; readonly tint: boolean; reado
 const KEYS: readonly MatKey[] = ['plastic', 'matte', 'wood', 'fabric', 'metal', 'glow']
 
 let draco: DRACOLoader | null = null
-const loaded = new Map<PropModelName, readonly ModelPart[]>()
-let pending: Promise<void> | null = null
+/** Loaded models per quality: High gets the full meshes, Low their decimated twins. */
+const sets = new Map<boolean, Map<PropModelName, readonly ModelPart[]>>()
+const pending = new Map<boolean, Promise<void>>()
+let loaded: ReadonlyMap<PropModelName, readonly ModelPart[]> = new Map()
 
 /** A GLB from public/models, or null when it is missing or broken. */
 export async function tryLoadModel(url: string): Promise<THREE.Object3D | null> {
@@ -50,13 +52,20 @@ function split(root: THREE.Object3D): ModelPart[] {
   return parts
 }
 
-/** Loads every prop model once (later calls reuse them). */
-export function loadPropModels(): Promise<void> {
-  pending ??= Promise.all(PROP_MODELS.map(async (name) => {
-    const root = await tryLoadModel(`./models/devev/${name}.glb`)
-    if (root !== null) loaded.set(name, split(root))
-  })).then(() => undefined)
-  return pending
+/** Loads every prop model once per quality (later calls reuse them) and makes that set current. */
+export async function loadPropModels(high: boolean): Promise<void> {
+  let set = sets.get(high)
+  if (set === undefined) {
+    const fresh = new Map<PropModelName, readonly ModelPart[]>()
+    set = fresh
+    sets.set(high, fresh)
+    pending.set(high, Promise.all(PROP_MODELS.map(async (name) => {
+      const root = await tryLoadModel(`./models/devev/${name}${high ? '' : '_lo'}.glb`)
+      if (root !== null) fresh.set(name, split(root))
+    })).then(() => undefined))
+  }
+  await pending.get(high)
+  loaded = set
 }
 
 /** The parts of a loaded model, or null (then the procedural builder draws the prop). */

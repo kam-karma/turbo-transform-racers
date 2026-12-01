@@ -54,7 +54,7 @@ export async function buildDevEvWorld(kt: KurguTrack, scene: THREE.Scene, render
   const mats = createMaterials()
   const lay = houseLayout(kt)
   const sunFromLeft = kt.def.id.length % 2 === 0
-  const [models] = await Promise.all([loadAnchorModels(kt), loadPropModels()])
+  const [models] = await Promise.all([loadAnchorModels(kt), loadPropModels(q.bloom)])
   // One batch set per room (by z) so culling works per room.
   const rooms = lay.rooms.map(() => new Batches())
   const roomOf = (z: number): Batches => {

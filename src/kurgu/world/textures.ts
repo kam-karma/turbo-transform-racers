@@ -341,3 +341,17 @@ export const chevronTexture = (a: string, b: string): THREE.CanvasTexture => can
     c.fill()
   }
 })
+
+/** Sunlight a window throws on the floor: four soft panes split by the cross bars. */
+export const windowLightTexture = (): THREE.CanvasTexture => canvasTex(256, 256, (c, w, h) => {
+  c.fillStyle = '#000'
+  c.fillRect(0, 0, w, h)
+  c.filter = 'blur(7px)'
+  c.fillStyle = 'rgb(255,226,170)'
+  const m = 28
+  const bar = 10
+  const pw = (w - 2 * m - bar) / 2
+  const ph = (h - 2 * m - bar) / 2
+  for (const i of [0, 1]) for (const j of [0, 1]) c.fillRect(m + i * (pw + bar), m + j * (ph + bar), pw, ph)
+  c.filter = 'none'
+}, false)

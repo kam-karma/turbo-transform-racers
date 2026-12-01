@@ -7,6 +7,7 @@
 import * as THREE from 'three'
 import type { GateKind, KurguTrack, ObstacleKind, ZoneId } from '../sim/kurguTrack'
 import { PART_DEFS } from '../sim/parts'
+import { propModel } from './models'
 import { Batch, type BatchSink, BOX, CONE, CYL, HEX, Placer, RBOX, SPHERE, TORUS, trs } from './batch'
 import { L } from '../../i18n'
 
@@ -118,10 +119,16 @@ export function buildItems(kt: KurguTrack, batches: BatchSink): ItemsView {
   const rim = new THREE.CylinderGeometry(0.9, 0.9, 0.34, 18, 1, true)
   rim.rotateX(Math.PI / 2)
   const cb = new Batch()
-  cb.add(coinGeo, new THREE.Matrix4(), 0xffc93c)
-  cb.add(rim, new THREE.Matrix4(), 0xffe27a)
-  cb.add(coinGeo, trs(0, 0, 0, 0, 0, 0, 0.62, 0.62, 1.12), 0xffd86a)
-  const coinMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.65, roughness: 0.22, emissive: 0x6a3c00, emissiveIntensity: 0.35, envMapIntensity: 1.4 })
+  const coinModel = propModel('coin')
+  if (coinModel !== null) {
+    // The modelled coin: rim, recessed field and an embossed star on both faces.
+    for (const m of coinModel) cb.add(m.geo, new THREE.Matrix4(), 0xffffff)
+  } else {
+    cb.add(coinGeo, new THREE.Matrix4(), 0xffc93c)
+    cb.add(rim, new THREE.Matrix4(), 0xffe27a)
+    cb.add(coinGeo, trs(0, 0, 0, 0, 0, 0, 0.62, 0.62, 1.12), 0xffd86a)
+  }
+  const coinMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.8, roughness: 0.2, emissive: 0x6a3c00, emissiveIntensity: 0.3, envMapIntensity: 1.6 })
   const coins = kt.def.coins
   const coinMesh = new THREE.InstancedMesh(cb.build(), coinMat, Math.max(1, coins.length))
   coinMesh.frustumCulled = false

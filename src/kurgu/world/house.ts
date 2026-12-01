@@ -9,8 +9,9 @@ import type { ZoneId } from '../sim/kurguTrack'
 import type { HouseLayout, Room } from '../sim/layout'
 import { BOX, type BatchSink, CYL, Placer, RBOX, SPHERE } from './batch'
 import { withMacro } from './materials'
+import { drawModel, propModel } from './models'
 import { disposeSurface, floorSurface, paperSurface, weaveSurface, type SurfaceSet } from './surfaces'
-import { rugTexture, shaftTexture, wallTexture, windowTexture } from './textures'
+import { rugTexture, shaftTexture, wallTexture, windowLightTexture, windowTexture } from './textures'
 
 const FLOOR_TILE: Readonly<Record<ZoneId, number>> = { cocuk: 70, mutfak: 44, banyo: 40, bahce: 48, garaj: 90 }
 const CURTAIN: Readonly<Record<ZoneId, number>> = { cocuk: 0x3d7fd9, mutfak: 0xe86a5a, banyo: 0x58c7b8, bahce: 0xffffff, garaj: 0x8a97a8 }
@@ -40,6 +41,9 @@ function plane(w: number, h: number, mat: THREE.Material, owned: Owned[]): THREE
 }
 
 const matCache = new WeakMap<THREE.Texture, Map<string, THREE.MeshStandardMaterial>>()
+
+/** Material of the floor sun patches (set by buildHouse). */
+let sunPatch: THREE.Material | null = null
 
 /** Paper grain for every papered wall (set by buildHouse). */
 let paper: SurfaceSet | null = null
@@ -120,7 +124,11 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
   const shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
   const winTex = windowTexture()
   const winMat = new THREE.MeshBasicMaterial({ map: winTex, color: new THREE.Color(1.5, 1.45, 1.35) })
-  owned.push(shaftTex, shaftMat, winTex, winMat)
+  const patchTex = windowLightTexture()
+  // Warm window-shaped sun patches on the floor (added light: black is no change).
+  const patchMat = new THREE.MeshBasicMaterial({ map: patchTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  owned.push(shaftTex, shaftMat, winTex, winMat, patchTex, patchMat)
+  sunPatch = patchMat
   const floorSets = new Map<ZoneId, THREE.MeshStandardMaterial>()
   const surfaces: SurfaceSet[] = []
   paper = paperSurface(512)
@@ -203,7 +211,7 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
   return {
     group,
     setNight(night) {
-      group.traverse((o) => { if (o instanceof THREE.Mesh && o.material === shaftMat) o.visible = !night })
+      group.traverse((o) => { if (o instanceof THREE.Mesh && (o.material === shaftMat || o.material === patchMat)) o.visible = !night })
       ceilMat.emissiveIntensity = night ? 0.06 : 0.45
       winMat.color.setRGB(night ? 0.35 : 1.5, night ? 0.4 : 1.45, night ? 0.75 : 1.35)
     },
@@ -292,6 +300,16 @@ function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number
   }
   // Two crossed soft shafts from the window down into the room.
   const dir = new THREE.Vector3(inward * 0.85, -0.62, 0.22).normalize()
+  if (sunPatch !== null) {
+    // Where the window's light lands: the window rectangle projected along the sun onto the floor.
+    const t = y / -dir.y
+    const patch = plane(W * 1.05, (H * Math.hypot(dir.x, dir.z)) / -dir.y, sunPatch, owned)
+    patch.rotation.x = -Math.PI / 2
+    patch.rotation.z = inward > 0 ? -Math.PI / 2 : Math.PI / 2
+    patch.position.set(wx + dir.x * t, 0.2, z + dir.z * t)
+    patch.renderOrder = 4
+    group.add(patch)
+  }
   const len = 150
   for (const k of [0, 1]) {
     const s = plane(W * 0.9, len, shaftMat, owned)
@@ -307,6 +325,10 @@ function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number
 
 function addHedge(batches: BatchSink, x: number, room: Room): void {
   const p = new Placer(batches, x, 0, 0, 0)
+  if (propModel('bush') !== null) {
+    for (let z = room.z0 + 12; z < room.z1 - 10; z += 24) drawModel(p, 'bush', 0xffffff, 0, 22, z, 1.25 + ((z * 13) % 7) / 40, (z * 0.37) % 6)
+    return
+  }
   for (let z = room.z0 + 10; z < room.z1 - 10; z += 14) {
     const s = 16 + ((z * 7) % 9)
     p.part('matte', SPHERE(12), 0x4c9a38, 0, 30 + (z % 5), z, s, s * 0.9, s)

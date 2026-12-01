@@ -75,13 +75,15 @@ const vanity: PropDef = { r: 34, h: 90, build: (p) => {
   for (const [x, c] of [[19, 0x3fa9ff], [24, 0xffd23f]] as const) p.part('plastic', CYL(8), c, x, 44, 4, 0.9, 12, 0.9, 0.15, 0, (x - 21) * 0.08)
 } }
 
-const tree: PropDef = { r: 40, h: 160, build: (p) => {
+const tree: PropDef = { r: 40, h: 160, build: (p, rnd) => {
+  if (drawModel(p, 'tree', 0xffffff, 0, 0, 0, 0.95 + rnd() * 0.15, rnd() * 6)) return
   p.part('wood', CYL(16), 0x7a5232, 0, 50, 0, 18, 100, 18)
   for (const [x, z, s] of [[0, 0, 80], [-26, 10, 52], [24, -8, 56], [6, 24, 48]]) p.part('matte', SPHERE(18), 0x58b23e, x, 110 + (s - 50) * 0.3, z, s, s * 0.8, s)
   for (const [x, z] of [[-10, 18], [16, 10], [-18, -12]]) p.part('plastic', SPHERE(12), 0xe8352c, x, 96, z, 5, 5, 5)
 } }
 
 const fountain: PropDef = { r: 32, h: 34, build: (p) => {
+  if (drawModel(p, 'fountain', 0xffffff, 0, 0, 0, 1)) return
   p.part('matte', CYL(32), 0xb9b4aa, 0, 4, 0, 60, 8, 60)
   p.part('matte', CYL(32), 0x5fc8e8, 0, 7.6, 0, 54, 1, 54)
   p.part('matte', CYL(16), 0xb9b4aa, 0, 18, 0, 6, 24, 6)
@@ -89,7 +91,10 @@ const fountain: PropDef = { r: 32, h: 34, build: (p) => {
   p.part('glow', SPHERE(14), 0xb8f0ff, 0, 34, 0, 10, 8, 10)
 } }
 
+/** The family car's spare wheel standing on its tread (the tyre model, stood up). */
+const WHEEL_S = 3.3
 const bigWheel: PropDef = { r: 38, h: 74, build: (p) => {
+  if (drawModel(p, 'tire', 0xffffff, 0, 11.3 * WHEEL_S, -3 * WHEEL_S, WHEEL_S, 0, Math.PI / 2)) return
   p.part('matte', TORUS(0.32), 0x26272c, 0, 36, 0, 64, 64, 64, 0, Math.PI / 2, 0)
   p.part('metal', CYL(28), 0xc9ced6, 0, 36, 0, 36, 22, 36, 0, 0, Math.PI / 2)
   for (let k = 0; k < 5; k++) {
