@@ -103,7 +103,7 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
   const climbMat = new THREE.MeshStandardMaterial({ map: climbTex, roughness: 0.45 })
   const wTex = waterTexture()
   wTex.repeat.set(1, 1)
-  const waterMat = new THREE.MeshStandardMaterial({ map: wTex, color: 0x9be8ff, transparent: true, opacity: 0.82, roughness: 0.06, envMapIntensity: 1.6, emissive: 0x0a4a66, emissiveIntensity: 0.25 })
+  const waterMat = new THREE.MeshStandardMaterial({ map: wTex, color: 0x9be8ff, transparent: true, opacity: 0.82, roughness: 0.12, envMapIntensity: 1, emissive: 0x0a4a66, emissiveIntensity: 0.25 })
   const lipTex = chevronTexture('#ffcf3a', '#ff5a5a')
   const lipMat = new THREE.MeshStandardMaterial({ map: lipTex, roughness: 0.4 })
   const owned: { dispose(): void }[] = [deckTex, deck.normalMap, deck.roughnessMap, deckMat, climbTex, climbMat, wTex, waterMat, lipTex, lipMat]

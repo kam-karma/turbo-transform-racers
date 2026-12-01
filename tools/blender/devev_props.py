@@ -322,7 +322,7 @@ def paint_can():
     cyl(5.0, 12, (0, 0, 6.2), 'metal', 0xd4d8de, verts=40)
     for z in (0.35, 12.0):
         torus(5.0, 0.38, (0, 0, z), 'metal', 0xc0c5cc, maj=40, mn=8)
-    cyl(5.16, 6.4, (0, 0, 6.2), 'matte.tint', 0xffffff, verts=40)
+    cyl(5.25, 6.4, (0, 0, 6.2), 'matte.tint', 0xffffff, verts=40)
     cyl(4.4, 0.4, (0, 0, 12.25), 'metal', 0xb8bec8, verts=40)
     bpy.ops.mesh.primitive_torus_add(major_radius=5.6, minor_radius=0.18, major_segments=40, minor_segments=6, location=(0, 0, 12.0), rotation=(math.pi / 2, 0, 0))
     h = active()

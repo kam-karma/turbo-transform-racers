@@ -144,7 +144,7 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
     const garden = z === 'bahce'
     const m = withMacro(new THREE.MeshStandardMaterial({
       map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, roughness: 1,
-      envMapIntensity: garden ? 0.15 : z === 'garaj' ? 0.35 : 0.7, normalScale: new THREE.Vector2(garden ? 1.2 : 0.9, garden ? 1.2 : 0.9),
+      envMapIntensity: garden ? 0.1 : z === 'cocuk' ? 0.35 : 0.45, normalScale: new THREE.Vector2(garden ? 1.2 : 0.9, garden ? 1.2 : 0.9),
     }), `floor-${z}`, garden ? 1.4 : 1)
     m.userData.tile = FLOOR_TILE[z]
     floorSets.set(z, m)
@@ -164,7 +164,7 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
     if (hit !== undefined) return hit
     const set = wallTileSurface(z, hi ? 512 : 256)
     surfaces.push(set)
-    const m = new THREE.MeshStandardMaterial({ map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, roughness: 1, envMapIntensity: 0.8 })
+    const m = new THREE.MeshStandardMaterial({ map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, roughness: 1, envMapIntensity: 0.5 })
     m.userData.tile = 16
     tileMats.set(z, m)
     owned.push(m)
@@ -354,11 +354,11 @@ function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number
   const H = 56
   const y = 34 + H / 2
   const pane = plane(W, H, winMat, owned)
-  pane.position.set(wx + inward * 0.3, y, z)
+  pane.position.set(wx + inward * 0.55, y, z)
   pane.rotation.y = inward > 0 ? Math.PI / 2 : -Math.PI / 2
   group.add(pane)
   wins.push(pane)
-  const p = new Placer(batches, wx + inward * 1.2, 0, z, inward > 0 ? Math.PI / 2 : -Math.PI / 2)
+  const p = new Placer(batches, wx + inward * 1.75, 0, z, inward > 0 ? Math.PI / 2 : -Math.PI / 2)
   // Frame, cross bars, sill (local x along the wall, z out of the wall).
   p.part('wood', RBOX(0.25), 0xffffff, 0, y + H / 2 + 1.5, 0, W + 6, 3, 3)
   p.part('wood', RBOX(0.25), 0xffffff, 0, y - H / 2 - 1.5, 1.5, W + 10, 3, 6)

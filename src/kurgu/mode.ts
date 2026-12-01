@@ -36,6 +36,9 @@ export interface KurguContext extends RaceContext {
 
 const PLAYER_COLOR = 0xffd23f
 const GATE_LOOK = 420
+/** Camera depth range during Dev Ev races (the app's default is 0.3 .. 6000). */
+const KURGU_NEAR = 1.2
+const KURGU_FAR = 3200
 const fwd = new THREE.Vector3()
 const up = new THREE.Vector3()
 const off = new THREE.Vector3()
@@ -62,6 +65,7 @@ class KurguMode implements RaceMode {
   private dropsKey = ''
   private readonly rearCam = new THREE.PerspectiveCamera(70, 2, 0.5, 900)
   private rearAmt = 0
+  private readonly depth: { near: number; far: number }
 
   constructor(
     private readonly ctx: KurguContext,
@@ -80,6 +84,13 @@ class KurguMode implements RaceMode {
     this.fx = new Fx(this.scene, ctx.camera, ctx.quality)
     this.fx.setTrail(ctx.playerCar.trail ?? null)
     this.cam = new ChaseCamera(ctx.camera)
+    // Depth precision: the house is a few km long and the chase camera never comes closer than
+    // a few metres to anything, so a nearer far plane and a farther near plane keep distant
+    // skirting, tiles and furniture from flickering (restored on dispose).
+    this.depth = { near: ctx.camera.near, far: ctx.camera.far }
+    ctx.camera.near = KURGU_NEAR
+    ctx.camera.far = KURGU_FAR
+    ctx.camera.updateProjectionMatrix()
     this.panel = createPartPanel()
     this.fb = { hud: ctx.hud, audio: ctx.audio, fx: this.fx, cam: this.cam, time: this.time, world, panel: this.panel, kt }
     this.k = this.fresh()
@@ -324,6 +335,9 @@ class KurguMode implements RaceMode {
   }
 
   dispose(): void {
+    this.ctx.camera.near = this.depth.near
+    this.ctx.camera.far = this.depth.far
+    this.ctx.camera.updateProjectionMatrix()
     this.views?.dispose()
     this.car.dispose()
     this.boss?.dispose()

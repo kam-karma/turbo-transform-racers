@@ -18,6 +18,7 @@ import { DEFAULT_SETTINGS } from '../ui/settings'
 import { createKurguMode } from './mode'
 import { auditOverlaps, type AuditOptions } from './world/audit'
 import { PROP_MODELS, propModel } from './world/models'
+import { houseLayout } from './sim/layout'
 import type { DevEvWorld } from './world'
 import { kurguBotInput, kurguSkill, newKurguBotMemory } from './sim/kurguBot'
 import type { KurguState } from './sim/kurguRacer'
@@ -188,7 +189,8 @@ async function boot(): Promise<void> {
         return m.name || 'room'
       }
       const t0 = performance.now()
-      const hits = auditOverlaps(world.group, owner, opts)
+      const lay = houseLayout(dev.kt)
+      const hits = auditOverlaps(world.group, owner, { walls: [lay.x0, lay.x1], ...opts })
       return { ms: Math.round(performance.now() - t0), count: hits.length, hits: hits.slice(0, 80).map((h) => `${h.area.toFixed(1)} ${h.a} | ${h.b} @${h.at.join(',')} / ${h.atB.join(',')} n${h.n.join(',')}`) }
     },
     /** The same audit over every Blender prop on its own (overlaps inside one model). */

@@ -76,11 +76,11 @@ roughnessFactor = clamp(roughnessFactor * (0.85 + 0.35 * kNoise(vKWPos * 0.045 +
 export type Materials = Readonly<Record<MatKey, THREE.Material>>
 
 export function createMaterials(): Materials {
-  const plastic = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, envMapIntensity: 1 })
-  const matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, envMapIntensity: 0.5 })
-  const wood = withSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.7 }), 'kwood', WOOD)
-  const fabric = withSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 }), 'kfabric', FABRIC)
-  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.85, envMapIntensity: 1.2 })
+  const plastic = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0, envMapIntensity: 0.75 })
+  const matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.35 })
+  const wood = withSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.45 }), 'kwood', WOOD)
+  const fabric = withSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.15 }), 'kfabric', FABRIC)
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.9, envMapIntensity: 1 })
   // Lamp bulbs, LEDs, screens: above the bloom threshold on High.
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.4, 2.4, 2.4) })
   return { plastic, matte, wood, fabric, metal, glow }

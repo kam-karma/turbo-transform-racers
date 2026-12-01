@@ -31,7 +31,7 @@ function labelAt(labels: readonly LabelRange[] | undefined, vertex: number): str
   return labels[lo].label
 }
 
-function collect(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => string, minArea: number, hidden: { ceiling: number }): Tri[] {
+function collect(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => string, minArea: number, hidden: { ceiling: number; walls: readonly [number, number] | null }): Tri[] {
   const out: Tri[] = []
   root.updateMatrixWorld(true)
   const inst = new THREE.Matrix4()
@@ -71,6 +71,9 @@ function collect(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => string, minAr
         // Faces nobody can see: undersides lying on the floor, tops pressed against the ceiling.
         const y = (va.y + vb.y + vc.y) / 3
         if ((n.y < -0.9 && y < 0.05) || (n.y > 0.9 && y > hidden.ceiling - 0.05)) continue
+        // ...and backs turned to the house's side walls, right against them.
+        const x = (va.x + vb.x + vc.x) / 3
+        if (hidden.walls !== null && ((n.x < -0.9 && x < hidden.walls[0] + 0.6) || (n.x > 0.9 && x > hidden.walls[1] - 0.6))) continue
         const label = labelAt(labels, i0)
         out.push({
           p: new Float64Array([va.x, va.y, va.z, vb.x, vb.y, vb.z, vc.x, vc.y, vc.z]),
@@ -137,13 +140,15 @@ export interface AuditOptions {
   readonly minArea?: number
   /** Ceiling height: upward faces pressed against it are not seen. */
   readonly ceiling?: number
+  /** x of the house's side walls: faces turned to them from close by are not seen. */
+  readonly walls?: readonly [number, number]
 }
 
 /** Every pair of owners with coplanar, same-facing, overlapping faces (largest overlap first). */
 export function auditOverlaps(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => string, opts: AuditOptions = {}): OverlapHit[] {
   const tol = opts.tol ?? 0.06
   const minOverlap = opts.minOverlap ?? 0.05
-  const tris = collect(root, ownerOf, opts.minArea ?? 0.01, { ceiling: opts.ceiling ?? 100 })
+  const tris = collect(root, ownerOf, opts.minArea ?? 0.01, { ceiling: opts.ceiling ?? 100, walls: opts.walls ?? null })
   // Bucket by plane: quantised normal and offset (each triangle also lands in the next offset
   // bucket, so two faces straddling a bucket edge still meet).
   const buckets = new Map<string, number[]>()

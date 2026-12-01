@@ -350,8 +350,8 @@ function concrete(px: Pixels, seed: number): number {
 
 const FLOOR_PAINT: Readonly<Record<ZoneId, (px: Pixels) => number>> = {
   cocuk: (px) => oak(px, [0xc98e55, 0xbd8048, 0xd49a5e, 0xb87a44, 0xcf9458, 0xa96d3a], 11),
-  mutfak: (px) => tiles(px, 4, 0xb8b0a4, (i, j) => ((i + j) % 2 === 0 ? 0xf3eee4 : 0x3e6f8f), 21, 0.22),
-  banyo: (px) => tiles(px, 8, 0xd6e6e4, (i, j) => ((i * 3 + j * 5) % 7 === 0 ? 0x8fd6cf : (i + j) % 2 === 0 ? 0xe4f6f3 : 0xd3efeb), 31, 0.16),
+  mutfak: (px) => tiles(px, 4, 0xb8b0a4, (i, j) => ((i + j) % 2 === 0 ? 0xf3eee4 : 0x3e6f8f), 21, 0.32),
+  banyo: (px) => tiles(px, 8, 0xd6e6e4, (i, j) => ((i * 3 + j * 5) % 7 === 0 ? 0x8fd6cf : (i + j) % 2 === 0 ? 0xe4f6f3 : 0xd3efeb), 31, 0.28),
   bahce: (px) => lawn(px, 41),
   garaj: (px) => concrete(px, 51),
 }

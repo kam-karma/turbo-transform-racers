@@ -178,7 +178,7 @@ def table():
     wood = 0xd3a26a
     box((56, 2.8, 70), (0, 38.6, 0), 'wood', wood, bevel=1.0, segs=3)
     for sz in (-1, 1):
-        box((47.6, 4.3, 1.6), (0, 34.9, sz * 31), 'wood', 0xb8803f, bevel=0.3)
+        box((47.6, 4.0, 1.6), (0, 34.85, sz * 31), 'wood', 0xb8803f, bevel=0.3)
     for sx in (-1, 1):
         box((1.6, 4.1, 61.4), (sx * 24, 34.8, 0), 'wood', 0xb8803f, bevel=0.3)
         for sz in (-1, 1):
@@ -220,13 +220,13 @@ def toy_box():
 def toolbox():
     """Red rolling tool chest, canonical 32 x 40, top 30: drawers, steel handles, castors."""
     red = 0xd8342c
-    box((32, 26, 40), (0, 16, 0), 'metal', red, bevel=0.6)
+    box((32, 26, 40), (0, 16, 0), 'plastic', red, bevel=0.6)
     for k in range(4):
         y = 7 + k * 6.2
         for sx in (-1, 1):
-            box((0.5, 5.2, 36), (sx * 16.1, y, 0), 'metal', 0xb82a24, bevel=0.15)
+            box((0.5, 5.2, 36), (sx * 16.1, y, 0), 'plastic', 0xb82a24, bevel=0.15)
             box((1.0, 0.8, 12), (sx * 16.7, y + 1.2, 0), 'metal', 0xc9ced6, bevel=0.2)
-    box((33, 2.2, 41), (0, 29.6, 0), 'metal', 0x9c1f1a, bevel=0.5)
+    box((33, 2.2, 41), (0, 29.6, 0), 'plastic', 0x9c1f1a, bevel=0.5)
     for sx in (-1, 1):
         for sz in (-1, 1):
             cyl(1.4, 1.2, (sx * 13, 1.5, sz * 16), 'matte', 0x2a2b30, axis='x', verts=12)
@@ -270,7 +270,7 @@ def shelf():
     box((29.2, 1.4, 21.6), (0, 1.2, 0), 'wood', wood, bevel=0.2)
     for sz in (-1, 1):
         box((29.6, 38.2, 1.4), (0, 19.3, sz * 11.3), 'wood', 0xe6d2b0, bevel=0.2)
-    box((1, 37.6, 23.4), (0, 19.6, 0), 'wood', 0xd9c39c)
+    box((1, 37.2, 23.4), (0, 19.4, 0), 'wood', 0xd9c39c)
     rnd = random.Random(11)
     for sx in (-1, 1):
         for y in (2, 20.8):
@@ -284,9 +284,9 @@ def bench():
     for sz in (-1, 1):
         z = sz * 9.5
         for sx in (-1, 1):
-            rod((sx * 14, 0, z), (sx * 12, 18.4, z), 0.9, 'metal', 0x2d3a35, verts=8)
-        rod((-14, 17.8, z), (14, 17.8, z), 0.8, 'metal', 0x2d3a35, verts=8)
-        rod((-12.6, 6, z), (12.6, 6, z), 0.6, 'metal', 0x2d3a35, verts=8)
+            rod((sx * 14, 0, z), (sx * 12, 18.4, z), 0.9, 'matte', 0x2d3a35, verts=8)
+        rod((-14, 17.8, z), (14, 17.8, z), 0.8, 'matte', 0x2d3a35, verts=8)
+        rod((-12.6, 6, z), (12.6, 6, z), 0.6, 'matte', 0x2d3a35, verts=8)
 
 
 # --- room pieces -----------------------------------------------------------------------------
@@ -309,7 +309,7 @@ def wardrobe():
 def bookcase():
     """Tall bookcase, 40 wide 74 tall 20 deep, front +z, four shelves of varied books and a toy."""
     wood = 0xb8773f
-    box((40, 72, 1.2), (0, 36, -9.4), 'wood', 0x9a6234)
+    box((38.4, 72, 1.2), (0, 36, -9.3), 'wood', 0x9a6234)
     for sx in (-1, 1):
         box((1.8, 74, 20), (sx * 20, 37, 0), 'wood', wood, bevel=0.4)
     for k in range(5):
@@ -416,10 +416,10 @@ def workbench():
     box((60, 3, 24), (0, 28.5, 0), 'wood', 0xc98a52, bevel=0.6)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            box((2.4, 27, 2.4), (sx * 27, 13.5, sz * 10), 'metal', 0x45505e, bevel=0.3)
+            box((2.4, 27, 2.4), (sx * 27, 13.5, sz * 10), 'plastic', 0x45505e, bevel=0.3)
     box((56, 1.4, 20), (0, 8, 0), 'wood', 0xb8773f, bevel=0.3)
     box((60, 40, 1.4), (0, 52, -11.4), 'wood', 0xd9b98a, bevel=0.4)
-    box((12, 5, 8), (22, 33, 6), 'metal', 0x2f5fa0, bevel=0.6)
+    box((12, 5, 8), (22, 33, 6), 'plastic', 0x2f5fa0, bevel=0.6)
     rod((22, 33, 10), (22, 33, 14), 0.6, 'metal', 0xc9ced6, verts=8)
     # Tools on the pegboard.
     rod((-22, 44, -10.4), (-22, 60, -10.4), 0.7, 'wood', 0x9b6337, verts=8)
@@ -432,7 +432,7 @@ def workbench():
         x = 10 + k * 4
         rod((x, 46, -10.2), (x, 56, -10.2), 0.4, 'metal', 0xc9ced6, verts=6)
         box((1.6, 5, 1.6), (x, 58.5, -10.2), 'plastic', [0xd8342c, 0xffd23f, 0x3fa9ff, 0x4fd16a][k], bevel=0.4)
-    box((20, 7, 10), (-14, 33.5, 2), 'metal', 0xd8342c, bevel=0.5)
+    box((20, 7, 10), (-14, 33.5, 2), 'plastic', 0xd8342c, bevel=0.5)
 
 
 def can(x, y, z, c, r=3.2, h=7):
@@ -445,10 +445,10 @@ def garage_shelf():
     grey = 0x7d8794
     for sx in (-1, 1):
         for sz in (-1, 1):
-            box((1.4, 72, 1.4), (sx * 24.3, 36, sz * 8.3), 'metal', grey)
+            box((1.4, 72, 1.4), (sx * 24.3, 36, sz * 8.3), 'plastic', grey)
     for k in range(4):
         y = 4 + k * 22
-        box((47.8, 1.0, 17.2), (0, y, 0), 'metal', 0x9aa4ae, bevel=0.2)
+        box((47.8, 1.0, 17.2), (0, y, 0), 'plastic', 0x9aa4ae, bevel=0.2)
     box((16, 12, 14), (-14, 10.5, 0), 'matte', 0xc99a5e, bevel=0.3)
     box((16, 0.6, 14.2), (-14, 16.6, 0), 'matte', 0xd8c08a)
     box((14, 10, 12), (8, 31.5, 0), 'matte', 0xb98a52, bevel=0.3)
@@ -505,7 +505,7 @@ def castle():
             t = (m + 0.5) / n - 0.5
             box((4 if sx > sz else sx, 3.6, 4 if sz > sx else sz), (cx + t * sx * (1 if sx > sz else 0), 25.8, cz + t * sz * (1 if sz > sx else 0)), 'plastic', cols[m % 6], bevel=0.4)
     box((12, 14, 6.6), (0, 7, 22), 'plastic', 0x5a3a22, bevel=0.4)
-    cyl(6, 6.6, (0, 14, 22), 'plastic', 0x5a3a22, axis='z', verts=16)
+    cyl(6, 6.2, (0, 14, 22), 'plastic', 0x5a3a22, axis='z', verts=16)
 
 
 def dining_set():
