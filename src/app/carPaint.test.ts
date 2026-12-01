@@ -5,6 +5,7 @@ describe('roleOf', () => {
   it('reads the Blender role names, with or without a numeric suffix', () => {
     for (const r of ROLES) expect(roleOf(r)).toBe(r)
     expect(roleOf('glass.001')).toBe('glass')
+    expect(roleOf('detail')).toBe('detail')
   })
   it('treats untagged Tripo materials as paint', () => {
     expect(roleOf('tripo_mat_1234')).toBe('paint')
