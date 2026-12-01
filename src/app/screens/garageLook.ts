@@ -2,6 +2,7 @@
  * Garage "Görünüm" tab: category chips, the mod of the day, item tiles with a live preview on
  * the turntable car, buy with gold or unlock with 1-3 videos (progress saved), equip.
  */
+import { L } from '../../i18n'
 import { MOD_CATEGORIES, MOD_CATEGORY_NAMES, carById, modById, type ModCategory, type ModDef } from '../../meta/catalog'
 import { claimDailyMod, dailyModOffer, dayKey } from '../../meta/daily'
 import { buyMod, equipMod, equippedMods, watchModVideo } from '../../meta/shop'
@@ -82,8 +83,8 @@ export function lookTab(ctx: Ctx, content: HTMLElement, bar: HTMLElement, gift?:
     t.style.setProperty('--d', `${i * 0.02}s`)
     t.append(swatch(it.mod, hue), el('div', 'mt-name', it.mod.name))
     if (it.mod.exclusive !== undefined) t.classList.add('excl')
-    if (it.equipped) t.append(el('div', 'mt-tag on', 'TAKILI'))
-    else if (it.owned) t.append(el('div', 'mt-tag', 'SENİN'))
+    if (it.equipped) t.append(el('div', 'mt-tag on', L('TAKILI', 'ON')))
+    else if (it.owned) t.append(el('div', 'mt-tag', L('SENİN', 'OWNED')))
     else if (it.lockTag !== null) {
       t.classList.add('locked')
       const tag = el('div', 'mt-lock')
@@ -120,30 +121,30 @@ export function lookTab(ctx: Ctx, content: HTMLElement, bar: HTMLElement, gift?:
 
   const actions = (it: ModItemVM): HTMLElement[] => {
     const mod = it.mod
-    if (it.equipped) return [el('div', 'g-note', `${mod.name} takılı`)]
-    if (it.owned) return [btn('Tak', () => equip(mod), { icon: 'play' })]
+    if (it.equipped) return [el('div', 'g-note', L(`${mod.name} takılı`, `${mod.name} equipped`))]
+    if (it.owned) return [btn(L('Tak', 'Equip'), () => equip(mod), { icon: 'play' })]
     if (it.lockText !== null) {
       const note = el('div', 'g-note lock excl-note')
       note.append(icon(mod.exclusive?.kind === 'mastery' ? 'medal' : 'gift'), el('span', '', it.lockText))
       return [note]
     }
-    const buy = btn('Satın al', () => {
+    const buy = btn(L('Satın al', 'Buy'), () => {
       const r = buyMod(ctx.save(), ctx.save().car, mod.id)
       if (!r.ok) {
         ctx.sound('error')
-        ctx.toast(`${formatGold(mod.price - ctx.save().gold)} altın eksik`, 'coin')
+        ctx.toast(L(`${formatGold(mod.price - ctx.save().gold)} altın eksik`, `Need ${formatGold(mod.price - ctx.save().gold)} more gold`), 'coin')
         return
       }
       ctx.update(() => r.save)
-      ctx.toast(`${mod.name} açıldı!`, CAT_ICON[mod.category])
+      ctx.toast(L(`${mod.name} açıldı!`, `${mod.name} unlocked!`), CAT_ICON[mod.category])
       equip(mod)
     }, { className: it.canAfford ? '' : 'off' })
     buy.append(priceTag(mod.price, true))
     const out: HTMLElement[] = [buy]
     if (mod.videos > 0 && ctx.deps.ads.canReward()) {
-      out.push(btn('Video izle', async () => {
+      out.push(btn(L('Video izle', 'Watch video'), async () => {
         if (!(await ctx.rewarded('mod'))) {
-          ctx.toast('Video tamamlanmadı', 'video')
+          ctx.toast(L('Video tamamlanmadı', 'Video not finished'), 'video')
           return
         }
         const r = watchModVideo(ctx.save(), ctx.save().car, mod.id)
@@ -151,11 +152,11 @@ export function lookTab(ctx: Ctx, content: HTMLElement, bar: HTMLElement, gift?:
         ctx.update(() => r.save)
         if (r.unlocked) {
           ctx.sound('unlock')
-          ctx.toast(`${mod.name} açıldı!`, CAT_ICON[mod.category])
+          ctx.toast(L(`${mod.name} açıldı!`, `${mod.name} unlocked!`), CAT_ICON[mod.category])
           equip(mod)
         } else {
           ctx.sound('reward')
-          ctx.toast(`${r.progress}/${mod.videos} video`, 'video')
+          ctx.toast(L(`${r.progress}/${mod.videos} video`, `${r.progress}/${mod.videos} videos`), 'video')
           render()
         }
       }, { color: 'video', sub: `${it.videos}/${mod.videos}` }))
@@ -170,14 +171,14 @@ export function lookTab(ctx: Ctx, content: HTMLElement, bar: HTMLElement, gift?:
     if (mod === undefined || !ctx.deps.ads.canReward()) return null
     const b = el('div', 'daily-mod k-rise')
     const txt = el('div', 'dm-txt')
-    txt.append(el('b', '', 'Günün modifiyesi'), el('span', '', `${mod.name} · ${MOD_CATEGORY_NAMES[mod.category]}`))
-    b.append(swatch(mod, carById(ctx.save().car)?.hue ?? 48), txt, btn('Bedava', async () => {
+    txt.append(el('b', '', L('Günün modifiyesi', 'Mod of the day')), el('span', '', `${mod.name} · ${MOD_CATEGORY_NAMES[mod.category]}`))
+    b.append(swatch(mod, carById(ctx.save().car)?.hue ?? 48), txt, btn(L('Bedava', 'Free'), async () => {
       if (!(await ctx.rewarded('daily-mod'))) return
       const r = claimDailyMod(ctx.save(), day)
       if (!r.ok) return
       ctx.update(() => r.save)
       ctx.sound('unlock')
-      ctx.toast(`${mod.name} hediye!`, 'gift')
+      ctx.toast(L(`${mod.name} hediye!`, `${mod.name} is yours, free!`), 'gift')
       cat = mod.category
       selected = mod.id
       equip(mod)

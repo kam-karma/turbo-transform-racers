@@ -2,6 +2,7 @@
  * Cup map for one world: tier tabs (Bronz / Gümüş / Altın), a winding road of 5 race nodes and
  * the boss node, stars and best times, locks, and a details card with the YARIŞ button.
  */
+import { L } from '../../i18n'
 import { TIER_NAMES, VARIANT_NAMES, type CupTier, type WorldId } from '../../meta/cups'
 import { formatTime } from '../../ui/format'
 import { icon } from '../../ui/icon'
@@ -58,7 +59,7 @@ export function cupMapScreen(ctx: Ctx, world: WorldId, tierIn?: CupTier): Screen
 
   const renderTop = (vm: CupMapVM): void => {
     const left = el('div', 'tb-left')
-    left.append(btn('', () => back(), { color: 'white', round: true, icon: 'back', title: 'Geri' }))
+    left.append(btn('', () => back(), { color: 'white', round: true, icon: 'back', title: L('Geri', 'Back') }))
     const title = el('div', 'map-title k-drop')
     const ttl = el('div', 'kribbon')
     ttl.append(icon(theme.cupIcon), el('span', 'lbl', vm.worldName))
@@ -78,7 +79,7 @@ export function cupMapScreen(ctx: Ctx, world: WorldId, tierIn?: CupTier): Screen
       if (t.unlocked) b.append(el('small', '', `${t.stars}/${t.maxStars}`))
       b.addEventListener('click', () => {
         ctx.sound('click')
-        if (!t.unlocked) ctx.toast(t.lockReason ?? 'Kilitli', 'lock')
+        if (!t.unlocked) ctx.toast(t.lockReason ?? L('Kilitli', 'Locked'), 'lock')
         tier = t.tier
         selected = null
         render()
@@ -128,7 +129,7 @@ export function cupMapScreen(ctx: Ctx, world: WorldId, tierIn?: CupTier): Screen
   const playNode = (n: RaceNodeVM): void => {
     if (!n.unlocked) {
       ctx.sound('error')
-      ctx.toast(n.race.boss ? "Boss'a ulaşmak için 5 yarışı bitir" : 'Önce önceki yarışı bitir', 'lock')
+      ctx.toast(n.race.boss ? L("Boss'a ulaşmak için 5 yarışı bitir", 'Finish all 5 races to reach the boss') : L('Önce önceki yarışı bitir', 'Finish the previous race first'), 'lock')
       return
     }
     ctx.sound('whoosh')
@@ -142,14 +143,14 @@ export function cupMapScreen(ctx: Ctx, world: WorldId, tierIn?: CupTier): Screen
     head.append(icon(n.race.boss ? 'boss' : 'flag'), el('div', 'mc-name', n.race.boss ? vm.bossName : n.race.name.replace(/ \(.*\)$/, '')))
     const facts = el('div', 'mc-facts')
     const variant = VARIANT_NAMES[n.race.variant]
-    facts.append(el('span', 'chip-s', n.race.boss ? 'Boss Yarışı' : `Yarış ${n.race.index + 1}/5`))
+    facts.append(el('span', 'chip-s', n.race.boss ? L('Boss Yarışı', 'Boss Race') : L(`Yarış ${n.race.index + 1}/5`, `Race ${n.race.index + 1}/5`)))
     if (variant !== '') facts.append(el('span', 'chip-s alt', variant))
     const best = el('span', 'chip-s')
     best.append(icon('timer'), el('span', '', n.bestTime === null ? '—' : formatTime(n.bestTime)))
     facts.append(best)
     const actions = el('div', 'mc-actions')
-    if (n.unlocked) actions.append(btn(n.finished ? 'Tekrar' : 'Yarış', () => playNode(n), { icon: 'play', size: 'md', className: 'k-shine' }))
-    else actions.append(el('div', 'mc-locked', n.race.boss ? "Boss'a ulaşmak için 5 yarışı bitir" : 'Önce önceki yarışı bitir'))
+    if (n.unlocked) actions.append(btn(n.finished ? L('Tekrar', 'Retry') : L('Yarış', 'Race'), () => playNode(n), { icon: 'play', size: 'md', className: 'k-shine' }))
+    else actions.append(el('div', 'mc-locked', n.race.boss ? L("Boss'a ulaşmak için 5 yarışı bitir", 'Finish all 5 races to reach the boss') : L('Önce önceki yarışı bitir', 'Finish the previous race first')))
     card.append(head, facts)
     if (!n.race.boss) card.append(starRow(n.stars, 'mc-stars'))
     card.append(actions)
@@ -159,7 +160,7 @@ export function cupMapScreen(ctx: Ctx, world: WorldId, tierIn?: CupTier): Screen
   const lockedCard = (vm: CupMapVM): HTMLElement => {
     const card = el('div', 'kpanel map-card locked k-rise')
     const head = el('div', 'mc-head')
-    head.append(icon('lock'), el('div', 'mc-name', `${TIER_NAMES[vm.tier]} kilitli`))
+    head.append(icon('lock'), el('div', 'mc-name', L(`${TIER_NAMES[vm.tier]} kilitli`, `${TIER_NAMES[vm.tier]} locked`)))
     card.append(head, el('div', 'mc-locked', vm.lockReason ?? ''))
     return card
   }

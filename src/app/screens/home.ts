@@ -45,15 +45,15 @@ function worldCard(ctx: Ctx, vm: WorldCardVM, i: number): HTMLElement {
   const tiers = el('div', 'wcard-tiers')
   vm.tiers.forEach((t, k) => {
     const tr = el('div', `tier${t.bossBeaten ? ' won' : ''}${t.unlocked ? '' : ' shut'}`)
-    tr.title = `${t.name}${t.bossBeaten ? ' kazanıldı' : ''}`
+    tr.title = `${t.name}${t.bossBeaten ? L(' kazanıldı', ' won') : ''}`
     tr.append(icon(TIER_TROPHY[k]))
     tiers.append(tr)
   })
   card.append(art, shade, stars, name, tiers)
-  if (vm.current) card.append(el('div', 'wcard-next', 'SIRADAKİ'))
+  if (vm.current) card.append(el('div', 'wcard-next', L('SIRADAKİ', 'NEXT')))
   if (!vm.unlocked) {
     const lock = el('div', 'wcard-lock')
-    lock.append(icon('lock'), el('span', '', vm.lockReason ?? 'Kilitli'))
+    lock.append(icon('lock'), el('span', '', vm.lockReason ?? L('Kilitli', 'Locked')))
     card.append(lock)
   }
   card.addEventListener('pointerdown', (e) => e.stopPropagation())
@@ -63,7 +63,7 @@ function worldCard(ctx: Ctx, vm: WorldCardVM, i: number): HTMLElement {
       card.classList.remove('nope')
       void card.offsetWidth
       card.classList.add('nope')
-      ctx.toast(vm.lockReason ?? 'Kilitli', 'lock')
+      ctx.toast(vm.lockReason ?? L('Kilitli', 'Locked'), 'lock')
       return
     }
     ctx.sound('click')
@@ -142,7 +142,7 @@ export function homeScreen(ctx: Ctx): Screen {
     ctx.sound('click')
     ctx.openCalendar()
   }, { color: 'white', round: true, icon: 'gift', title: L('Günlük giriş takvimi', 'Daily login calendar'), className: 'cal-btn' })
-  right.append(calBtn, stars, gold, btn('', () => ctx.openSettings(), { color: 'white', round: true, icon: 'gear', title: 'Ayarlar' }))
+  right.append(calBtn, stars, gold, btn('', () => ctx.openSettings(), { color: 'white', round: true, icon: 'gear', title: L('Ayarlar', 'Settings') }))
   top.append(left, right)
 
   // daily column
@@ -160,12 +160,12 @@ export function homeScreen(ctx: Ctx): Screen {
   const tasksPanel = el('div', 'kpanel tasks-panel k-rise')
   tasksPanel.style.setProperty('--d', '.08s')
   const tasksHead = el('div', 'tp-head')
-  tasksHead.append(icon('flag'), el('span', '', 'Günlük Görevler'))
+  tasksHead.append(icon('flag'), el('span', '', L('Günlük Görevler', 'Daily Tasks')))
   const tasksBody = el('div')
   const renderTasks = (): void => tasksBody.replaceChildren(taskList(ctx, renderTasks))
   renderTasks()
   tasksPanel.append(tasksHead, tasksBody)
-  const tasksBtn = btn('Görevler', () => ctx.openTasks(), { color: 'white', icon: 'flag', size: 'sm', className: 'tasks-btn' })
+  const tasksBtn = btn(L('Görevler', 'Tasks'), () => ctx.openTasks(), { color: 'white', icon: 'flag', size: 'sm', className: 'tasks-btn' })
   side.append(chestBtn, tasksPanel, tasksBtn)
 
   // play column
@@ -179,12 +179,12 @@ export function homeScreen(ctx: Ctx): Screen {
   goalBox.append(icon(goal.kind === 'car' ? 'garage' : goal.kind === 'boss' ? 'boss' : 'lock'), el('div', 'goal-txt', goal.label), gBar)
   window.setTimeout(() => (gFill.style.width = `${Math.round(goal.progress * 100)}%`), 300)
   const pb = playButton(save)
-  const garage = btn('Garaj', () => {
+  const garage = btn(L('Garaj', 'Garage'), () => {
     ctx.sound('click')
     ctx.go({ name: 'garage' })
   }, { color: 'blue', icon: 'garage', className: 'k-rise garage-btn' })
   garage.style.setProperty('--d', '.25s')
-  const go = btn('Yarış', () => {
+  const go = btn(L('Yarış', 'Race'), () => {
     if (pb.race === null) return
     ctx.sound('whoosh')
     ctx.go({ name: 'race', raceId: pb.race.id })
@@ -261,7 +261,7 @@ export function homeScreen(ctx: Ctx): Screen {
   const tickChest = (): void => {
     const st = chestState(ctx.save(), ctx.now())
     chestBtn.classList.toggle('ready', st.ready)
-    chestTxt.replaceChildren(el('b', '', st.ready ? 'Sandık hazır!' : 'Günlük sandık'), el('span', '', st.ready ? 'Açmak için dokun' : formatCountdown(st.msLeft)))
+    chestTxt.replaceChildren(el('b', '', st.ready ? L('Sandık hazır!', 'Chest ready!') : L('Günlük sandık', 'Daily chest')), el('span', '', st.ready ? L('Açmak için dokun', 'Tap to open') : formatCountdown(st.msLeft)))
   }
   tickChest()
   let wasReady = chestState(save, ctx.now()).ready

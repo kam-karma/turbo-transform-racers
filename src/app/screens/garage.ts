@@ -45,9 +45,9 @@ function masteryRow(save: SaveData, carId: string): HTMLElement {
 }
 
 type Tab = 'cars' | 'perf' | 'look'
-const TABS: readonly [Tab, string, string][] = [['cars', 'Arabalar', 'garage'], ['perf', 'Performans', 'upgrade-engine'], ['look', 'Görünüm', 'paint']]
+const TABS = (): readonly [Tab, string, string][] => [['cars', L('Arabalar', 'Cars'), 'garage'], ['perf', L('Performans', 'Upgrades'), 'upgrade-engine'], ['look', L('Görünüm', 'Style'), 'paint']]
 const PERF_ICON = { engine: 'upgrade-engine', nitro: 'upgrade-nitro', handling: 'upgrade-handling' } as const
-const STAT_ROWS: readonly [keyof CarStats, string][] = [['speed', 'Hız'], ['accel', 'İvme'], ['handling', 'Yol Tutuş']]
+const STAT_ROWS = (): readonly [keyof CarStats, string][] => [['speed', L('Hız', 'Speed')], ['accel', L('İvme', 'Accel')], ['handling', L('Yol Tutuş', 'Handling')]]
 
 /** The hero car icon re-tinted to a car's hue (the icon is yellow, hue ≈ 48°). */
 /** Cars with their own artwork (public/ui/cars/<id>.png, from tools/icons/car_thumbs.py). */
@@ -75,8 +75,8 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
   const top = el('div', 'topbar')
   const left = el('div', 'tb-left')
   const title = el('div', 'kribbon k-drop')
-  title.append(icon('garage'), el('span', 'lbl', 'Garaj'))
-  left.append(btn('', () => back(), { color: 'white', round: true, icon: 'back', title: 'Geri' }), title)
+  title.append(icon('garage'), el('span', 'lbl', L('Garaj', 'Garage')))
+  left.append(btn('', () => back(), { color: 'white', round: true, icon: 'back', title: L('Geri', 'Back') }), title)
   const gold = pill('coin', ctx.save().gold)
   const right = el('div', 'tb-right')
   right.append(gold)
@@ -109,7 +109,7 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
   const renderPlate = (stats: CarStats, preview?: CarStats): void => {
     const car = carById(viewCar)!
     const bars = el('div', 'stat-bars')
-    for (const [k, label] of STAT_ROWS) {
+    for (const [k, label] of STAT_ROWS()) {
       const row = el('div', 'stat')
       const b = el('div', 'stat-bar')
       const f = el('i')
@@ -135,7 +135,7 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
   }
 
   const renderTabs = (): void => {
-    tabsEl.replaceChildren(...TABS.map(([id, label, ic]) => {
+    tabsEl.replaceChildren(...TABS().map(([id, label, ic]) => {
       const b = el('button', `g-tab${id === tab ? ' on' : ''}`)
       b.type = 'button'
       b.append(icon(ic), el('span', '', label))
@@ -159,7 +159,7 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
       card.type = 'button'
       card.style.setProperty('--d', `${i * 0.025}s`)
       card.style.setProperty('--hue', String(c.car.hue))
-      const badge = c.selected ? el('div', 'cc-badge on', 'SÜRÜYORSUN') : c.owned ? null : c.lockText !== null ? el('div', 'cc-badge lock') : null
+      const badge = c.selected ? el('div', 'cc-badge on', L('SÜRÜYORSUN', 'DRIVING')) : c.owned ? null : c.lockText !== null ? el('div', 'cc-badge lock') : null
       if (badge !== null && c.lockText !== null && !c.owned) badge.append(icon('lock'))
       card.append(carIcon(c.car.hue, c.car.id), el('div', 'cc-name', c.car.name))
       if (!c.owned && c.lockText === null) card.append(priceTag(c.car.price, c.canAfford))
@@ -176,11 +176,11 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
     const sel = cards.find((c) => c.car.id === viewCar)!
     renderPlate(sel.stats)
     const actions: HTMLElement[] = []
-    if (sel.selected) actions.push(el('div', 'g-note', 'Bu arabayla yarışıyorsun'))
-    else if (sel.owned) actions.push(btn('Seç', () => {
+    if (sel.selected) actions.push(el('div', 'g-note', L('Bu arabayla yarışıyorsun', 'You race with this car')))
+    else if (sel.owned) actions.push(btn(L('Seç', 'Select'), () => {
       ctx.update((s) => selectCar(s, sel.car.id).save)
       ctx.sound('buy')
-      ctx.toast(`${sel.car.name} seçildi!`, 'garage')
+      ctx.toast(L(`${sel.car.name} seçildi!`, `${sel.car.name} selected!`), 'garage')
       render()
     }, { icon: 'play' }))
     else if (sel.lockText !== null) {
@@ -189,17 +189,17 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
       actions.push(note)
       if (canTryCar(ctx.save(), dayKey(new Date(ctx.now()))) && ctx.deps.ads.canReward()) actions.push(trialBtn(sel.car.id))
     } else {
-      const buy = btn('Satın al', () => {
+      const buy = btn(L('Satın al', 'Buy'), () => {
         const r = buyCar(ctx.save(), sel.car.id)
         if (!r.ok) {
           ctx.sound('error')
-          ctx.toast(`${formatGold(sel.car.price - ctx.save().gold)} altın eksik`, 'coin')
+          ctx.toast(L(`${formatGold(sel.car.price - ctx.save().gold)} altın eksik`, `Need ${formatGold(sel.car.price - ctx.save().gold)} more gold`), 'coin')
           return
         }
         ctx.update(() => selectCar(r.save, sel.car.id).save)
         ctx.sound('unlock')
         ctx.showroom.pose()
-        ctx.toast(`${sel.car.name} artık senin!`, 'garage')
+        ctx.toast(L(`${sel.car.name} artık senin!`, `${sel.car.name} is yours!`), 'garage')
         render()
       }, { className: sel.canAfford ? '' : 'off' })
       buy.append(priceTag(sel.car.price, true))
@@ -210,7 +210,7 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
   }
 
   const trialBtn = (carId: string): HTMLElement =>
-    btn('Tek yarış dene', async () => {
+    btn(L('Tek yarış dene', 'Try for 1 race'), async () => {
       if (!(await ctx.rewarded('car-trial'))) return
       const race = playButton(ctx.save()).race
       if (race !== null) ctx.go({ name: 'race', raceId: race.id, trialCar: carId })
@@ -229,25 +229,25 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
       const info = el('div', 'perf-info')
       info.append(el('div', 'perf-name', r.name), pips)
       const action = r.price === null
-        ? el('div', 'perf-max', 'MAKS')
+        ? el('div', 'perf-max', L('MAKS', 'MAX'))
         : btn('', () => {
           const res = buyPerf(ctx.save(), car.id, r.perf)
           if (!res.ok) {
             ctx.sound('error')
-            ctx.toast(`${formatGold((r.price ?? 0) - ctx.save().gold)} altın eksik`, 'coin')
+            ctx.toast(L(`${formatGold((r.price ?? 0) - ctx.save().gold)} altın eksik`, `Need ${formatGold((r.price ?? 0) - ctx.save().gold)} more gold`), 'coin')
             return
           }
           ctx.update(() => res.save)
           ctx.sound('buy')
           ctx.showroom.pose()
-          ctx.toast(`${r.name} seviye ${r.level + 1}!`, PERF_ICON[r.perf])
+          ctx.toast(L(`${r.name} seviye ${r.level + 1}!`, `${r.name} level ${r.level + 1}!`), PERF_ICON[r.perf])
           render()
         }, { size: 'sm', color: 'blue', className: r.canAfford ? '' : 'off' })
       if (r.price !== null) action.append(priceTag(r.price, true))
       row.append(icon(PERF_ICON[r.perf], 'perf-ic'), info, action)
       list.append(row)
     })
-    content.replaceChildren(list, el('div', 'g-note small', 'Performans yalnızca altınla yükselir. Yarışlarda altın kazan!'))
+    content.replaceChildren(list, el('div', 'g-note small', L('Performans yalnızca altınla yükselir. Yarışlarda altın kazan!', 'Upgrades cost gold only. Win gold in races!')))
     bar.replaceChildren()
     const base = effectiveStats(car, save.perf[car.id] ?? {})
     const next = effectiveStats(car, Object.fromEntries(rows.map((r) => [r.perf, Math.min(r.max, r.level + 1)])))
@@ -275,7 +275,7 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
 
   if (gift !== undefined) {
     ctx.update((s) => equipMod(s, s.car, gift).save)
-    window.setTimeout(() => ctx.toast('Hediye spoiler arabana takıldı!', 'gift'), 500)
+    window.setTimeout(() => ctx.toast(L('Hediye spoiler arabana takıldı!', 'Gift spoiler fitted to your car!'), 'gift'), 500)
   }
   void show(viewCar)
   render()

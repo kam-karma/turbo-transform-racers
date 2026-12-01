@@ -150,7 +150,7 @@ export function cupMap(save: SaveData, world: WorldId, tier: CupTier): CupMapVM 
 export function raceLabel(raceId: string): string {
   const r = raceById(raceId)
   if (r === undefined) return ''
-  return r.boss ? 'Boss Yarışı' : `Yarış ${r.index + 1}/5`
+  return r.boss ? L('Boss Yarışı', 'Boss Race') : L(`Yarış ${r.index + 1}/5`, `Race ${r.index + 1}/5`)
 }
 
 export const TIER_ORDER = TIERS
@@ -176,7 +176,7 @@ export function carCards(save: SaveData): CarCardVM[] {
       owned,
       selected: save.car === car.id,
       canAfford: save.gold >= car.price,
-      lockText: prize === undefined ? null : `${prize.name} boss'unu yen`,
+      lockText: prize === undefined ? null : L(`${prize.name} boss'unu yen`, `Beat the ${prize.name} boss`),
       stats: owned ? effectiveStats(car, save.perf[car.id] ?? {}) : car.stats,
     }
   })

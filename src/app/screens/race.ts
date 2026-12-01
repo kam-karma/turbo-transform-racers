@@ -35,7 +35,7 @@ export function raceLoadingScreen(ctx: Ctx, race: RaceDef, cup: CupDef): Screen 
   const card = el('div', 'rl-card k-pop')
   const spin = el('div', 'rl-spin')
   spin.append(icon('wheel'))
-  card.append(icon(theme.cupIcon, 'rl-cup'), el('div', 'rl-cupname k-out-thin', cup.name), el('div', 'rl-race k-out', race.boss ? WORLD_INFO[cup.world].bossName : race.name), spin, el('div', 'rl-txt k-out-thin', 'Pist hazırlanıyor…'))
+  card.append(icon(theme.cupIcon, 'rl-cup'), el('div', 'rl-cupname k-out-thin', cup.name), el('div', 'rl-race k-out', race.boss ? WORLD_INFO[cup.world].bossName : race.name), spin, el('div', 'rl-txt k-out-thin', L('Pist hazırlanıyor…', 'Building the track…')))
   root.append(bg, el('div', 'map-veil'), card)
   void ctx
   return { el: root, showroom: null }
@@ -48,38 +48,38 @@ export interface IntroHandlers {
   readonly goals?: readonly string[]
 }
 
-const STAR_GOALS = ['Birinci bitir', 'Gizli hedefi bul', 'Pist görevini yap'] as const
+const STAR_GOALS = (): readonly string[] => [L('Birinci bitir', 'Finish 1st'), L('Gizli hedefi bul', 'Find the secret target'), L('Pist görevini yap', 'Complete the track task')]
 
 function keyCap(k: string): HTMLElement {
   return el('b', 'kcap', k)
 }
 
 /** The mode's own control: forms (Dönüşüm), parts picked up on the road (Kurgu), Şok (Kaos). */
-const MODE_TOUCH: Readonly<Record<CupMode, [Parameters<typeof icon>[0], string]>> = {
-  transform: ['form-boat', 'Sağdaki tuşlar: dönüş!'],
-  build: ['part-wing', 'Parçaları yolda topla!'],
-  chaos: ['shock', 'Sağdaki tuş: ŞOK!'],
-}
+const MODE_TOUCH = (): Readonly<Record<CupMode, [Parameters<typeof icon>[0], string]>> => ({
+  transform: ['form-boat', L('Sağdaki tuşlar: dönüş!', 'Right buttons: transform!')],
+  build: ['part-wing', L('Parçaları yolda topla!', 'Grab parts on the road!')],
+  chaos: ['shock', L('Sağdaki tuş: ŞOK!', 'Right button: SHOCK!')],
+})
 
 function controlsHint(touch: boolean, mode: CupMode = 'transform'): HTMLElement {
   const box = el('div', 'ctl-hint')
   if (touch) {
     const l = el('div', 'ctl-side left')
-    l.append(el('div', 'ctl-hand'), el('span', '', 'Sola bas: gaz'), el('small', '', 'parmağını kaydır: direksiyon'))
+    l.append(el('div', 'ctl-hand'), el('span', '', L('Sola bas: gaz', 'Hold left: gas')), el('small', '', L('parmağını kaydır: direksiyon', 'slide your finger: steer')))
     const r = el('div', 'ctl-side right')
-    const [ic, text] = MODE_TOUCH[mode]
+    const [ic, text] = MODE_TOUCH()[mode]
     r.append(icon(ic), el('span', '', text))
     box.append(l, r)
     return box
   }
   const last: [HTMLElement[], string] =
-    mode === 'chaos' ? [[keyCap('BOŞLUK')], 'şok dalgası']
-      : mode === 'build' ? [[icon('part-wing')], 'parçaları yolda topla']
-        : [[keyCap('1'), keyCap('2'), keyCap('3'), keyCap('4')], 'dönüşüm']
+    mode === 'chaos' ? [[keyCap(L('BOŞLUK', 'SPACE'))], L('şok dalgası', 'shock wave')]
+      : mode === 'build' ? [[icon('part-wing')], L('parçaları yolda topla', 'grab parts on the road')]
+        : [[keyCap('1'), keyCap('2'), keyCap('3'), keyCap('4')], L('dönüşüm', 'transform')]
   const rows: [HTMLElement[], string][] = [
-    [[keyCap('W')], 'gaz'],
-    [[keyCap('A'), keyCap('D')], 'direksiyon'],
-    [[keyCap('S')], 'fren'],
+    [[keyCap('W')], L('gaz', 'gas')],
+    [[keyCap('A'), keyCap('D')], L('direksiyon', 'steer')],
+    [[keyCap('S')], L('fren', 'brake')],
     last,
   ]
   for (const [caps, label] of rows) {
@@ -108,7 +108,7 @@ export function raceIntroScreen(ctx: Ctx, race: RaceDef, cup: CupDef, firstRun: 
 
   if (firstRun) {
     const tap = el('div', 'first-tap')
-    tap.append(el('div', 'k-out big', ctx.touch ? 'Başlamak için dokun' : 'Başlamak için bir tuşa bas'), controlsHint(ctx.touch))
+    tap.append(el('div', 'k-out big', ctx.touch ? L('Başlamak için dokun', 'Tap to start') : L('Başlamak için bir tuşa bas', 'Press any key to start')), controlsHint(ctx.touch))
     root.append(logo('logo first-logo k-drop'), tap)
     root.addEventListener('pointerdown', () => go(false))
     return { el: root, showroom: null, dispose: () => window.removeEventListener('keydown', onKey) }
@@ -120,7 +120,7 @@ export function raceIntroScreen(ctx: Ctx, race: RaceDef, cup: CupDef, firstRun: 
   head.append(icon(race.boss ? 'boss' : theme.cupIcon), el('div', 'ic-cup', cup.name))
   const name = el('div', 'ic-name', race.boss ? WORLD_INFO[cup.world].bossName : race.name.replace(/ \(.*\)$/, ''))
   const facts = el('div', 'mc-facts')
-  facts.append(el('span', 'chip-s', race.boss ? 'Boss Yarışı' : `Yarış ${race.index + 1}/5`))
+  facts.append(el('span', 'chip-s', race.boss ? L('Boss Yarışı', 'Boss Race') : L(`Yarış ${race.index + 1}/5`, `Race ${race.index + 1}/5`)))
   const v = VARIANT_NAMES[race.variant]
   if (v !== '') facts.append(el('span', 'chip-s alt', v))
   const best = ctx.save().bestTimes[race.id]
@@ -129,29 +129,29 @@ export function raceIntroScreen(ctx: Ctx, race: RaceDef, cup: CupDef, firstRun: 
   facts.append(bt)
   const goals = el('div', 'ic-goals')
   const got = ctx.save().stars[race.id] ?? [false, false, false]
-  if (race.boss) goals.append(el('div', 'ic-goal', `${WORLD_INFO[cup.world].bossName} seni yakalamadan bitişe ulaş!`))
-  ;(h.goals ?? (race.boss ? null : STAR_GOALS))?.forEach((g, i) => {
+  if (race.boss) goals.append(el('div', 'ic-goal', L(`${WORLD_INFO[cup.world].bossName} seni yakalamadan bitişe ulaş!`, `Reach the finish before ${WORLD_INFO[cup.world].bossName} catches you!`)))
+  ;(h.goals ?? (race.boss ? null : STAR_GOALS()))?.forEach((g, i) => {
     const row = el('div', `ic-goal${got[i] ? ' got' : ''}`)
     row.append(starRow([got[i]], 'ic-star'), el('span', '', g))
     goals.append(row)
   })
   const actions = el('div', 'ic-actions')
   let rocket = false
-  const rocketBtn = btn('Roketle başla', async () => {
+  const rocketBtn = btn(L('Roketle başla', 'Rocket start'), async () => {
     if (rocket) return
     const ok = await ctx.rewarded('rocket-start')
     if (!ok) return
     rocket = true
     rocketBtn.classList.add('off')
     rocketBtn.disabled = true
-    ctx.toast('Roket hazır: ilk 3 saniye turbo!', 'part-rocket')
+    ctx.toast(L('Roket hazır: ilk 3 saniye turbo!', 'Rocket ready: 3 seconds of turbo!'), 'part-rocket')
   }, { color: 'video', icon: 'part-rocket', size: 'sm' })
-  actions.append(btn('Başla', () => go(rocket), { size: 'xl', icon: 'play', className: 'k-shine' }), rocketBtn)
+  actions.append(btn(L('Başla', 'Start'), () => go(rocket), { size: 'xl', icon: 'play', className: 'k-shine' }), rocketBtn)
   card.append(head, name, facts, goals)
   const chal = challengeStrip(ctx, race.id)
   if (chal !== null) card.append(chal)
   card.append(actions)
-  const backBtn = btn('', () => h.back(), { color: 'white', round: true, icon: 'back', className: 'intro-back', title: 'Geri' })
+  const backBtn = btn('', () => h.back(), { color: 'white', round: true, icon: 'back', className: 'intro-back', title: L('Geri', 'Back') })
   root.append(backBtn, card, controlsHint(ctx.touch, cup.mode))
   return {
     el: root,
@@ -169,7 +169,7 @@ export function raceOverlayScreen(ctx: Ctx, firstRun: boolean, pause: () => void
   const root = el('div', 'scr-raceui')
   const p = el('button', 'icon-btn pause-btn')
   p.type = 'button'
-  p.setAttribute('aria-label', 'Duraklat')
+  p.setAttribute('aria-label', L('Duraklat', 'Pause'))
   p.append(icon('pause'))
   p.addEventListener('pointerdown', (e) => e.stopPropagation())
   p.addEventListener('click', () => {
@@ -180,7 +180,7 @@ export function raceOverlayScreen(ctx: Ctx, firstRun: boolean, pause: () => void
   if (ctx.touch) {
     const brake = el('div', 'brake-btn')
     brake.setAttribute('data-ui-hit', '')
-    brake.append(el('span', '', 'FREN'))
+    brake.append(el('span', '', L('FREN', 'BRAKE')))
     const input = ctx.deps.input
     brake.addEventListener('pointerdown', (e) => {
       e.stopPropagation()

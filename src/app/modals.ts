@@ -1,4 +1,5 @@
 /** Modal cards: settings, pause, daily chest, daily tasks. */
+import { L } from '../i18n'
 import { modById } from '../meta/catalog'
 import { chestState, claimTask, dayKey, ensureDaily, openChest, taskLabel } from '../meta/daily'
 import { DAILY_TASK_GOLD } from '../meta/economy'
@@ -15,7 +16,7 @@ export function modalHeader(title: string, iconName: string, close?: () => void)
   r.append(icon(iconName), el('span', 'lbl', title))
   h.append(r)
   if (close !== undefined) {
-    const x = btn('', close, { color: 'red', round: true, className: 'modal-x', title: 'Kapat' })
+    const x = btn('', close, { color: 'red', round: true, className: 'modal-x', title: L('Kapat', 'Close') })
     const mark = el('span', 'xmark')
     mark.innerHTML = '<svg viewBox="0 0 32 32"><path d="M8 8 24 24M24 8 8 24" stroke="#2b1460" stroke-width="11" stroke-linecap="round"/><path d="M8 8 24 24M24 8 8 24" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>'
     x.append(mark)
@@ -34,12 +35,15 @@ interface ToggleRow {
   readonly flip: (s: Settings) => Settings
 }
 
-const ROWS: readonly ToggleRow[] = [
-  { label: 'Ses', icon: (s) => (s.sound ? 'sound-on' : 'sound-off'), on: (s) => s.sound, text: ['Açık', 'Kapalı'], flip: (s) => ({ ...s, sound: !s.sound }) },
-  { label: 'Otomatik gaz', icon: () => 'gas-auto', on: (s) => s.autoGas, text: ['Açık', 'Kapalı'], flip: (s) => ({ ...s, autoGas: !s.autoGas }) },
-  { label: 'Form ipuçları', icon: () => 'form-boat', on: (s) => s.formHints, text: ['Açık', 'Kapalı'], flip: (s) => ({ ...s, formHints: !s.formHints }) },
-  { label: 'Grafik', icon: () => 'speed', on: (s) => s.quality === 'high', text: ['Yüksek', 'Düşük'], flip: (s) => ({ ...s, quality: s.quality === 'high' ? 'low' : 'high' }) },
-]
+function rows(): readonly ToggleRow[] {
+  const onOff = [L('Açık', 'On'), L('Kapalı', 'Off')] as const
+  return [
+    { label: L('Ses', 'Sound'), icon: (s) => (s.sound ? 'sound-on' : 'sound-off'), on: (s) => s.sound, text: onOff, flip: (s) => ({ ...s, sound: !s.sound }) },
+    { label: L('Otomatik gaz', 'Auto gas'), icon: () => 'gas-auto', on: (s) => s.autoGas, text: onOff, flip: (s) => ({ ...s, autoGas: !s.autoGas }) },
+    { label: L('Form ipuçları', 'Form hints'), icon: () => 'form-boat', on: (s) => s.formHints, text: onOff, flip: (s) => ({ ...s, formHints: !s.formHints }) },
+    { label: L('Grafik', 'Graphics'), icon: () => 'speed', on: (s) => s.quality === 'high', text: [L('Yüksek', 'High'), L('Düşük', 'Low')], flip: (s) => ({ ...s, quality: s.quality === 'high' ? 'low' : 'high' }) },
+  ]
+}
 
 export function openSettingsModal(ctx: Ctx, apply: (s: Settings) => void): void {
   const box = el('div', 'settings')
@@ -48,7 +52,7 @@ export function openSettingsModal(ctx: Ctx, apply: (s: Settings) => void): void 
   const render = (): void => {
     const s = ctx.settings()
     list.replaceChildren(
-      ...ROWS.map((r, i) => {
+      ...rows().map((r, i) => {
         const row = el('div', 'set-row k-rise')
         row.style.setProperty('--d', `${i * 0.05}s`)
         const on = r.on(s)
@@ -67,8 +71,8 @@ export function openSettingsModal(ctx: Ctx, apply: (s: Settings) => void): void 
     )
   }
   render()
-  box.append(modalHeader('Ayarlar', 'gear', () => close()), list, el('div', 'set-note', 'Grafik değişikliği oyunu kısa bir an yeniden yükleyebilir.'))
-  const ok = btn('Tamam', () => close(), { color: 'blue' })
+  box.append(modalHeader(L('Ayarlar', 'Settings'), 'gear', () => close()), list, el('div', 'set-note', L('Grafik değişikliği oyunu kısa bir an yeniden yükleyebilir.', 'Changing graphics may reload the game for a moment.')))
+  const ok = btn(L('Tamam', 'OK'), () => close(), { color: 'blue' })
   box.append(el('div', 'modal-actions'))
   box.lastElementChild!.append(ok)
   close = ctx.modal(box)
@@ -91,14 +95,14 @@ export function openPauseModal(ctx: Ctx, h: PauseHandlers): () => void {
     close()
     fn()
   }
-  const big = btn('Devam', then(h.resume), { size: 'xl', icon: 'play' })
+  const big = btn(L('Devam', 'Continue'), then(h.resume), { size: 'xl', icon: 'play' })
   const row = el('div', 'pause-row')
   row.append(
-    btn('Yeniden', then(h.restart), { color: 'blue', icon: 'flag' }),
-    btn('Ayarlar', () => ctx.openSettings(), { color: 'white', icon: 'gear' }),
-    btn('Harita', then(h.quit), { color: 'white', icon: 'map' }),
+    btn(L('Yeniden', 'Restart'), then(h.restart), { color: 'blue', icon: 'flag' }),
+    btn(L('Ayarlar', 'Settings'), () => ctx.openSettings(), { color: 'white', icon: 'gear' }),
+    btn(L('Harita', 'Map'), then(h.quit), { color: 'white', icon: 'map' }),
   )
-  box.append(modalHeader('Duraklatıldı', 'pause'), big, row, el('div', 'set-note', ctx.touch ? '' : 'Esc ya da P ile devam et'))
+  box.append(modalHeader(L('Duraklatıldı', 'Paused'), 'pause'), big, row, el('div', 'set-note', ctx.touch ? '' : L('Esc ya da P ile devam et', 'Press Esc or P to continue')))
   close = ctx.modal(box, { onClose: h.closed })
   return close
 }
@@ -117,7 +121,7 @@ export function openChestModal(ctx: Ctx): void {
   let timer = 0
   const reveal = async (video: boolean): Promise<void> => {
     if (video && !(await ctx.rewarded('chest'))) {
-      ctx.toast('Video tamamlanmadı', 'video')
+      ctx.toast(L('Video tamamlanmadı', 'Video not finished'), 'video')
       return
     }
     const r = openChest(ctx.save(), ctx.now(), Math.random, { video })
@@ -138,31 +142,31 @@ export function openChestModal(ctx: Ctx): void {
     if (r.mod !== undefined) {
       const m = modById(r.mod)
       const gift = el('div', 'chest-mod k-pop')
-      gift.append(icon('gift'), el('span', '', `Bonus: ${m?.name ?? 'Modifiye'}`))
+      gift.append(icon('gift'), el('span', '', `Bonus: ${m?.name ?? L('Modifiye', 'Mod')}`))
       info.append(gift)
     }
-    actions.append(btn('Harika!', () => close(), { size: 'md' }))
+    actions.append(btn(L('Harika!', 'Awesome!'), () => close(), { size: 'md' }))
   }
   const render = (): void => {
     const st = chestState(ctx.save(), ctx.now())
     if (st.ready) {
-      info.replaceChildren(el('div', 'chest-title', 'Günlük sandığın hazır!'), el('div', 'set-note', 'İçinden altın ve bazen modifiye çıkar.'))
-      actions.replaceChildren(btn('Aç!', () => void reveal(false), { size: 'xl', icon: 'chest' }))
+      info.replaceChildren(el('div', 'chest-title', L('Günlük sandığın hazır!', 'Your daily chest is ready!')), el('div', 'set-note', L('İçinden altın ve bazen modifiye çıkar.', 'It holds gold and sometimes a mod.')))
+      actions.replaceChildren(btn(L('Aç!', 'Open!'), () => void reveal(false), { size: 'xl', icon: 'chest' }))
       stage.classList.add('ready')
       window.clearInterval(timer)
       return
     }
-    info.replaceChildren(el('div', 'chest-title', 'Yeni sandık'), el('div', 'chest-timer', formatCountdown(st.msLeft)))
+    info.replaceChildren(el('div', 'chest-title', L('Yeni sandık', 'Next chest')), el('div', 'chest-timer', formatCountdown(st.msLeft)))
     if (actions.childElementCount === 0) {
       actions.append(
-        btn('Hemen aç', () => void reveal(true), { color: 'video', sub: '1 video' }),
-        btn('Tamam', () => close(), { color: 'blue' }),
+        btn(L('Hemen aç', 'Open now'), () => void reveal(true), { color: 'video', sub: '1 video' }),
+        btn(L('Tamam', 'OK'), () => close(), { color: 'blue' }),
       )
     }
   }
   render()
   timer = window.setInterval(render, 1000)
-  box.append(modalHeader('Günlük Sandık', 'chest', () => close()), stage, info, actions)
+  box.append(modalHeader(L('Günlük Sandık', 'Daily Chest'), 'chest', () => close()), stage, info, actions)
   close = ctx.modal(box, { onClose: () => window.clearInterval(timer) })
 }
 
@@ -190,7 +194,7 @@ export function taskList(ctx: Ctx, onChange: () => void): HTMLElement {
       right.append(btn(`+${DAILY_TASK_GOLD}`, () => {
         ctx.update((s) => claimTask(s, t.id))
         ctx.sound('reward')
-        ctx.toast(`+${DAILY_TASK_GOLD} altın`, 'coin')
+        ctx.toast(L(`+${DAILY_TASK_GOLD} altın`, `+${DAILY_TASK_GOLD} gold`), 'coin')
         onChange()
       }, { size: 'sm', icon: 'coin', className: 'task-claim' }))
     } else {
@@ -212,7 +216,7 @@ export function openTasksModal(ctx: Ctx): void {
     holder.replaceChildren(taskList(ctx, render))
   }
   render()
-  box.append(modalHeader('Günlük Görevler', 'flag', () => close()), holder, el('div', 'set-note', 'Görevler her gün yenilenir.'))
+  box.append(modalHeader(L('Günlük Görevler', 'Daily Tasks'), 'flag', () => close()), holder, el('div', 'set-note', L('Görevler her gün yenilenir.', 'New tasks every day.')))
   close = ctx.modal(box)
 }
 

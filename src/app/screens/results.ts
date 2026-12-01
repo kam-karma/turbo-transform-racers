@@ -7,7 +7,7 @@
 import { L } from '../../i18n'
 import { PART_DEFS, PART_IDS } from '../../kurgu/sim/parts'
 import { levelInfo } from '../../meta/pilot'
-import { raceById } from '../../meta/cups'
+import { WORLD_INFO, raceById } from '../../meta/cups'
 import { applyDoubleReward, type RewardBreakdown } from '../../meta/rewards'
 import { playButton } from '../viewModels'
 import type { RaceOutcome, ResultRow } from '../../modes/types'
@@ -54,7 +54,7 @@ function xpCard(breakdown: RewardBreakdown): { el: HTMLElement; ring: HTMLElemen
   fill.style.width = `${Math.round(before.fraction * 100)}%`
   bar.append(fill)
   const goal = el('div', 'res-xp-goal')
-  goal.append(icon(breakdown.goal.kind === 'car' ? 'garage' : breakdown.goal.kind === 'boss' ? 'boss' : 'lock'), el('span', '', `Az kaldı! ${breakdown.goal.label}`))
+  goal.append(icon(breakdown.goal.kind === 'car' ? 'garage' : breakdown.goal.kind === 'boss' ? 'boss' : 'lock'), el('span', '', L(`Az kaldı! ${breakdown.goal.label}`, `Almost there! ${breakdown.goal.label}`)))
   body.append(head, bar, goal)
   card.append(ring, body)
   return { el: card, ring, fill, gain, level }
@@ -70,7 +70,7 @@ function podium(rows: readonly ResultRow[]): HTMLElement {
     col.style.setProperty('--d', `${0.25 + (2 - i) * 0.15}s`)
     const av = el('div', 'pod-av')
     av.append(el('span', 'k-out-thin', rowInitial(r.name)))
-    if (r.you) av.append(el('div', 'pod-you', 'SEN'))
+    if (r.you) av.append(el('div', 'pod-you', L('SEN', 'YOU')))
     const block = el('div', 'pod-block')
     block.append(icon(['trophy-gold', 'trophy-silver', 'trophy-bronze'][i]), el('div', 'pod-n k-out', String(i + 1)))
     col.append(av, el('div', 'pod-name', r.name), el('div', 'pod-time', r.time === null ? '—' : formatTime(r.time)), block)
@@ -84,7 +84,7 @@ function restList(rows: readonly ResultRow[]): HTMLElement {
   rows.slice(3).forEach((r, k) => {
     const row = el('div', `res-row${r.you ? ' you' : ''} k-rise`)
     row.style.setProperty('--d', `${0.7 + k * 0.06}s`)
-    row.append(el('span', 'rr-n', `${k + 4}.`), el('span', 'rr-name', r.you ? `${r.name} (sen)` : r.name), el('span', 'rr-t', r.time === null ? '—' : formatTime(r.time)))
+    row.append(el('span', 'rr-n', `${k + 4}.`), el('span', 'rr-name', r.you ? `${r.name} ${L('(sen)', '(you)')}` : r.name), el('span', 'rr-t', r.time === null ? '—' : formatTime(r.time)))
     list.append(row)
   })
   return list
@@ -101,17 +101,17 @@ function rareOffer(ctx: Ctx, extra: Readonly<Record<string, number>> | undefined
   if (id === undefined) return null
   const part = PART_DEFS[id]
   const shiny = extra?.rareShiny === 1
-  const b = btn('Nadir parçayı garaja götür', async () => {
+  const b = btn(L('Nadir parçayı garaja götür', 'Keep the rare part'), async () => {
     const ok = await ctx.rewarded('rare-part')
     if (!ok) {
-      ctx.toast('Video tamamlanmadı', 'video')
+      ctx.toast(L('Video tamamlanmadı', 'Video not finished'), 'video')
       return
     }
     ctx.update((s) => ({ ...s, kurguKeep: [id] }))
     b.remove()
     ctx.sound('reward')
-    ctx.toast(`Sonraki Dev Ev yarışına ${part.name} ile başlarsın!`, ICON_OF[id] ?? 'gift')
-  }, { color: 'video', sub: `${shiny ? 'Altın ' : ''}${part.name}`, className: 'k-pop' })
+    ctx.toast(L(`Sonraki ${WORLD_INFO['dev-ev'].name} yarışına ${part.name} ile başlarsın!`, `Your next ${WORLD_INFO['dev-ev'].name} race starts with the ${part.name}!`), ICON_OF[id] ?? 'gift')
+  }, { color: 'video', sub: `${shiny ? L('Altın ', 'Golden ') : ''}${part.name}`, className: 'k-pop' })
   return b
 }
 
@@ -149,14 +149,14 @@ export function resultsScreen(ctx: Ctx, data: ResultsData, h: ResultsHandlers): 
   const starEls = outcome.stars.map((got, i) => {
     const s = el('div', `res-star${got ? ' got' : ''}${breakdown.newStars[i] ? ' new' : ''}`)
     s.append(icon('star-empty', 'se'), icon('star', 'sf'), el('div', 'res-star-l', outcome.starLabels[i] ?? ''))
-    if (breakdown.newStars[i]) s.append(el('div', 'res-new', 'YENİ!'))
+    if (breakdown.newStars[i]) s.append(el('div', 'res-new', L('YENİ!', 'NEW!')))
     stars.append(s)
     return s
   })
   const lines = el('div', 'res-lines')
   const total = el('div', 'res-total')
   const totalNum = el('span', 'num', formatGold(0))
-  total.append(el('span', 'rt-l', 'Toplam'), icon('coin'), totalNum)
+  total.append(el('span', 'rt-l', L('Toplam', 'Total')), icon('coin'), totalNum)
   const notes = el('div', 'res-notes')
   const xp = xpCard(breakdown)
   const offer = el('div', 'res-offer')
@@ -166,14 +166,14 @@ export function resultsScreen(ctx: Ctx, data: ResultsData, h: ResultsHandlers): 
   const actions = el('div', 'res-actions')
   const gift = breakdown.unlocked.find((u) => u.kind === 'mod')?.id
   if (firstRun) {
-    actions.append(btn('Devam', () => h.garage(gift), { size: 'xl', icon: 'play' }))
+    actions.append(btn(L('Devam', 'Continue'), () => h.garage(gift), { size: 'xl', icon: 'play' }))
   } else {
     const next = breakdown.unlocked.find((u) => u.kind === 'race')?.id ?? playButton(ctx.save()).race?.id ?? data.raceId
     actions.append(
-      btn('Tekrar', () => h.retry(), { color: 'white', icon: 'flag' }),
-      btn('Harita', () => h.map(), { color: 'white', icon: 'map' }),
-      btn('Garaj', () => h.garage(), { color: 'blue', icon: 'garage' }),
-      btn('Sonraki', () => h.next(next), { size: 'xl', icon: 'play', className: 'k-shine', sub: raceById(next)?.name ?? '' }),
+      btn(L('Tekrar', 'Retry'), () => h.retry(), { color: 'white', icon: 'flag' }),
+      btn(L('Harita', 'Map'), () => h.map(), { color: 'white', icon: 'map' }),
+      btn(L('Garaj', 'Garage'), () => h.garage(), { color: 'blue', icon: 'garage' }),
+      btn(L('Sonraki', 'Next'), () => h.next(next), { size: 'xl', icon: 'play', className: 'k-shine', sub: raceById(next)?.name ?? '' }),
     )
   }
   root.append(veil, title, left, panel, actions)
@@ -251,10 +251,10 @@ export function resultsScreen(ctx: Ctx, data: ResultsData, h: ResultsHandlers): 
     await animateXp()
     if (!alive) return
     if (breakdown.doubleable > 0 && !breakdown.doubled && ctx.deps.ads.canReward()) {
-      const x2 = btn(`Ödülü x2 yap`, async () => {
+      const x2 = btn(L('Ödülü x2 yap', 'Double reward'), async () => {
         const ok = await ctx.rewarded('x2')
         if (!ok) {
-          ctx.toast('Video tamamlanmadı', 'video')
+          ctx.toast(L('Video tamamlanmadı', 'Video not finished'), 'video')
           return
         }
         const before = breakdown.gold
@@ -264,8 +264,8 @@ export function resultsScreen(ctx: Ctx, data: ResultsData, h: ResultsHandlers): 
         x2.remove()
         ctx.sound('reward')
         await countUp(totalNum, before, before + breakdown.doubleable, 700, () => ctx.sound('tick'))
-        ctx.toast(`+${formatGold(breakdown.doubleable)} altın`, 'coin')
-      }, { color: 'video', sub: `+${formatGold(breakdown.doubleable)} altın`, className: 'k-pop' })
+        ctx.toast(L(`+${formatGold(breakdown.doubleable)} altın`, `+${formatGold(breakdown.doubleable)} gold`), 'coin')
+      }, { color: 'video', sub: L(`+${formatGold(breakdown.doubleable)} altın`, `+${formatGold(breakdown.doubleable)} gold`), className: 'k-pop' })
       offer.append(x2)
     }
     const rare = rareOffer(ctx, outcome.extra)

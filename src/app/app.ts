@@ -16,6 +16,7 @@ import './race.css'
 import './results.css'
 import './garage.css'
 import './retention.css'
+import { L } from '../i18n'
 import { STARTER_CAR, carById, type CarDef, type ModDef } from '../meta/catalog'
 import { cupById, type WorldId } from '../meta/cups'
 import type { SaveData } from '../meta/save'
@@ -305,7 +306,7 @@ export class App {
   private buildRotate(): void {
     const phone = el('div', 'phone')
     phone.append(el('i'))
-    this.rotate.append(phone, el('div', 'k-out', 'Telefonunu yan çevir!'), el('div', 'sub', 'Yarış yatay ekranda çok daha güzel.'))
+    this.rotate.append(phone, el('div', 'k-out', L('Telefonunu yan çevir!', 'Rotate your phone!')), el('div', 'sub', L('Yarış yatay ekranda çok daha güzel.', 'Racing looks way better in landscape.')))
   }
 
   private refreshRotate(): void {

@@ -8,6 +8,7 @@
  */
 import type { BreakKind } from '../platform/adFlow'
 import type * as THREE from 'three'
+import { L } from '../i18n'
 import { carById, effectiveStats } from '../meta/catalog'
 import { cupById, raceById, type WorldId } from '../meta/cups'
 import { canTryCar, dayKey, useCarTrial } from '../meta/daily'
@@ -59,7 +60,7 @@ export class RaceFlow {
     const race = raceById(raceId)
     const cup = race === undefined ? undefined : cupById(race.cup)
     if (race === undefined || cup === undefined) {
-      this.ctx.toast('Bu yarış bulunamadı', 'flag')
+      this.ctx.toast(L('Bu yarış bulunamadı', 'Race not found'), 'flag')
       this.ctx.go({ name: 'home' })
       return
     }
@@ -101,7 +102,7 @@ export class RaceFlow {
       console.error('Race could not be built:', error)
       if (token !== this.token) return
       this.phase = 'idle'
-      this.ctx.toast('Yarış yüklenemedi, tekrar dene', 'flag')
+      this.ctx.toast(L('Yarış yüklenemedi, tekrar dene', "Race didn't load, try again"), 'flag')
       this.ctx.go({ name: 'home' })
       return
     }
@@ -166,7 +167,7 @@ export class RaceFlow {
     const mode = this.mode
     if (mode === null) return
     this.phase = 'results'
-    const outcome: RaceOutcome = mode.outcome() ?? { place: 6, of: 6, time: 0, coins: 0, stars: [false, false, false], starLabels: ['Birinci bitir', 'Gizli parçayı bul', 'Pist görevi'], rows: [] }
+    const outcome: RaceOutcome = mode.outcome() ?? { place: 6, of: 6, time: 0, coins: 0, stars: [false, false, false], starLabels: [L('Birinci bitir', 'Finish 1st'), L('Gizli parçayı bul', 'Find the secret part'), L('Pist görevi', 'Track task')], rows: [] }
     const race = raceById(this.raceId)!
     const firstRun = this.ctx.save().firstRun
     const before = this.ctx.save()
