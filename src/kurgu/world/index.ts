@@ -9,7 +9,7 @@ import type { QualityProfile } from '../../game/quality'
 import type { AnchorKind, KurguTrack } from '../sim/kurguTrack'
 import { houseLayout } from '../sim/layout'
 import { buildAtmosphere, type Atmosphere } from './atmosphere'
-import { Batches, type BatchSink } from './batch'
+import { batchLabel, Batches, type BatchSink } from './batch'
 import { buildBlobs, buildDecor } from './decor'
 import { buildAnchors, MODEL_KINDS } from './furniture'
 import { buildHouse, type HouseView } from './house'
@@ -48,6 +48,7 @@ async function loadAnchorModels(kt: KurguTrack): Promise<Map<AnchorKind, THREE.O
 function roomMeshes(batchesByRoom: readonly Batches[], mats: ReturnType<typeof createMaterials>, group: THREE.Group): THREE.Mesh[][] {
   return batchesByRoom.map((b) => b.entries().map(([key, batch]) => {
     const mesh = new THREE.Mesh(batch.build(), mats[key])
+    mesh.name = `room:${key}`
     mesh.receiveShadow = key !== 'glow'
     group.add(mesh)
     return mesh
@@ -69,10 +70,14 @@ export async function buildDevEvWorld(kt: KurguTrack, scene: THREE.Scene, render
   const router: BatchSink = { of: (key) => ({ add: (g, m, c) => roomOf(m.elements[14]).of(key).add(g, m, c) }) }
   const objects: THREE.Object3D[] = []
   const furniture = buildAnchors(kt, router, models, objects)
+  batchLabel('house')
   const house = buildHouse(lay, router, 2, sunFromLeft, q.bloom)
+  batchLabel('roomDetail')
   buildRoomDetail(lay, router)
   const decor = buildDecor(kt, lay, router, furniture, q.decor, sunFromLeft)
+  batchLabel('items')
   const items = buildItems(kt, router)
+  batchLabel('')
   const roomSets = roomMeshes(rooms, mats, group)
   for (const o of objects) group.add(o)
   group.add(house.group)

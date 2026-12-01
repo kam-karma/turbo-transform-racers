@@ -6,10 +6,10 @@
 import * as THREE from 'three'
 import type { KurguTrack } from '../sim/kurguTrack'
 import { roadSamples, type HouseLayout } from '../sim/layout'
-import { type BatchSink, Placer, RBOX } from './batch'
+import { batchLabel, type BatchSink, Placer, RBOX } from './batch'
 import type { Blob } from './furniture'
-import { ZONE_HEROES } from './heroes'
-import { ZONE_PROPS } from './props'
+import { HERO_NAMES, ZONE_HEROES } from './heroes'
+import { PROP_NAMES, ZONE_PROPS } from './props'
 import { blobTexture } from './textures'
 
 const CELL = 24
@@ -74,6 +74,7 @@ export function buildDecor(kt: KurguTrack, lay: HouseLayout, batches: BatchSink,
       const spot = spots.find((c) => hash.clear(c.x, c.z, def.r + 6, def.h) && free(c.x, c.z, def.r + 10))
       if (spot === undefined) continue
       const yaw = rnd() * Math.PI * 2
+      batchLabel(`hero:${HERO_NAMES.get(def) ?? '?'}`)
       def.build(new Placer(batches, spot.x, 0, spot.z, yaw), rnd)
       placed.push({ x: spot.x, z: spot.z, r: def.r + 6 })
       blobs.push({ x: spot.x, z: spot.z, w: def.r * 2.4, l: def.r * 2.4, yaw })
@@ -87,6 +88,7 @@ export function buildDecor(kt: KurguTrack, lay: HouseLayout, batches: BatchSink,
         const pz = z + (rnd() - 0.5) * sp * 0.7
         if (rnd() < 0.5 || !hash.clear(px, pz, def.r, def.h) || !free(px, pz, def.r)) continue
         const yaw = rnd() * Math.PI * 2
+        batchLabel(`floor:${PROP_NAMES.get(def) ?? '?'}`)
         def.build(new Placer(batches, px, 0, pz, yaw), rnd)
         placed.push({ x: px, z: pz, r: def.r })
         blobs.push({ x: px, z: pz, w: def.r * 2.3, l: def.r * 2.3, yaw })
@@ -103,12 +105,14 @@ export function buildDecor(kt: KurguTrack, lay: HouseLayout, batches: BatchSink,
         const def = set.wall[i++ % set.wall.length]
         const x = side < 0 ? lay.x0 + def.r * 0.6 + 2 : lay.x1 - def.r * 0.6 - 2
         if (!hash.clear(x, z, def.r, def.h) || !free(x, z, def.r)) continue
+        batchLabel(`wall:${PROP_NAMES.get(def) ?? '?'}`)
         def.build(new Placer(batches, x, 0, z, side < 0 ? Math.PI / 2 : -Math.PI / 2), rnd)
         placed.push({ x, z, r: def.r })
         blobs.push({ x, z, w: def.r * 2.4, l: def.r * 1.6, yaw: Math.PI / 2 })
       }
     }
   }
+  batchLabel('art')
   return { blobs, art: buildArt(lay, batches, sunFromLeft) }
 }
 

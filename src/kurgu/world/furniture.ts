@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three'
 import type { Anchor, AnchorKind, KurguTrack } from '../sim/kurguTrack'
-import { BOX, type BatchSink, CONE, CYL, Placer, RBOX, SPHERE, TORUS } from './batch'
+import { batchLabel, BOX, type BatchSink, CONE, CYL, Placer, RBOX, SPHERE, TORUS } from './batch'
 import { drawModel, drawModelS } from './models'
 
 export interface Blob { x: number; z: number; w: number; l: number; yaw: number }
@@ -308,6 +308,7 @@ export function buildAnchors(kt: KurguTrack, batches: BatchSink, models: Readonl
         blobs.push({ x: at.cx, z: at.cz, w: w * 1.15, l: l * 1.1, yaw: sp.yaw })
         return
       }
+      batchLabel(`anchor:${a.kind}`)
       const size = hero(new Placer(batches, at.cx, 0, at.cz, sp.yaw), l, sp.top, r)
       blobs.push({ x: at.cx, z: at.cz, w: size.w * 1.15, l: size.l * 1.1, yaw: sp.yaw })
       return
@@ -321,6 +322,7 @@ export function buildAnchors(kt: KurguTrack, batches: BatchSink, models: Readonl
       const T = f.pos.y - 0.9
       if (T < 1.5) continue
       const yaw = Math.atan2(f.t.x, f.t.z)
+      batchLabel(`module:${a.kind}`)
       mod(new Placer(batches, f.pos.x, 0, f.pos.z, yaw), T, r, i++)
       blobs.push({ x: f.pos.x, z: f.pos.z, w: 36, l: step * 1.3, yaw })
     }

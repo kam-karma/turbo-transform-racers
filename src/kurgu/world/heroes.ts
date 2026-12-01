@@ -127,3 +127,15 @@ export const ZONE_HEROES: Readonly<Record<ZoneId, readonly PropDef[]>> = {
   garaj: [bigWheel, bicycle],
 }
 
+
+/** Names of the set pieces, for the overlap audit's labels. */
+export const HERO_NAMES: ReadonlyMap<PropDef, string> = new Map<PropDef, string>([
+  [teddy, 'teddy'],
+  [castle, 'castle'],
+  [diningSet, 'diningSet'],
+  [vanity, 'vanity'],
+  [tree, 'tree'],
+  [fountain, 'fountain'],
+  [bigWheel, 'bigWheel'],
+  [bicycle, 'bicycle'],
+])

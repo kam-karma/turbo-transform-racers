@@ -13,7 +13,16 @@ const tmpN = new THREE.Vector3()
 const tmpNM = new THREE.Matrix3()
 const tmpC = new THREE.Color()
 
+/** What is being added right now (for the overlap audit: which prop a triangle came from). */
+let currentLabel = ''
+export function batchLabel(label: string): void {
+  currentLabel = label
+}
+
+export interface LabelRange { readonly from: number; readonly label: string }
+
 export class Batch {
+  private readonly labels: LabelRange[] = []
   private readonly pos: number[] = []
   private readonly nor: number[] = []
   private readonly col: number[] = []
@@ -33,6 +42,8 @@ export class Batch {
     tmpNM.getNormalMatrix(m)
     tmpC.set(color)
     const count = idx === null ? p.count : idx.count
+    const last = this.labels[this.labels.length - 1]
+    if (last === undefined || last.label !== currentLabel) this.labels.push({ from: this.pos.length / 3, label: currentLabel })
     for (let k = 0; k < count; k++) {
       const i = idx === null ? k : idx.getX(k)
       tmpV.fromBufferAttribute(p, i).applyMatrix4(m)
@@ -56,6 +67,7 @@ export class Batch {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2))
     g.computeBoundingSphere()
     g.computeBoundingBox()
+    g.userData.labels = this.labels
     return g
   }
 }

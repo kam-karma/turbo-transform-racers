@@ -16,6 +16,8 @@ import { DEFAULT_PARAMS, type RaceInput } from '../sim/racer'
 import type { RaceHud, RaceHudView } from '../ui/raceHud'
 import { DEFAULT_SETTINGS } from '../ui/settings'
 import { createKurguMode } from './mode'
+import { auditOverlaps, type AuditOptions } from './world/audit'
+import type { DevEvWorld } from './world'
 import { kurguBotInput, kurguSkill, newKurguBotMemory } from './sim/kurguBot'
 import type { KurguState } from './sim/kurguRacer'
 import type { KurguTrack } from './sim/kurguTrack'
@@ -171,7 +173,23 @@ async function boot(): Promise<void> {
     render()
     return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, s: Math.round(dev.kurgu.r.s) }
   }
+  const world = (mode as unknown as { world: DevEvWorld }).world
   Object.assign(k, {
+    /** Coplanar overlapping faces in the whole Dev Ev world (see world/audit.ts). */
+    audit(opts: AuditOptions = {}) {
+      const owner = (m: THREE.Mesh): string => {
+        for (let o: THREE.Object3D | null = m; o !== null; o = o.parent) {
+          if (o === world.road.group) return 'road'
+          if (o === world.house.group) return `house:${(m.material as THREE.Material).name || (m.material as THREE.MeshStandardMaterial).map?.uuid.slice(0, 4) || 'plain'}`
+          if (o === world.items.group) return 'items'
+          if (o === world.pickups.group) return 'pickups'
+        }
+        return m.name || 'room'
+      }
+      const t0 = performance.now()
+      const hits = auditOverlaps(world.group, owner, opts)
+      return { ms: Math.round(performance.now() - t0), count: hits.length, hits: hits.slice(0, 80).map((h) => `${h.area.toFixed(1)} ${h.a} | ${h.b} @${h.at.join(',')} n${h.n.join(',')}`) }
+    },
     info: frameInfo,
     /** Average and worst calls / triangles at five points along the track. */
     measure() {
