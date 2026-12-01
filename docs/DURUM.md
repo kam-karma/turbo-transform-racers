@@ -78,3 +78,10 @@ Rakipler: 15 kişilik "Kupa Pilotları" (bot kayıtları, dürüstçe "pilot" ol
 ## Lisans
 
 Nunito yazı tipi SIL OFL 1.1 ile geliyor; not `CREDITS.md` içinde.
+
+## 3. tur — CrazyGames + her gün dönme (2026-12-01)
+
+- CrazyGames SDK v3: `npm run build:crazygames` → `dist-crazygames/`, `npm run dev:crazygames` (port 5187). Reklam, Data modülü kayıt, dil, cihaz, muteAudio. Ara reklam yalnız sonuç → sonraki yarış.
+- Dil: İngilizce varsayılan, Türkçe (`L('tr','en')`, src/i18n). `?lang=tr|en` zorlar.
+- Yeni sistemler: 7 günlük giriş takvimi, pilot seviyesi (50), Günün Meydan Okuması, araba ustalığı, ana sayfa ipuçları.
+- Gönderim belgesi: release/CRAZYGAMES-GONDERIM.md. Eksik: kapaklar/videolar (premium key art), portal yüklemesi (kullanıcı onayıyla).
