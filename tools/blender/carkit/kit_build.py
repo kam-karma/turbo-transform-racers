@@ -101,7 +101,7 @@ def dips(spec):
     return f
 
 
-def body_shell(spec, n=44, K=26, extra_px=(), displace=None):
+def body_shell(spec, n=44, K=24, extra_px=(), displace=None):
     R = spec.REF
     top_c, bot_c, width = tub_and_cabin(spec)
     ys = stations(R.Y(R.side['nose']), R.Y(R.side['tail']), n, extra=[R.Y(x) for x in extra_px])
@@ -145,7 +145,7 @@ def arches(spec, body, M, inner=0.56):
     cut = []
     for name, c, r, w, side, arch in wheel_layout(spec):
         L = 2.2 - inner
-        cut.append(cylinder('arch_' + name, (side * (inner + L / 2), c[1], c[2]), 'X', arch, L, [M['trim']], segs=48))
+        cut.append(cylinder('arch_' + name, (side * (inner + L / 2), c[1], c[2]), 'X', arch, L, [M['trim']], segs=36))
     from kit_core import boolean, join
     boolean(body, join(cut, 'arch_cut'))
 
@@ -240,13 +240,13 @@ def grooves(spec, body, M, width=0.011, depth=0.012):
     tree = bvh_of([body])
     cut = []
     if hasattr(spec, 'DOOR_SEAM'):
-        line = smooth_outline([R.side_pt(x, y) for x, y in spec.DOOR_SEAM], n=26, closed=False)
+        line = smooth_outline([R.side_pt(x, y) for x, y in spec.DOOR_SEAM], n=18, closed=False)
         g = groove('door_seam', tree, line, lambda a, b: Vector((2.5, a, b)), (-1, 0, 0), width, depth, [M['trim']])
         cut.append(mirror_x(g))
     if hasattr(spec, 'BONNET_SEAM'):
         half = [(R.X(u), R.Zf(v)) for u, v in spec.BONNET_SEAM]
         full = half + [(-a, b) for a, b in reversed(half[:-1])]
-        line = smooth_outline(full, n=24, closed=False)
+        line = smooth_outline(full, n=16, closed=False)
         cut.append(groove('bonnet_seam', tree, line, lambda a, b: Vector((a, -3.0, b)), (0, 1, 0), width * 0.8, depth, [M['trim']]))
     if cut:
         boolean(body, join(cut, 'groove_cut'))

@@ -126,7 +126,7 @@ def wheel(name, centre, R, w, side, mats, style='dish', rim_frac=0.54, segs=24):
     bm = bmesh.new()
     rim_r = R * rim_frac
     tyre(bm, R, w, rim_r, segs=segs, mi=0)
-    rim(bm, rim_r * 1.02, w / 2 - 0.035, style=style, segs=18, mi=1, mi_dark=2 if len(mats) > 2 else 1)
+    rim(bm, rim_r * 1.02, w / 2 - 0.035, style=style, segs=16, mi=1, mi_dark=2 if len(mats) > 2 else 1)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     if side < 0:
         bm.transform(__import__('mathutils').Matrix.Scale(-1, 4, (1, 0, 0)))

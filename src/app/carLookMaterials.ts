@@ -205,9 +205,8 @@ function cleanMaterial(role: Role, src: THREE.MeshStandardMaterial, colors: CarC
     case 'detail':
       return phys({ ...base, roughness: 0.34, metalness: 0.02, clearcoat: 1, clearcoatRoughness: 0.06 })
     case 'glass': {
-      const m = phys({ ...base, roughness: 0.04, metalness: 0.15, ior: 2.0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 3 })
-      hookGlass(m, colors)
-      return m
+      // Tinted, glossy, no texture tricks: the studio reflection alone reads as glass.
+      return phys({ ...base, roughness: 0.1, metalness: 0.3, ior: 1.6, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.1 })
     }
     case 'lamp_front':
     case 'lamp_rear': {
