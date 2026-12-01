@@ -105,7 +105,7 @@ function gateKind(p: KPiece): GateKind | null {
 }
 
 const DEFAULT_ALT: Readonly<Record<GateKind, { side: number; down: number }>> = {
-  gap: { side: 0, down: 9 }, water: { side: 17, down: 0 }, climb: { side: 17, down: 0 }, wall: { side: 16, down: 0 },
+  gap: { side: 0, down: 9 }, water: { side: 17, down: 0 }, climb: { side: 17, down: 0 }, wall: { side: 17, down: 0 },
 }
 
 export function kurguTrack(id: string, name: string, pieces: readonly KPiece[], challenge: Challenge, start: V3 = v3(0, 1.6, 0)): KurguTrackDef {
