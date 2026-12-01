@@ -284,7 +284,7 @@ const workbench: PropDef = { r: 30, h: 60, back: 13, build: (p) => {
 export const ZONE_PROPS: Readonly<Record<ZoneId, { readonly floor: readonly PropDef[]; readonly wall: readonly PropDef[] }>> = {
   cocuk: { floor: [blockTower, ball, rings, crayons, letterBlocks, train, top, pencil, letterBlocks], wall: [wardrobe, bookcase, bookcase] },
   mutfak: { floor: [fruit, cereal, saucepan, fruit, cereal], wall: [fridge, stove, stove] },
-  banyo: { floor: [duck, soap, duck, soap], wall: [toilet, vanity, towel, vanity] },
+  banyo: { floor: [duck, soap, soap], wall: [toilet, vanity, towel, vanity] },
   bahce: { floor: [flower, flower, mushroom, stones, wateringCan, flower, mushroom, ball], wall: [flower, flower] },
   garaj: { floor: [tires, paint, wrench, cone, clutter, tires, clutter], wall: [workbench, garageShelf, workbench, garageShelf] },
 }

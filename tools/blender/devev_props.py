@@ -241,14 +241,14 @@ def top():
 
 def duck():
     """Rubber duck: soft body and head, orange bill, glossy eyes."""
-    sphere(5.0, (0, 0.4, 4.4), 'plastic', 0xffd21f, scale=(1.0, 1.35, 0.82), sub=1, seg=12, rings=8)
-    sphere(1.8, (0, 6.2, 6.2), 'plastic', 0xffd21f, scale=(0.9, 1.4, 0.8), rot=(-0.6, 0, 0), sub=1, seg=14, rings=8)
-    sphere(3.3, (0, -3.0, 9.6), 'plastic', 0xffd21f, sub=1, seg=12, rings=8)
-    sphere(1.7, (0, -6.4, 9.0), 'plastic', 0xff8a1f, scale=(1.15, 1.25, 0.42), sub=1, seg=12, rings=8)
+    sphere(5.0, (0, 0.4, 4.4), 'plastic', 0xffd21f, scale=(1.0, 1.35, 0.82), seg=18, rings=12)
+    sphere(1.8, (0, 6.2, 6.2), 'plastic', 0xffd21f, scale=(0.9, 1.4, 0.8), rot=(-0.6, 0, 0), seg=16, rings=10)
+    sphere(3.3, (0, -3.0, 9.6), 'plastic', 0xffd21f, seg=18, rings=12)
+    sphere(1.7, (0, -6.4, 9.0), 'plastic', 0xff8a1f, scale=(1.15, 1.25, 0.42), seg=18, rings=12)
     for sx in (-1, 1):
         sphere(0.72, (sx * 1.55, -5.55, 10.6), 'plastic', 0x1a1a22, seg=14, rings=8)
         sphere(0.24, (sx * 1.45, -6.18, 10.85), 'glow', 0xffffff, seg=8, rings=6)
-        sphere(1.6, (sx * 4.4, 0.4, 4.6), 'plastic', 0xffc400, scale=(0.35, 1.0, 0.7), sub=1, seg=14, rings=8)
+        sphere(1.6, (sx * 4.4, 0.4, 4.6), 'plastic', 0xffc400, scale=(0.35, 1.0, 0.7), seg=16, rings=10)
 
 
 def mushroom():
