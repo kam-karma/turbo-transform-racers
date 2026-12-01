@@ -134,6 +134,27 @@ def extrude_y(name, outline_xz, y0, y1, mats, bevel=0.0, segs=2, mi=0):
     return obj_from_bm(name, bm, mats)
 
 
+def plane_band(o, base_mat, mat, co, normal, d0, d1, filt=None):
+    """Livery band between two parallel planes (co + normal * d0 .. d1): the mesh is bisected on
+    both planes (crisp edges) and faces of base_mat between them that pass filt(centre, normal)
+    get mat."""
+    from kit_core import bm_of, mat_index, set_bm
+    co, n = Vector(co), Vector(normal).normalized()
+    bm = bm_of(o)
+    for d in (d0, d1):
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=co + n * d, plane_no=n)
+    bi, mi = mat_index(o, base_mat), mat_index(o, mat)
+    for f in bm.faces:
+        if f.material_index != bi:
+            continue
+        c = f.calc_center_median()
+        s = (c - co).dot(n)
+        if d0 <= s <= d1 and (filt is None or filt(c, f.normal)):
+            f.material_index = mi
+    set_bm(o, bm)
+
+
 def side_classify(o, base_mat, new_mat, below, side_px, min_abs_nz=0.0):
     """Livery split along a side-view boundary: faces of base_mat whose centre lies below the
     curve below(x_px) -> y_px (image y grows downwards) get new_mat. side_px(Y, Z) -> (x, y)."""
