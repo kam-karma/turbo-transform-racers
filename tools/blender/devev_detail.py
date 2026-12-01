@@ -90,7 +90,7 @@ def soap_bar():
     o = cyl(0.8, 0.1, (0, 1.5, 0), 'plastic.tint', 0xffffff, verts=20)
     o.scale = (1.4, 1, 1)
     for (x, z, r) in ((-1.0, -0.5, 0.35), (-0.6, 0.4, 0.25), (1.1, 0.6, 0.3)):
-        ball(r, (x, 1.45 + r * 0.6, z), 'glow', 0xe8f8ff, seg=10, rings=6)
+        ball(r, (x, 1.45 + r * 0.6, z), 'plastic', 0xf4fbff, seg=10, rings=6)
 
 
 def soda_can():

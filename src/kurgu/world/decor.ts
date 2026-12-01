@@ -103,7 +103,9 @@ export function buildDecor(kt: KurguTrack, lay: HouseLayout, batches: BatchSink,
           continue
         }
         const def = set.wall[i++ % set.wall.length]
-        const x = side < 0 ? lay.x0 + def.r * 0.6 + 2 : lay.x1 - def.r * 0.6 - 2
+        // Backed against the wall (a hair off it), not standing out in the room.
+        const off = def.back !== undefined ? def.back + 0.4 : def.r * 0.6 + 2
+        const x = side < 0 ? lay.x0 + off : lay.x1 - off
         if (!hash.clear(x, z, def.r, def.h) || !free(x, z, def.r)) continue
         batchLabel(`wall:${PROP_NAMES.get(def) ?? '?'}`)
         def.build(new Placer(batches, x, 0, z, side < 0 ? Math.PI / 2 : -Math.PI / 2), rnd)

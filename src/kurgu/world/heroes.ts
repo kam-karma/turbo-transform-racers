@@ -61,7 +61,7 @@ const diningSet: PropDef = { r: 44, h: 46, build: (p, rnd) => {
   for (const [x, z, c] of [[-3, -2, 0xe8352c], [3, 1, 0xff9a1f], [0, 3, 0x9be15d]] as const) p.part('plastic', SPHERE(16), c, x, 34.5, z, 6, 6, 6)
 } }
 
-const vanity: PropDef = { r: 34, h: 90, build: (p) => {
+export const vanity: PropDef = { r: 34, h: 90, back: 12.6, build: (p) => {
   if (drawModel(p, 'vanity', 0xffffff, 0, 0, 0, 1)) return
   p.part('wood', RBOX(0.04), 0xffffff, 0, 16, 0, 56, 32, 24)
   for (const x of [-14, 14]) {
@@ -119,10 +119,15 @@ const bicycle: PropDef = { r: 46, h: 70, build: (p, rnd) => {
   p.part('metal', CYL(10), 0xc9ced6, 0, 62, 22, 1.6, 26, 1.6, 0, 0, Math.PI / 2)
 } }
 
+/** A giant rubber duck: the bathroom's landmark (the vanities stand against the walls). */
+const bigDuck: PropDef = { r: 30, h: 60, build: (p, rnd) => {
+  drawModel(p, 'duck', 0xffffff, 0, 0, 0, 4.4, rnd() * 6)
+} }
+
 export const ZONE_HEROES: Readonly<Record<ZoneId, readonly PropDef[]>> = {
   cocuk: [teddy, castle],
   mutfak: [diningSet, diningSet],
-  banyo: [vanity, vanity],
+  banyo: [bigDuck, bigDuck],
   bahce: [tree, fountain, tree],
   garaj: [bigWheel, bicycle],
 }
@@ -134,6 +139,7 @@ export const HERO_NAMES: ReadonlyMap<PropDef, string> = new Map<PropDef, string>
   [castle, 'castle'],
   [diningSet, 'diningSet'],
   [vanity, 'vanity'],
+  [bigDuck, 'bigDuck'],
   [tree, 'tree'],
   [fountain, 'fountain'],
   [bigWheel, 'bigWheel'],
