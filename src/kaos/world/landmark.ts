@@ -24,6 +24,8 @@ export interface Landmark {
 
 const TOWER_H = 230
 const TOWER_R = 12
+/** Buildings keep this far from the landmark's axis (the perched dragon circles out to ~30 m). */
+export const LANDMARK_CLEAR = 42
 
 function towerMesh(color: number, groundY: number): THREE.Mesh {
   const parts: THREE.BufferGeometry[] = []
@@ -58,7 +60,7 @@ function towerMesh(color: number, groundY: number): THREE.Mesh {
 }
 
 /** Picks a spot near the circuit's middle that is clear of every road. */
-function spot(field: RoadField, hw: number): { x: number; z: number } {
+export function landmarkSpot(field: RoadField, hw: number): { x: number; z: number } {
   for (let r = 0; r < 600; r += 12) {
     for (let a = 0; a < Math.PI * 2; a += 0.4) {
       const x = field.center.x + Math.cos(a) * r
@@ -79,7 +81,7 @@ async function tryLoad(url: string): Promise<THREE.Object3D | null> {
 
 export async function buildLandmark(c: KaosCircuit, field: RoadField, groundY: number, decor: number): Promise<Landmark> {
   const group = new THREE.Group()
-  const { x, z } = spot(field, c.spec.width / 2)
+  const { x, z } = landmarkSpot(field, c.spec.width / 2)
   const [glbTower, dragonMesh] = await Promise.all([tryLoad('./models/neon-tower.glb'), loadDragonMesh()])
   const tower = glbTower ?? towerMesh(c.palette.a, groundY)
   if (glbTower !== null) {

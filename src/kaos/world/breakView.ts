@@ -61,7 +61,8 @@ void main() {
   float a = 1.0;
   if (uGlass > 0.5) {
     col = vCol * (0.08 + 0.5 * fres) + vCol * edge * 2.2 + vec3(0.8, 0.9, 1.0) * smoothstep(0.96, 1.0, fract((vObj.x + vObj.y) * 1.3 - uTime * 0.6)) * 0.6;
-    a = clamp(0.22 + fres * 0.5 + edge, 0.0, 1.0);
+    // clear pane: it tints and reflects but never darkens what is behind it (no grey slab)
+    a = clamp(0.03 + fres * 0.18 + edge * 0.9, 0.0, 1.0);
   } else {
     // dark glossy core, a glowing frame on each face and a bright inner square
     vec3 face = abs(vN);
