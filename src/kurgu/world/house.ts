@@ -8,9 +8,11 @@ import * as THREE from 'three'
 import type { ZoneId } from '../sim/kurguTrack'
 import type { HouseLayout, Room } from '../sim/layout'
 import { BOX, type BatchSink, CYL, Placer, RBOX, SPHERE } from './batch'
-import { floorTexture, rugTexture, shaftTexture, wallTexture, windowTexture } from './textures'
+import { withMacro } from './materials'
+import { disposeSurface, floorSurface, paperSurface, weaveSurface, type SurfaceSet } from './surfaces'
+import { rugTexture, shaftTexture, wallTexture, windowTexture } from './textures'
 
-const FLOOR_TILE: Readonly<Record<ZoneId, number>> = { cocuk: 40, mutfak: 40, banyo: 40, bahce: 30, garaj: 60 }
+const FLOOR_TILE: Readonly<Record<ZoneId, number>> = { cocuk: 70, mutfak: 44, banyo: 40, bahce: 48, garaj: 90 }
 const CURTAIN: Readonly<Record<ZoneId, number>> = { cocuk: 0x3d7fd9, mutfak: 0xe86a5a, banyo: 0x58c7b8, bahce: 0xffffff, garaj: 0x8a97a8 }
 const SKIRT = 0xfffaf0
 const DOOR_W = 46
@@ -39,6 +41,9 @@ function plane(w: number, h: number, mat: THREE.Material, owned: Owned[]): THREE
 
 const matCache = new WeakMap<THREE.Texture, Map<string, THREE.MeshStandardMaterial>>()
 
+/** Paper grain for every papered wall (set by buildHouse). */
+let paper: SurfaceSet | null = null
+
 function texMat(tex: THREE.Texture, tile: number, owned: Owned[], opts: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const key = `${tile}|${JSON.stringify(opts)}`
   const byTex = matCache.get(tex) ?? new Map<string, THREE.MeshStandardMaterial>()
@@ -46,6 +51,10 @@ function texMat(tex: THREE.Texture, tile: number, owned: Owned[], opts: THREE.Me
   const hit = byTex.get(key)
   if (hit !== undefined) return hit
   const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.4, ...opts })
+  if (paper !== null) {
+    m.normalMap = paper.normalMap
+    m.normalScale.set(0.6, 0.6)
+  }
   m.userData.tile = tile
   byTex.set(key, m)
   owned.push(m)
@@ -104,7 +113,7 @@ function mergeByMaterial(group: THREE.Group): void {
   for (const m of merged) group.add(m)
 }
 
-export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom: number, sunFromLeft: boolean): HouseView {
+export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom: number, sunFromLeft: boolean, hi: boolean): HouseView {
   const group = new THREE.Group()
   const owned: Owned[] = []
   const shaftTex = shaftTexture()
@@ -112,12 +121,27 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
   const winTex = windowTexture()
   const winMat = new THREE.MeshBasicMaterial({ map: winTex, color: new THREE.Color(1.5, 1.45, 1.35) })
   owned.push(shaftTex, shaftMat, winTex, winMat)
-  const floorTex = new Map<ZoneId, THREE.CanvasTexture>()
-  const wallTex = new Map<ZoneId, THREE.CanvasTexture>()
-  const ftex = (z: ZoneId): THREE.CanvasTexture => {
-    if (!floorTex.has(z)) floorTex.set(z, floorTexture(z))
-    return floorTex.get(z) as THREE.CanvasTexture
+  const floorSets = new Map<ZoneId, THREE.MeshStandardMaterial>()
+  const surfaces: SurfaceSet[] = []
+  paper = paperSurface(512)
+  paper.normalMap.repeat.set(4, 4)
+  surfaces.push(paper)
+  const floorMat = (z: ZoneId): THREE.MeshStandardMaterial => {
+    const hit = floorSets.get(z)
+    if (hit !== undefined) return hit
+    const set = floorSurface(z, hi ? 1024 : 512)
+    surfaces.push(set)
+    const garden = z === 'bahce'
+    const m = withMacro(new THREE.MeshStandardMaterial({
+      map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, roughness: 1,
+      envMapIntensity: garden ? 0.15 : z === 'garaj' ? 0.35 : 0.7, normalScale: new THREE.Vector2(garden ? 1.2 : 0.9, garden ? 1.2 : 0.9),
+    }), `floor-${z}`, garden ? 1.4 : 1)
+    m.userData.tile = FLOOR_TILE[z]
+    floorSets.set(z, m)
+    owned.push(m)
+    return m
   }
+  const wallTex = new Map<ZoneId, THREE.CanvasTexture>()
   const wtex = (z: ZoneId): THREE.CanvasTexture => {
     if (!wallTex.has(z)) wallTex.set(z, wallTexture(z))
     return wallTex.get(z) as THREE.CanvasTexture
@@ -134,13 +158,12 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
     const D = room.z1 - room.z0
     const cz = (room.z0 + room.z1) / 2
     const garden = room.zone === 'bahce'
-    const tile = FLOOR_TILE[room.zone]
-    const floor = plane(W, D, texMat(ftex(room.zone), tile, owned, { roughness: garden ? 1 : 0.6 }), owned)
+    const floor = plane(W, D, floorMat(room.zone), owned)
     floor.rotation.x = -Math.PI / 2
     floor.position.set(cx, 0, cz)
     floor.receiveShadow = true
     group.add(floor)
-    if (room.zone === 'cocuk') addRug(group, cx, cz, W, D, owned)
+    if (room.zone === 'cocuk') addRug(group, cx, cz, W, D, owned, surfaces)
     const wallH = garden ? 34 : H
     const wm = texMat(wtex(room.zone), 40, owned, { roughness: 0.9 })
     for (const side of [-1, 1]) {
@@ -186,15 +209,20 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
     },
     dispose() {
       for (const o of owned) o.dispose()
-      for (const t of floorTex.values()) t.dispose()
+      for (const x of surfaces) disposeSurface(x)
+      paper = null
       for (const t of wallTex.values()) t.dispose()
     },
   }
 }
 
-function addRug(group: THREE.Group, cx: number, cz: number, W: number, D: number, owned: Owned[]): void {
+function addRug(group: THREE.Group, cx: number, cz: number, W: number, D: number, owned: Owned[], surfaces: SurfaceSet[]): void {
   const tex = rugTexture()
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, envMapIntensity: 0.2 })
+  const weave = weaveSurface(512)
+  surfaces.push(weave)
+  // The weave repeats every ~4 m over the whole rug.
+  weave.normalMap.repeat.set(Math.round((W * 0.62) / 4), Math.round((D * 0.6) / 4))
+  const mat = new THREE.MeshStandardMaterial({ map: tex, normalMap: weave.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), roughness: 1, envMapIntensity: 0.2 })
   owned.push(tex, mat)
   const rug = plane(W * 0.62, D * 0.6, mat, owned)
   rug.rotation.x = -Math.PI / 2

@@ -5,7 +5,6 @@
  * motes glinting around the camera. A 'night' preset dims it all to lamp light.
  */
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type { QualityProfile } from '../../game/quality'
 import { dotTexture } from './textures'
 
@@ -35,18 +34,61 @@ function skyDome(night: boolean): THREE.Mesh {
   return mesh
 }
 
+/**
+ * What glossy toys reflect: a warm room with bright windows on the sun side, a ceiling lamp
+ * and a honey floor (instead of a neutral studio), so plastic and the track pick up the
+ * house's own light. At night the windows go blue-dark and the lamps carry the room.
+ */
+function houseEnvironment(night: boolean, sunFromLeft: boolean): THREE.Scene {
+  const scene = new THREE.Scene()
+  const box = new THREE.BoxGeometry(1, 1, 1)
+  const mat = (c: THREE.ColorRepresentation, k: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide })
+  const room = new THREE.Mesh(box, mat(night ? 0x1c2040 : 0xe9cfa4, night ? 0.5 : 0.85))
+  room.scale.set(20, 8, 20)
+  room.position.y = 3
+  scene.add(room)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(night ? 0x2a1c18 : 0xb07a48).multiplyScalar(night ? 0.6 : 0.8) }))
+  floor.rotation.x = -Math.PI / 2
+  floor.position.y = -0.9
+  scene.add(floor)
+  const glowMat = (c: THREE.ColorRepresentation, k: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })
+  const side = sunFromLeft ? -1 : 1
+  for (const z of [-4.5, 4.5]) {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 4), glowMat(night ? 0x3a4c9a : 0xfff1d6, night ? 0.6 : 9))
+    win.position.set(side * 9.9, 3.5, z)
+    win.rotation.y = Math.PI / 2
+    scene.add(win)
+  }
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), glowMat(0xffe2b0, night ? 7 : 3))
+  lamp.position.y = 6.9
+  lamp.rotation.x = Math.PI / 2
+  scene.add(lamp)
+  return scene
+}
+
+function disposeEnvScene(scene: THREE.Scene): void {
+  scene.traverse((o) => {
+    if (o instanceof THREE.Mesh) {
+      o.geometry.dispose()
+      ;(o.material as THREE.Material).dispose()
+    }
+  })
+}
+
 export function buildAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer, q: QualityProfile, night: boolean, sunFromLeft: boolean): Atmosphere {
   const group = new THREE.Group()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  const envScene = houseEnvironment(night, sunFromLeft)
+  const env = pmrem.fromScene(envScene, 0.03).texture
+  disposeEnvScene(envScene)
   pmrem.dispose()
   scene.environment = env
-  scene.environmentIntensity = night ? 0.18 : 0.5
+  scene.environmentIntensity = night ? 0.3 : 0.62
   scene.background = new THREE.Color(night ? 0x10142e : 0xf6e3c4)
   scene.fog = new THREE.Fog(night ? 0x1c2148 : 0xecd2ac, 380, night ? 1200 : 1900)
 
-  const hemi = new THREE.HemisphereLight(night ? 0x5a6ab8 : 0xfff2dc, night ? 0x1a1428 : 0x8a6448, night ? 0.35 : 0.95)
-  const sun = new THREE.DirectionalLight(night ? 0x8fa8ff : 0xffe1b0, night ? 0.75 : 1.9)
+  const hemi = new THREE.HemisphereLight(night ? 0x5a6ab8 : 0xfff0d8, night ? 0x1a1428 : 0x7a5236, night ? 0.35 : 0.62)
+  const sun = new THREE.DirectionalLight(night ? 0x8fa8ff : 0xffd49a, night ? 0.75 : 2.5)
   const sunDir = new THREE.Vector3(sunFromLeft ? -0.75 : 0.75, 0.62, -0.25).normalize()
   sun.castShadow = q.bloom
   if (sun.castShadow) {
@@ -62,7 +104,7 @@ export function buildAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRendere
     sun.shadow.normalBias = 0.04
     sun.shadow.radius = 4
   }
-  const fill = new THREE.DirectionalLight(night ? 0xffa860 : 0xfff6ea, night ? 0.55 : 0.45)
+  const fill = new THREE.DirectionalLight(night ? 0xffa860 : 0xdfe8ff, night ? 0.55 : 0.32)
   fill.position.set(-sunDir.x, 0.8, 0.4)
   group.add(hemi, sun, sun.target, fill)
   group.add(skyDome(night))

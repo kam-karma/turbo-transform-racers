@@ -6,9 +6,11 @@
  */
 import type { ZoneId } from '../sim/kurguTrack'
 import { BOX, CONE, CYL, RBOX, SPHERE, TORUS } from './batch'
+import { drawModel } from './models'
 import type { PropDef } from './props'
 
 const teddy: PropDef = { r: 34, h: 70, build: (p) => {
+  if (drawModel(p, 'teddy', 0xffffff, 0, 0, 0, 1.15)) return
   const fur = 0xc98b4f
   p.part('fabric', SPHERE(24), fur, 0, 20, 0, 40, 42, 34)
   p.part('fabric', SPHERE(24), 0xf1d2a8, 0, 18, 12, 24, 26, 14)

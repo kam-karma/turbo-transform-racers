@@ -47,6 +47,32 @@ const FABRIC = `{
   diffuseColor.rgb *= 0.88 + 0.08 * w + 0.08 * m;
 }`
 
+/**
+ * Large-scale variation for tiled surfaces (floors, lawns, walls): two octaves of world-space
+ * noise shift the colour and the roughness, so a texture repeated every 30-60 m never reads
+ * as a grid, and soft wear darkens it a little in patches.
+ */
+export function withMacro(mat: THREE.MeshStandardMaterial, key: string, amount = 1): THREE.MeshStandardMaterial {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = WPOS_VERT(sh.vertexShader)
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+${HASH}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  float m1 = kNoise(vKWPos * 0.018);
+  float m2 = kNoise(vKWPos * 0.071 + 13.0);
+  float m = m1 * 0.65 + m2 * 0.35;
+  diffuseColor.rgb *= 1.0 + ${amount.toFixed(2)} * (m - 0.5) * 0.28;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.04, 0.98, 0.92), ${amount.toFixed(2)} * smoothstep(0.55, 0.85, m2) * 0.5);
+}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor * (0.85 + 0.35 * kNoise(vKWPos * 0.045 + 7.0)), 0.04, 1.0);`)
+  }
+  mat.customProgramCacheKey = () => `macro-${key}`
+  return mat
+}
+
 export type Materials = Readonly<Record<MatKey, THREE.Material>>
 
 export function createMaterials(): Materials {

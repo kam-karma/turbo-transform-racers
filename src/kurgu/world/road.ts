@@ -13,7 +13,8 @@ import { Batch, BOX, trs } from './batch'
 import { furnitureCover } from './furniture'
 import type { Materials } from './materials'
 import { mergeIndexed, samplesBetween, sweepFrames, type FrameFn, type PStrip } from './sweep'
-import { chevronTexture, climbTexture, deckTexture, waterTexture } from './textures'
+import { deckSurface } from './surfaces'
+import { chevronTexture, climbTexture, waterTexture } from './textures'
 
 export const PIECE_M = 16
 const RAIL_H = 1.15
@@ -37,7 +38,9 @@ function railStrips(h: number, pal: readonly THREE.Color[]): PStrip[] {
   ]
 }
 
-const deckStrip = (h: number, y = 0): PStrip => ({ pts: [{ d: h, y, u: 0 }, { d: -h, y, u: 1 }] })
+/** The deck, split in eight across so its texture stays straight on banked curves (no kinks along the quad diagonals). */
+const DECK_COLS = 8
+const deckStrip = (h: number, y = 0): PStrip => ({ pts: Array.from({ length: DECK_COLS + 1 }, (_, i) => ({ d: h - (2 * h * i) / DECK_COLS, y, u: i / DECK_COLS })) })
 
 export interface RoadView {
   readonly group: THREE.Group
@@ -66,8 +69,13 @@ function pierGeometry(): THREE.BufferGeometry {
 
 export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadView {
   const group = new THREE.Group()
-  const deckTex = deckTexture()
-  const deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.55, envMapIntensity: 0.7 })
+  const deck = deckSurface(decor >= 1 ? 1024 : 512)
+  const deckTex = deck.map
+  // Moulded glossy plastic; a clear coat on High catches the window light.
+  const deckOpts = { map: deck.map, normalMap: deck.normalMap, roughnessMap: deck.roughnessMap, roughness: 1, envMapIntensity: 0.9, normalScale: new THREE.Vector2(0.8, 0.8) }
+  const deckMat = decor >= 1
+    ? new THREE.MeshPhysicalMaterial({ ...deckOpts, clearcoat: 0.55, clearcoatRoughness: 0.18 })
+    : new THREE.MeshStandardMaterial(deckOpts)
   const climbTex = climbTexture()
   const climbMat = new THREE.MeshStandardMaterial({ map: climbTex, roughness: 0.45 })
   const wTex = waterTexture()
@@ -75,7 +83,7 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
   const waterMat = new THREE.MeshStandardMaterial({ map: wTex, color: 0x9be8ff, transparent: true, opacity: 0.82, roughness: 0.06, envMapIntensity: 1.6, emissive: 0x0a4a66, emissiveIntensity: 0.25 })
   const lipTex = chevronTexture('#ffcf3a', '#ff5a5a')
   const lipMat = new THREE.MeshStandardMaterial({ map: lipTex, roughness: 0.4 })
-  const owned: { dispose(): void }[] = [deckTex, deckMat, climbTex, climbMat, wTex, waterMat, lipTex, lipMat]
+  const owned: { dispose(): void }[] = [deckTex, deck.normalMap, deck.roughnessMap, deckMat, climbTex, climbMat, wTex, waterMat, lipTex, lipMat]
   const main: FrameFn = (s) => kt.main.frameAt(s)
   const sections = kt.main.def.sections
   const piers: Pier[] = []

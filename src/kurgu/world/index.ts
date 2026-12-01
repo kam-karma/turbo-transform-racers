@@ -5,8 +5,6 @@
  * rooms; the result is ~40-70 draw calls for the world.
  */
 import * as THREE from 'three'
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { QualityProfile } from '../../game/quality'
 import type { AnchorKind, KurguTrack } from '../sim/kurguTrack'
 import { houseLayout } from '../sim/layout'
@@ -17,6 +15,7 @@ import { buildAnchors, MODEL_KINDS } from './furniture'
 import { buildHouse, type HouseView } from './house'
 import { buildItems, type ItemsView } from './items'
 import { createMaterials, disposeMaterials } from './materials'
+import { loadPropModels, tryLoadModel } from './models'
 import { buildPickups, type PickupsView } from './pickups'
 import { buildRoad, type RoadView } from './road'
 import { buildRoomDetail } from './roomDetail'
@@ -30,22 +29,6 @@ export interface DevEvWorld {
   readonly house: HouseView
   update(t: number, dt: number, camera: THREE.Camera, focus: THREE.Vector3, playerS: number): void
   dispose(): void
-}
-
-let draco: DRACOLoader | null = null
-
-/** A GLB from public/models, or null when it is missing or broken (procedural fallback). */
-export async function tryLoadModel(url: string): Promise<THREE.Object3D | null> {
-  try {
-    draco ??= new DRACOLoader().setDecoderPath('./draco/')
-    const head = await fetch(url, { method: 'HEAD' })
-    const type = head.headers.get('content-type') ?? ''
-    if (!head.ok || type.includes('text/html')) return null
-    const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(url)
-    return gltf.scene
-  } catch {
-    return null
-  }
 }
 
 async function loadAnchorModels(kt: KurguTrack): Promise<Map<AnchorKind, THREE.Object3D>> {
@@ -71,7 +54,7 @@ export async function buildDevEvWorld(kt: KurguTrack, scene: THREE.Scene, render
   const mats = createMaterials()
   const lay = houseLayout(kt)
   const sunFromLeft = kt.def.id.length % 2 === 0
-  const models = await loadAnchorModels(kt)
+  const [models] = await Promise.all([loadAnchorModels(kt), loadPropModels()])
   // One batch set per room (by z) so culling works per room.
   const rooms = lay.rooms.map(() => new Batches())
   const roomOf = (z: number): Batches => {
@@ -81,7 +64,7 @@ export async function buildDevEvWorld(kt: KurguTrack, scene: THREE.Scene, render
   const router: BatchSink = { of: (key) => ({ add: (g, m, c) => roomOf(m.elements[14]).of(key).add(g, m, c) }) }
   const objects: THREE.Object3D[] = []
   const furniture = buildAnchors(kt, router, models, objects)
-  const house = buildHouse(lay, router, 2, sunFromLeft)
+  const house = buildHouse(lay, router, 2, sunFromLeft, q.bloom)
   buildRoomDetail(lay, router)
   const decor = buildDecor(kt, lay, router, furniture, q.decor, sunFromLeft)
   const items = buildItems(kt, router)
@@ -128,3 +111,4 @@ export async function buildDevEvWorld(kt: KurguTrack, scene: THREE.Scene, render
     },
   }
 }
+
