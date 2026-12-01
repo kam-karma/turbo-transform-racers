@@ -35,7 +35,7 @@ const make = (r: Raw): SkyPalette => ({
 // Golden hour (the key art's light): a deep saturated zenith, a warm golden horizon, a low
 // warm sun with a clear light / shadow ratio, and fog only far away, tinted warm blue.
 const DAY_BASE: Raw = {
-  zenith: '#0d47c2', mid: '#3a8ff0', horizon: '#ffd6aa', seaTop: '#fbe8d2', seaShade: '#6079ba', fog: '#c6d2ec',
+  zenith: '#0d47c2', mid: '#3a8ff0', horizon: '#ffd6aa', seaTop: '#fbe8d2', seaShade: '#7488c2', fog: '#c6d2ec',
   hemiSky: '#a9c8ff', hemiGround: '#d9a27c', sun: '#ffcf8c', hemiI: 0.72, sunI: 3.2, fogNear: 1500, fogFar: 6500,
 }
 

@@ -81,7 +81,7 @@ float caps(vec2 p, float seed, out vec3 n) {
     for (int x = -1; x <= 1; x++) {
       vec2 cell = c + vec2(float(x), float(y));
       vec2 o = h22(cell + seed) * 0.7 + 0.15;
-      float r = 0.55 + 0.3 * h21(cell * 1.7 + seed);
+      float r = 0.66 + 0.28 * h21(cell * 1.7 + seed);
       vec2 d = p - cell - o;
       float q = r * r - dot(d, d);
       if (q > 0.0) {
@@ -102,11 +102,20 @@ void main() {
   float b = caps(w / 62.0 + warp * 1.2, 3.1, n2) * 0.62;
   vec3 N = b > a ? n2 : n1;
   float h = max(a, b);
+  // Soft billows on the domes from a noise slope (no cell edges).
+  vec2 q = w / 34.0;
+  float b0 = vn(q);
+  vec2 g = vec2(vn(q + vec2(0.35, 0.0)) - b0, vn(q + vec2(0.0, 0.35)) - b0);
+  N = normalize(N + vec3(-g.x, 0.0, -g.y) * 0.7 * smoothstep(0.05, 0.3, h));
   vec3 L = normalize(uSunDir);
   float sun = clamp(dot(N, L) * 1.25 - 0.08, 0.0, 1.0);
   // Valleys between puffs sit in shade; tops catch the warm low sun.
   float ao = smoothstep(0.0, 0.45, h);
-  vec3 c = mix(uShade, uTop, sun * mix(0.4, 1.0, ao));
+  // Fade the dome lighting in from its foot so puffs melt into the valleys (no hard rims).
+  sun = mix(0.45, sun, smoothstep(0.0, 0.3, h));
+  vec3 c = mix(uShade, uTop, sun * mix(0.45, 1.0, ao));
+  // Soft vapour texture so large lit areas are not flat paint.
+  c *= 0.94 + 0.1 * vn(w * 0.09) + 0.04 * vn(w * 0.3);
   // Back-lit rims glow where the sun grazes the edge of a puff.
   c += vec3(0.16, 0.12, 0.06) * pow(1.0 - clamp(N.y, 0.0, 1.0), 2.0) * clamp(dot(N.xz, L.xz), 0.0, 1.0) * ao;
   float dist = length(vWorld.xz - cameraPosition.xz);

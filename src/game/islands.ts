@@ -145,7 +145,7 @@ function satellites(c: Ctx, theme: ThemeId, at: THREE.Vector3, r: number, sink: 
     const y = at.y + range(rnd, -r * 0.45, r * 0.12)
     const fp: Footprint = { x, z, r: sr * 1.1, yMin: y - sr * 1.8, yMax: y + sr * 0.8 }
     if (!cor.clearOfRoad(fp)) continue
-    const body = islandBody(sr, sr * range(rnd, 1.1, 1.7), islandStyle(theme, rnd), rnd, 10, 0)
+    const body = islandBody(sr, sr * range(rnd, 1.1, 1.7), islandStyle(theme, rnd), rnd, 12, 0)
     rockAt(c, x, z).push(place(body.geo, new THREE.Vector3(x, y, z)))
     if (sr > 2.2 && rnd() < 0.75) {
       const plan = planDecor(theme, rnd, Math.min(0.8, sr * 0.22))
