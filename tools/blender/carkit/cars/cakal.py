@@ -172,7 +172,7 @@ def parts(spec, body, ofr):
     add(sp, 'body')
 
     spec._EXTRA = (names_body, names_trim)
-    return out + ofr.wheels(spec, M, style='dish', rim_frac=0.54, groove=0.045, segs=18, holes=5)
+    return out + ofr.wheels(spec, M, style='dish', rim_frac=0.54, groove=0.045, segs=20, holes=5)
 
 
 def finish(objs):

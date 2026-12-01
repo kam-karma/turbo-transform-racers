@@ -54,13 +54,17 @@ def body(spec, n=48, K=24, extra_px=()):
     fc = getattr(spec, 'FLOOR_CROWN', 0.05)
     tp = getattr(spec, 'CROWN_P', 2.2)
 
+    mod = getattr(spec, 'width_mod', None)
+
     def width(Y, z):
         zt, zb = top_c(Y), bot_c(Y)
-        return plan(Y) * sc(Y) * env_c(z) * crown(zt - z, cr(Y), tp) * crown(z - zb, fc, 2.0)
+        w = env_c(z) if mod is None else mod(Y, z, env_c(z))
+        return plan(Y) * sc(Y) * w * crown(zt - z, cr(Y), tp) * crown(z - zb, fc, 2.0)
     nose, tail = spec.BODY_ENDS
     ys = stations(R.Y(nose), R.Y(tail), n, extra=[R.Y(x) for x in extra_px])
     paint = material('paint', spec.COLORS['paint'], {'kupaBody': spec.COLORS['paint']})
-    return loft('body', ys, top_c, bot_c, width, paint, K=K)
+    disp = kb.dips(spec) if hasattr(spec, 'BODY') else None
+    return loft('body', ys, top_c, bot_c, width, paint, K=K, displace=disp)
 
 
 def split_paint(o, y_cut, mat_front, paint, keep_below=None):
