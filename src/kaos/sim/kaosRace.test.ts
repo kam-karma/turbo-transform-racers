@@ -129,4 +129,28 @@ describe('KaosRace', () => {
     expect(all.some((e) => e.kind === 'dragon' && e.e.kind === 'damage')).toBe(true)
     expect(race.dragon?.beaten).toBe(true)
   })
+
+  it('keeps both cars inside the rails after a side bump against the wall', () => {
+    const race = make()
+    const lim = circuit.spec.width / 2 - 1
+    const p = race.player
+    const bot = race.racers[1]
+    // the bot rides the left rail, the player rams it from the inside
+    bot.st = { ...bot.st, s: 400, d: lim, speed: 30, yaw: 0 }
+    p.st = { ...p.st, s: 400.2, d: lim - 1.2, speed: 30, yaw: 0.6 }
+    race.step(1 / 60, IDLE, false)
+    for (const r of race.racers) expect(Math.abs(r.st.d)).toBeLessThanOrEqual(lim + 1e-9)
+  })
+
+  it('smashes the same props whatever the frame rate (1/30, 1/60, 1/144 and a 0.1 s hitch)', () => {
+    const glass = items.filter((i) => i.kind === 'glass')
+    for (const dt of [1 / 30, 1 / 60, 1 / 144, 0.1]) {
+      const race = make(true)
+      const g = glass[0]
+      race.player.st = { ...race.player.st, s: race.cfg.circuit.lapLen + g.s - 12, d: g.d, speed: 70, yaw: 0 }
+      const ev: KaosEvent[] = []
+      for (let k = 0; k < Math.ceil(0.5 / dt); k++) ev.push(...race.step(dt, { throttle: 1, brake: 0, steer: 0, form: null }, false))
+      expect(ev.some((e) => e.kind === 'smash' && e.id === g.id), `dt ${dt}`).toBe(true)
+    }
+  })
 })

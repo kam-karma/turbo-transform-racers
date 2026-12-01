@@ -93,6 +93,8 @@ export class KaosRace {
   smashed: Record<BreakKind, number> = { block: 0, sign: 0, glass: 0 }
   private lastBump: number[] = []
   private finishOrder: number[] = []
+  /** Each racer's s at the last prop check, for swept hits. */
+  private sweepFrom: number[] = []
 
   constructor(readonly cfg: KaosRaceConfig) {
     this.field = new BreakField(cfg.items, cfg.circuit.lapLen)
@@ -132,6 +134,7 @@ export class KaosRace {
     this.smashed = { block: 0, sign: 0, glass: 0 }
     this.lastBump = this.racers.map(() => -Infinity)
     this.finishOrder = []
+    this.sweepFrom = []
   }
 
   private makeRacer(info: RacerInfo, params: RacerParams, mass: number, slot: { s: number; d: number }, skill: BotSkill, k: number): KaosRacer {
@@ -202,7 +205,11 @@ export class KaosRace {
 
   private kick(r: KaosRacer, k: Kick): void {
     const yaw = Math.max(-MAX_YAW, Math.min(MAX_YAW, r.st.yaw + k.yawKick))
-    r.st = { ...r.st, s: r.st.s + k.ds, d: r.st.d + k.dd, speed: Math.max(0, r.st.speed + k.dSpeed), yaw }
+    const s = r.st.s + k.ds
+    // A shove never puts a car through the rail: the separation stops at the wall line.
+    const lim = this.cfg.track.frameAt(s).width / 2 - WALL_MARGIN
+    const d = Math.max(-lim, Math.min(lim, r.st.d + k.dd))
+    r.st = { ...r.st, s, d, speed: Math.max(0, r.st.speed + k.dSpeed), yaw }
     r.push += k.push
   }
 
@@ -233,8 +240,10 @@ export class KaosRace {
   private smashing(ev: KaosEvent[]): void {
     const lapLen = this.cfg.circuit.lapLen
     this.racers.forEach((r, i) => {
+      const from = this.sweepFrom[i] ?? r.st.s
+      this.sweepFrom[i] = r.st.s
       if (r.st.respawnT > 0 || r.st.y > 2.5) return
-      const ids = this.field.hits({ ...this.body(r), s: lapS(r.st.s, lapLen) }, this.time)
+      const ids = this.field.hits({ ...this.body(r), s: lapS(r.st.s, lapLen) }, this.time, lapS(from, lapLen))
       for (const id of ids) {
         const item = this.cfg.items[id].kind
         r.st = { ...r.st, speed: r.st.speed * BREAK_KEEP[item] }
