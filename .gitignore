@@ -21,3 +21,4 @@ art/covers/raw/
 release/crazygames/key-art/
 __pycache__/
 *.pyc
+release/crazygames/*.mp4

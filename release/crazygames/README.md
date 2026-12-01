@@ -11,3 +11,12 @@
 - Tek bakışta oyunun fikri: araba yarışırken kanat açıp uçuyor, tekneye dönüşüp suda gidiyor, paletlerle duvara tırmanıyor.
 - Başlık oyunun kendi logosu (`public/ui/logo.png`), `tools/make_covers.py` ile yumuşak gölgeyle yerleştirildi; sol üst rozet alanı boş.
 - Kural denetimi: kenarlık yok, eklenen tek yazı oyun adı, mağaza logosu / marka arması / "New-Play" yazısı yok.
+
+## Tanıtım videoları (git dışı, release/crazygames/)
+
+| Dosya | Ölçü | Süre / ağırlık |
+|---|---|---|
+| `preview-landscape-1920x1080.mp4` | 16:9 | 16,1 sn, 30 fps, sessiz, 28 MB |
+| `preview-portrait-1080x1620.mp4` | 2:3 | 16,0 sn, 30 fps, sessiz, 21 MB |
+
+Kapakla açılıyor (1 sn), yumuşak geçişle gerçek zamanlı oynanışa geçiyor (hızlandırma yok): başlangıç, tekneye dönüşüp suda gitme, planörle halkadan geçme, paletlerle rampaya tırmanma, Dev Ev, Neon Şehir. Arayüz, imleç ve siyah kare yok; yakındaki yarı saydam rakip hayaletleri kayıtta gizlendi. Dikey video gerçek 1080×1620 ekranda kaydedildi. Üretim: oyun kare kare ilerletilip (`window.__app`, sabit 1/60 sn adım) her kare tools/relay ile kaydedildi, `tools/make_video.py` ile birleştirildi (H.264 High, yuv420p, crf 21, +faststart).

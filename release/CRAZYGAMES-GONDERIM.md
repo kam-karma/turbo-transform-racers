@@ -7,7 +7,7 @@ Kaynak: docs.crazygames.com/requirements (Technical, Gameplay, Advertisement, Qu
 | Dosya | Ne için |
 |---|---|
 | `turbo-transform-racers-crazygames.zip` | Yüklenecek build (`npm run build:crazygames` → `dist-crazygames/`; 24 MB açık, 142 dosya; `index.html` kökte, göreli yollar, CrazyGames SDK v3) |
-| `crazygames/` | Kapaklar hazır (1920×1080, 800×1200, 800×800; Nano Banana Pro key art + oyun logosu). Tanıtım videoları henüz yok (isteğe bağlı) |
+| `crazygames/` | Kapaklar hazır (1920×1080, 800×1200, 800×800; Nano Banana Pro key art + oyun logosu). Tanıtım videoları hazır (16 sn, yatay 1920×1080 + dikey 1080×1620) |
 
 Portal yeni sürümü klasör olarak istiyor (zip reddedilebilir): `dist-crazygames/` klasörünün içeriği yüklenir.
 
