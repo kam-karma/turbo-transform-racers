@@ -83,7 +83,7 @@ function hookGlass(mat: THREE.MeshStandardMaterial, colors: CarColors): void {
       .replace(AFTER_ROUGH, `${AFTER_ROUGH}\n${GLASS_FRAG_ROUGH}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${GLASS_FRAG_EMISSIVE}`)
   }
-  mat.customProgramCacheKey = () => 'kupa-glass-v3'
+  mat.customProgramCacheKey = () => 'kupa-glass-v4'
 }
 
 function hookLamp(mat: THREE.MeshStandardMaterial, colors: CarColors): void {

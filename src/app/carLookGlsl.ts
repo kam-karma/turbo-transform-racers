@@ -130,7 +130,8 @@ float kBodyG = 0.0;
 {
   vec3 kLin = diffuseColor.rgb;
   vec3 kHsv = kHsvOf(kLin);
-  kBodyG = kBodyMask(kHsv);
+  // Only texels as bright as the paint count as body: windows in a darker body tone stay glass.
+  kBodyG = kBodyMask(kHsv) * smoothstep(0.7, 0.9, kHsv.z / max(uBodyHsv.z, 0.05));
   vec3 kTint = kLin * 0.9 + vec3(0.004, 0.006, 0.012);
   diffuseColor.rgb = mix(kTint, uPaint * kShadeOf(kHsv), kBodyG);
 }
