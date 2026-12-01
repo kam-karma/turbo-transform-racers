@@ -30,7 +30,7 @@ export function studioScene(): THREE.Scene {
   floor.position.y = -1.9
   s.add(floor)
   // Overhead softbox: the long highlight along the roof and hood.
-  const top = panel(9, 5, 0xffffff, 5)
+  const top = panel(16, 11, 0xffffff, 3.2)
   top.rotation.x = Math.PI / 2
   top.position.set(0, 11.5, 0)
   s.add(top)
@@ -61,7 +61,7 @@ export function studioScene(): THREE.Scene {
 export function studioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pm = new THREE.PMREMGenerator(renderer)
   const scene = studioScene()
-  const env = pm.fromScene(scene, 0.035).texture
+  const env = pm.fromScene(scene, 0.05).texture
   pm.dispose()
   scene.traverse((o) => {
     const m = o as THREE.Mesh
