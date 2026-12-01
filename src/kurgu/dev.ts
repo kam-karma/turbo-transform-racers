@@ -247,6 +247,11 @@ async function boot(): Promise<void> {
       return out
     },
   })
+  // ?audit=1: run the overlap audit once the world is up (result in window.__audit).
+  if (qs.has('audit')) {
+    k.tick(0.1)
+    ;(window as unknown as { __audit: unknown }).__audit = (k as unknown as { audit(): unknown }).audit()
+  }
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
