@@ -94,3 +94,9 @@ Dört dal birleşti (polish-fx, polish-neon, polish-devev, polish-cars); önce/s
 - Neon Şehir: duvar itme ve düşük fps'te prop atlama hataları (testli), üst üste binen kuleler, gerçek ölçekli cephe shader'ı, Blender prop kiti, ıslak asfalt, cam bariyerler, 404 kalktı.
 - Araçlar: Blender'da malzeme bölümleme (tools/blender/clean_cars.py, car_mesh.py, clean_rivals.py), çıkartmalar yalnız gövdede, cilalı boya, cam, lens farlar, lastik; garaj stüdyo ışığı. Araç dosyaları 8,3 → 3,6 MB.
 - CrazyGames paketi 21 MB, 235 dosya; 728 test.
+
+## 5. tur — araçlar Blender'da sıfırdan (2026-12-01)
+- Tripo araçları kaldırıldı; 12 aracın hepsi (Altın Kartal ilk kez) tools/blender/carkit ile referans çizimlerden modellendi. Sözleşme: docs/cars/ARAC-KITI.md. Tekerlekler ayrı düğüm (dönüyor, ön tekerlek direksiyonla), her tekerlek kendi yarıçapıyla dönüyor.
+- Dev Ev 3. tur: üst üste binen yüzey denetimi (src/kurgu/world/audit.ts, ?audit=1), iç mekân yansımaları, 21 yeni Blender modeli.
+- Garaj spot diskleri kaldırıldı. Görüntü: docs/polish/cars/garaj-12-arac.jpg.
+- Açık: üstü açık araçlarda çıkartma yüksekliği ve kokpit tabanı; spoiler modu bazı araçlarda en yüksek arka noktaya (Çakal yedek lastiği, Roket kuyruk kanadı) oturuyor.
