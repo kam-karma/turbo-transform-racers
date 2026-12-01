@@ -31,6 +31,7 @@ const teddy: PropDef = { r: 34, h: 70, build: (p) => {
 } }
 
 const castle: PropDef = { r: 34, h: 56, build: (p, rnd) => {
+  if (drawModel(p, 'castle', 0xffffff, 0, 0, 0, 1, rnd() * 6)) return
   const cols = [0xff5a5a, 0x3fa9ff, 0xffd23f, 0x4fd16a, 0xa77bff, 0xff9a3c]
   for (const [x, z] of [[-22, -22], [22, -22], [-22, 22], [22, 22]]) {
     for (let k = 0; k < 6; k++) p.part('plastic', RBOX(0.12), cols[(k + Math.abs(x)) % cols.length], x, 4 + k * 8, z, 13, 8, 13)
@@ -44,7 +45,8 @@ const castle: PropDef = { r: 34, h: 56, build: (p, rnd) => {
   p.part('fabric', BOX(), 0xffd23f, 26, 74, 22, 8, 5, 0.3)
 } }
 
-const diningSet: PropDef = { r: 44, h: 46, build: (p) => {
+const diningSet: PropDef = { r: 44, h: 46, build: (p, rnd) => {
+  if (drawModel(p, 'dining_set', 0xffffff, 0, 0, 0, 1.15, rnd() * 6)) return
   p.part('wood', RBOX(0.05), 0xd3a26a, 0, 29, 0, 54, 2.6, 40)
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.part('wood', CYL(14), 0xb8803f, x * 23, 14, z * 16, 3, 28, 3)
   p.part('fabric', BOX(), 0xfff4e6, 0, 30.5, 0, 30, 0.3, 42)
@@ -60,6 +62,7 @@ const diningSet: PropDef = { r: 44, h: 46, build: (p) => {
 } }
 
 const vanity: PropDef = { r: 34, h: 90, build: (p) => {
+  if (drawModel(p, 'vanity', 0xffffff, 0, 0, 0, 1)) return
   p.part('wood', RBOX(0.04), 0xffffff, 0, 16, 0, 56, 32, 24)
   for (const x of [-14, 14]) {
     p.part('wood', RBOX(0.05), 0x9fdcd6, x, 16, 12.3, 25, 26, 0.8)
@@ -104,7 +107,8 @@ const bigWheel: PropDef = { r: 38, h: 74, build: (p) => {
   p.part('matte', BOX(), 0x3a3b40, 0, 70, 0, 26, 4, 80)
 } }
 
-const bicycle: PropDef = { r: 46, h: 70, build: (p) => {
+const bicycle: PropDef = { r: 46, h: 70, build: (p, rnd) => {
+  if (drawModel(p, 'bicycle', 0xffffff, 0, 0, 0, 1, rnd() * 0.3)) return
   for (const z of [-30, 30]) {
     p.part('matte', TORUS(0.07), 0x26272c, 0, 24, z, 48, 48, 48, 0, Math.PI / 2, 0)
     p.part('metal', CYL(10), 0xc9ced6, 0, 24, z, 2, 4, 2, 0, 0, Math.PI / 2)

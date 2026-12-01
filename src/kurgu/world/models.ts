@@ -10,7 +10,11 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { MatKey, Placer } from './batch'
 
-export const PROP_MODELS = ['brick', 'letter_block', 'rings', 'top', 'duck', 'mushroom', 'daisy', 'cone', 'tire', 'paint_can', 'watering_can', 'apple', 'teddy', 'tree', 'bush', 'fountain', 'coin'] as const
+export const PROP_MODELS = ['brick', 'letter_block', 'rings', 'top', 'duck', 'mushroom', 'daisy', 'cone', 'tire', 'paint_can', 'watering_can', 'apple', 'teddy', 'tree', 'bush', 'fountain', 'coin',
+  'bed_head', 'bed_foot', 'bed_body', 'desk', 'desk_lamp', 'pencil_cup', 'table', 'toy_box', 'toolbox', 'pot', 'counter', 'tub', 'shelf', 'bench',
+  'wardrobe', 'bookcase', 'chair', 'fridge', 'stove', 'toilet', 'towel_rail', 'vanity', 'workbench', 'garage_shelf', 'boxes', 'trunk', 'castle',
+  'dining_set', 'bicycle',
+] as const
 export type PropModelName = (typeof PROP_MODELS)[number]
 
 export interface ModelPart { readonly key: MatKey; readonly tint: boolean; readonly geo: THREE.BufferGeometry }
@@ -71,6 +75,14 @@ export async function loadPropModels(high: boolean): Promise<void> {
 /** The parts of a loaded model, or null (then the procedural builder draws the prop). */
 export function propModel(name: PropModelName): readonly ModelPart[] | null {
   return loaded.get(name) ?? null
+}
+
+/** Like drawModel, scaled per axis (furniture stretched to the road it carries). */
+export function drawModelS(p: Placer, name: PropModelName, tint: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0): boolean {
+  const parts = loaded.get(name)
+  if (parts === undefined) return false
+  for (const m of parts) p.part(m.key, m.geo, m.tint ? tint : 0xffffff, x, y, z, sx, sy, sz, 0, ry, 0)
+  return true
 }
 
 /**

@@ -352,22 +352,22 @@ def teddy():
     """Plush teddy bear sitting, ~70 m: body, head, muzzle, ears, arms, legs with paw pads, bow."""
     fur = 0xc98b4f
     light = 0xf1d2a8
-    sphere(16, (0, 0, 18), 'fabric', fur, scale=(1.0, 0.85, 1.1), sub=1, seg=14, rings=8)
-    sphere(8.6, (0, -9.0, 15), 'fabric', light, scale=(1.0, 0.5, 1.2), sub=1, seg=14, rings=8)
-    sphere(13, (0, -1.0, 44), 'fabric', fur, scale=(1.0, 0.92, 0.92), sub=1, seg=14, rings=8)
-    sphere(5.2, (0, -11.8, 41.5), 'fabric', light, scale=(1.0, 0.7, 0.75), sub=1, seg=14, rings=8)
-    sphere(1.9, (0, -15.4, 43.4), 'plastic', 0x2a1a14, scale=(1.3, 0.9, 0.9), sub=1, seg=14, rings=8)
+    sphere(16, (0, 0, 18), 'fabric', fur, scale=(1.0, 0.85, 1.1), seg=18, rings=12)
+    sphere(8.6, (0, -9.0, 15), 'fabric', light, scale=(1.0, 0.5, 1.2), seg=18, rings=12)
+    sphere(13, (0, -1.0, 44), 'fabric', fur, scale=(1.0, 0.92, 0.92), seg=18, rings=12)
+    sphere(5.2, (0, -11.8, 41.5), 'fabric', light, scale=(1.0, 0.7, 0.75), seg=18, rings=12)
+    sphere(1.9, (0, -15.4, 43.4), 'plastic', 0x2a1a14, scale=(1.3, 0.9, 0.9), seg=18, rings=12)
     for sx in (-1, 1):
         sphere(1.6, (sx * 4.6, -11.0, 47.6), 'plastic', 0x15100e, seg=14, rings=8)
         sphere(0.45, (sx * 4.2, -12.4, 48.3), 'glow', 0xffffff, seg=8, rings=6)
-        sphere(4.6, (sx * 10.4, 1.0, 54.6), 'fabric', fur, scale=(1.0, 0.55, 1.0), sub=1, seg=14, rings=8)
-        sphere(2.8, (sx * 10.4, -1.4, 54.4), 'fabric', light, scale=(1.0, 0.4, 1.0), sub=1, seg=14, rings=8)
-        sphere(5.4, (sx * 15.6, -5.0, 22.0), 'fabric', fur, scale=(0.85, 0.8, 1.9), rot=(0.5, sx * -0.4, 0), sub=1, seg=14, rings=8)
-        sphere(6.6, (sx * 8.4, -16.0, 6.6), 'fabric', fur, scale=(0.95, 1.6, 0.9), sub=1, seg=14, rings=8)
-        sphere(4.0, (sx * 8.4, -25.0, 7.0), 'fabric', light, scale=(1.0, 0.3, 1.1), sub=1, seg=14, rings=8)
+        sphere(4.6, (sx * 10.4, 1.0, 54.6), 'fabric', fur, scale=(1.0, 0.55, 1.0), seg=18, rings=12)
+        sphere(2.8, (sx * 10.4, -1.4, 54.4), 'fabric', light, scale=(1.0, 0.4, 1.0), seg=18, rings=12)
+        sphere(5.4, (sx * 15.6, -5.0, 22.0), 'fabric', fur, scale=(0.85, 0.8, 1.9), rot=(0.5, sx * -0.4, 0), seg=18, rings=12)
+        sphere(6.6, (sx * 8.4, -16.0, 6.6), 'fabric', fur, scale=(0.95, 1.6, 0.9), seg=18, rings=12)
+        sphere(4.0, (sx * 8.4, -25.0, 7.0), 'fabric', light, scale=(1.0, 0.3, 1.1), seg=18, rings=12)
     torus(7.4, 1.5, (0, -1.2, 32.6), 'fabric', 0xd8443c, maj=32, mn=10, scale=(1, 0.95, 0.6))
     for sx in (-1, 1):
-        sphere(3.6, (sx * 3.8, -9.6, 32.2), 'fabric', 0xd8443c, scale=(1.0, 0.45, 0.75), rot=(0, sx * 0.3, 0), sub=1, seg=14, rings=8)
+        sphere(3.6, (sx * 3.8, -9.6, 32.2), 'fabric', 0xd8443c, scale=(1.0, 0.45, 0.75), rot=(0, sx * 0.3, 0), seg=18, rings=12)
 
 
 def leafy(r, loc, scale, seed, color_lo, color_hi, mat='matte', strength=0.22, subdiv=3):
@@ -444,7 +444,7 @@ def coin():
     """Toy gold coin, radius 0.92: raised rim, recessed field and a domed star on both faces;
     axis along glTF +Z (it faces the car), centred on the origin."""
     lathe([(0, -0.09), (0.7, -0.09), (0.76, -0.14), (0.9, -0.14), (0.92, -0.1), (0.92, 0.1), (0.9, 0.14), (0.76, 0.14), (0.7, 0.09), (0, 0.09)],
-          'metal', 0xffc93c, steps=40, smooth=0.6)
+          'metal', 0xffc93c, steps=22, smooth=0.6)
     for side in (-1, 1):
         pts = []
         for k in range(10):
@@ -477,9 +477,14 @@ PROPS = {
     'daisy': daisy, 'cone': cone, 'tire': tire, 'paint_can': paint_can, 'watering_can': watering_can, 'apple': apple, 'teddy': teddy, 'tree': tree, 'bush': bush, 'fountain': fountain, 'coin': coin,
 }
 
-for name, make in PROPS.items():
-    if ONLY and name not in ONLY:
-        continue
-    reset()
-    make()
-    export(name)
+def run(props):
+    for name, make in props.items():
+        if ONLY and name not in ONLY:
+            continue
+        reset()
+        make()
+        export(name)
+
+
+if __name__ == '__main__':
+    run(PROPS)

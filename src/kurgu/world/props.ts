@@ -81,7 +81,8 @@ const top: PropDef = { r: 9, h: 18, build: (p, rnd) => {
   p.part('plastic', SPHERE(18), pick(rnd), 0, 11, 0, 16, 6, 16)
   p.part('wood', CYL(8), 0xf2d09a, 0, 15, 0, 1.6, 7, 1.6)
 } }
-const wardrobe: PropDef = { r: 26, h: 90, build: (p) => {
+const wardrobe: PropDef = { r: 26, h: 90, build: (p, rnd) => {
+  if (drawModel(p, 'wardrobe', 0xffffff, 0, 0, 0, 1, (rnd() - 0.5) * 0.04)) return
   p.part('wood', RBOX(0.03), 0xe9d4b1, 0, 44, 0, 52, 88, 24)
   for (const x of [-13, 13]) {
     p.part('wood', RBOX(0.04), 0xf5e6c8, x, 46, 12.4, 24, 76, 1.2)
@@ -90,6 +91,7 @@ const wardrobe: PropDef = { r: 26, h: 90, build: (p) => {
   p.part('wood', BOX(), 0xd8bf96, 0, 3, 0, 50, 6, 22)
 } }
 const bookcase: PropDef = { r: 22, h: 72, build: (p, rnd) => {
+  if (drawModel(p, 'bookcase', 0xffffff, 0, 0, 0, 1)) return
   p.part('wood', BOX(), 0xb8773f, 0, 36, -10, 40, 72, 1.2)
   for (const x of [-20, 20]) p.part('wood', BOX(), 0xb8773f, x, 36, 0, 1.6, 72, 20)
   for (let y = 0; y <= 72; y += 18) p.part('wood', BOX(), 0xc98a52, 0, y + 0.8, 0, 40, 1.6, 20)
@@ -115,7 +117,8 @@ const letterBlocks: PropDef = { r: 16, h: 22, build: (p, rnd) => {
 } }
 
 // --- kitchen ------------------------------------------------------------------------------
-const chair: PropDef = { r: 16, h: 40, build: (p) => {
+const chair: PropDef = { r: 16, h: 40, build: (p, rnd) => {
+  if (drawModel(p, 'chair', 0xffffff, 0, 0, 0, 1, (rnd() - 0.5) * 0.5)) return
   p.part('wood', RBOX(0.1), 0xc98a52, 0, 18, 0, 20, 2, 20)
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.part('wood', CYL(10), 0xb8773f, x * 8.5, 9, z * 8.5, 2, 18, 2)
   p.part('wood', RBOX(0.1), 0xc98a52, 0, 30, -9, 20, 4, 1.6)
@@ -137,6 +140,7 @@ const cereal: PropDef = { r: 12, h: 28, build: (p) => {
   p.part('matte', SPHERE(12), 0xffffff, 0, 10, 3.1, 8, 8, 0.3)
 } }
 const fridge: PropDef = { r: 22, h: 96, build: (p) => {
+  if (drawModel(p, 'fridge', 0xffffff, 0, 0, 0, 1)) return
   p.part('plastic', RBOX(0.06), 0xf4f9ff, 0, 48, 0, 40, 96, 32)
   p.part('plastic', BOX(), 0xd5dde6, 0, 62, 16.1, 40, 0.6, 0.4)
   for (const y of [40, 76]) p.part('metal', RBOX(0.4), 0xc9ced6, -15, y, 17, 1.6, 14, 1.6)
@@ -144,6 +148,7 @@ const fridge: PropDef = { r: 22, h: 96, build: (p) => {
   p.part('plastic', RBOX(0.3), 0x3fa9ff, 12, 72, 16.4, 4, 6, 0.6)
 } }
 const stove: PropDef = { r: 22, h: 40, build: (p) => {
+  if (drawModel(p, 'stove', 0xffffff, 0, 0, 0, 1.05)) return
   p.part('plastic', RBOX(0.04), 0xfafafa, 0, 18, 0, 36, 36, 26)
   p.part('matte', BOX(), 0x2a2d36, 0, 36.4, 0, 34, 0.8, 24)
   for (const [x, z] of [[-8, -6], [8, -6], [-8, 6], [8, 6]]) p.part('metal', TORUS(0.12), 0x777b85, x, 37, z, 9, 9, 9, Math.PI / 2)
@@ -165,12 +170,14 @@ const soap: PropDef = { r: 10, h: 6, build: (p) => {
   for (let k = 0; k < 4; k++) p.part('plastic', SPHERE(10), 0xffffff, -6 + k * 4, 6 + (k % 2) * 1.6, 2, 3, 3, 3)
 } }
 const toilet: PropDef = { r: 20, h: 44, build: (p) => {
+  if (drawModel(p, 'toilet', 0xffffff, 0, 0, 0, 1)) return
   p.part('plastic', CYL(24), 0xffffff, 0, 8, 4, 16, 16, 20)
   p.part('plastic', TORUS(0.25), 0xffffff, 0, 16.5, 4, 22, 26, 8, Math.PI / 2)
   p.part('plastic', RBOX(0.12), 0xffffff, 0, 28, -9, 24, 24, 9)
   p.part('metal', RBOX(0.3), 0xc9ced6, 6, 37, -9, 4, 1, 3)
 } }
 const towel: PropDef = { r: 20, h: 50, build: (p) => {
+  if (drawModel(p, 'towel_rail', 0xffffff, 0, 0, 2, 1)) return
   p.part('metal', CYL(10), 0xc9ced6, 0, 46, 0, 1.2, 36, 1.2, 0, 0, Math.PI / 2)
   p.part('fabric', RBOX(0.2), 0x58c7b8, -6, 34, 0.8, 14, 24, 2)
   p.part('fabric', RBOX(0.2), 0xff9ec0, 8, 36, 0.8, 12, 20, 2)
@@ -206,6 +213,15 @@ const wateringCan: PropDef = { r: 16, h: 26, build: (p, rnd) => {
   p.part('metal', TORUS(0.12), 0x3fb58a, 0, 22, -4, 14, 12, 12, 0, Math.PI / 2, 0)
 } }
 
+/** Clutter from the attic: taped cardboard boxes, or an old steamer trunk. */
+const clutter: PropDef = { r: 18, h: 30, build: (p, rnd) => {
+  if (rnd() < 0.6) drawModel(p, 'boxes', 0xffffff, 0, 0, 0, 1 + rnd() * 0.2, rnd() * 6)
+  else drawModel(p, 'trunk', 0xffffff, 0, 0, 0, 1, rnd() * 6)
+} }
+const garageShelf: PropDef = { r: 26, h: 74, build: (p) => {
+  if (!drawModel(p, 'garage_shelf', 0xffffff, 0, 0, 0, 1)) workbench.build(p, () => 0.5)
+} }
+
 // --- garage -------------------------------------------------------------------------------
 const tires: PropDef = { r: 14, h: 20, build: (p, rnd) => {
   if (drawModel(p, 'tire', 0xffffff, 0, 0, 0, 1, rnd() * 6)) {
@@ -234,6 +250,7 @@ const cone: PropDef = { r: 10, h: 22, build: (p, rnd) => {
   p.part('plastic', CYL(20), 0xffffff, 0, 10, 0, 7.6, 3, 7.6)
 } }
 const workbench: PropDef = { r: 30, h: 60, build: (p) => {
+  if (drawModel(p, 'workbench', 0xffffff, 0, 0, 0, 1)) return
   p.part('wood', RBOX(0.04), 0xc98a52, 0, 28, 0, 60, 3, 24)
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.part('metal', BOX(), 0x45505e, x * 27, 13.5, z * 10, 2.4, 27, 2.4)
   p.part('wood', BOX(), 0xd9b98a, 0, 50, -11, 60, 40, 1.2)
@@ -246,5 +263,5 @@ export const ZONE_PROPS: Readonly<Record<ZoneId, { readonly floor: readonly Prop
   mutfak: { floor: [chair, fruit, cereal, chair, fruit], wall: [fridge, stove, stove] },
   banyo: { floor: [duck, soap, duck, soap], wall: [toilet, towel, towel] },
   bahce: { floor: [flower, flower, mushroom, stones, wateringCan, flower, mushroom, ball], wall: [flower, flower] },
-  garaj: { floor: [tires, paint, wrench, cone, paint, tires], wall: [workbench, workbench] },
+  garaj: { floor: [tires, paint, wrench, cone, clutter, tires, clutter], wall: [workbench, garageShelf, workbench, garageShelf] },
 }
