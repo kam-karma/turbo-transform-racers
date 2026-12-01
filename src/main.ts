@@ -17,14 +17,13 @@ import { createRace, currentRace, setPauseListener } from './modes/registry'
 import { RearMirror } from './game/rearMirror'
 import { createAds } from './platform/ads'
 import { createAdFlow, CRAZYGAMES_RULES, POKI_RULES } from './platform/adFlow'
-import { pullFromPortal, pushToPortal, usePortalStore } from './platform/storage'
+import { usePortalStore } from './platform/storage'
 import { L, locale, pickLocale, setLocale } from './i18n'
 import { DevInput } from './dev/devInput'
 import { Input } from './ui/input'
 import { hasSettings, loadSettings, saveSettings, type Settings } from './ui/settings'
 
 /** Must match KEY in src/ui/settings.ts: settings are mirrored to the portal store under it. */
-const SETTINGS_KEY = 'kupa-avcilari-settings-v1'
 /** Outer guard on the portal's start-up (the CrazyGames wrapper has its own, shorter one). */
 const PORTAL_INIT_TIMEOUT_MS = 5000
 
@@ -63,9 +62,6 @@ async function boot(): Promise<void> {
   // anything is read or built. Poki keeps loading in parallel (awaited in preload below).
   if (!demo && window.CrazyGames?.SDK !== undefined) await settleWithin(adsReady, PORTAL_INIT_TIMEOUT_MS)
   usePortalStore(ads.storage?.() ?? null)
-  // src/ui/settings.ts reads localStorage directly: give it the synced copy first.
-  pullFromPortal([SETTINGS_KEY])
-  pushToPortal(SETTINGS_KEY) // settings stored before the portal store existed go up once
   setLocale(pickLocale(ads.locale?.() ?? navigator.language, location.search))
   document.documentElement.lang = locale()
   const adFlow = createAdFlow(ads, ads.portal === 'crazygames' ? CRAZYGAMES_RULES : POKI_RULES)
@@ -77,10 +73,7 @@ async function boot(): Promise<void> {
   let settings: Settings = loadSettings(hasSettings() ? 'high' : autoQuality(touch))
   const canvas = document.getElementById('game') as HTMLCanvasElement
   const renderer = makeRenderer(canvas, settings)
-  guardContext(canvas, () => settings.quality, () => {
-    saveSettings({ ...settings, quality: 'low' })
-    pushToPortal(SETTINGS_KEY)
-  })
+  guardContext(canvas, () => settings.quality, () => saveSettings({ ...settings, quality: 'low' }))
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 6000)
   const post = createPostFx(renderer, new THREE.Scene(), camera)
   post.setEnabled(profileFor(settings.quality, window.devicePixelRatio).bloom)
@@ -163,7 +156,6 @@ async function boot(): Promise<void> {
     },
     onSettings: (s, prev) => {
       settings = s
-      pushToPortal(SETTINGS_KEY)
       applyMute()
       if (s.quality !== prev.quality && !autoDrop) window.location.reload()
     },
