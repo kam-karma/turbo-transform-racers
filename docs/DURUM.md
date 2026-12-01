@@ -85,3 +85,12 @@ Nunito yazı tipi SIL OFL 1.1 ile geliyor; not `CREDITS.md` içinde.
 - Dil: İngilizce varsayılan, Türkçe (`L('tr','en')`, src/i18n). `?lang=tr|en` zorlar.
 - Yeni sistemler: 7 günlük giriş takvimi, pilot seviyesi (50), Günün Meydan Okuması, araba ustalığı, ana sayfa ipuçları.
 - Gönderim belgesi: release/CRAZYGAMES-GONDERIM.md. Eksik: kapaklar/videolar (premium key art), portal yüklemesi (kullanıcı onayıyla).
+
+## 4. tur — görsel cila + hata düzeltmeleri (2026-12-01)
+
+Dört dal birleşti (polish-fx, polish-neon, polish-devev, polish-cars); önce/sonra görüntüleri docs/polish/<fx|neon|devev|cars>/.
+- Efektler: yeni egzoz dumanı + turbo alevi, modellenmiş coin + toplama efekti, asfalt/su/buz/kaya yüzeyleri, Uçan Adalar gün batımı ışığı, pürüzsüz adalar, kümülüs bulut zemini, hız çizgileri yalnız yüksek hızda.
+- Dev Ev: "pistten düşme" = alternatif yol bitince 9–17 m ışınlanma; düzeltildi + trackDrive.test.ts. 46 Blender modeli (tools/blender/devev_*.py), tavan/kirişler, süpürgelik, fayans, gece pencereleri.
+- Neon Şehir: duvar itme ve düşük fps'te prop atlama hataları (testli), üst üste binen kuleler, gerçek ölçekli cephe shader'ı, Blender prop kiti, ıslak asfalt, cam bariyerler, 404 kalktı.
+- Araçlar: Blender'da malzeme bölümleme (tools/blender/clean_cars.py, car_mesh.py, clean_rivals.py), çıkartmalar yalnız gövdede, cilalı boya, cam, lens farlar, lastik; garaj stüdyo ışığı. Araç dosyaları 8,3 → 3,6 MB.
+- CrazyGames paketi 21 MB, 235 dosya; 728 test.
