@@ -5,6 +5,7 @@
  * drawn SVG bolt as fallback (never an emoji).
  */
 import type { HudMeter, RaceHud } from '../ui/raceHud'
+import { L } from '../i18n'
 
 const CSS = `
 .kaos-panel { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 14px; pointer-events: none; font-family: "Baloo 2", "Nunito", system-ui, sans-serif; }
@@ -45,18 +46,18 @@ export function createKaosPanel(hud: RaceHud, boss: boolean, onShock: () => void
   col.className = 'kaos-col'
   let bossMeter: HudMeter | null = null
   if (boss) {
-    bossMeter = hud.meter('EJDERHA', '#b6ff2e')
+    bossMeter = hud.meter(L('EJDERHA', 'DRAGON'), '#b6ff2e')
     col.appendChild(bossMeter.el)
   }
   const score = document.createElement('div')
   score.className = 'kaos-score'
-  score.innerHTML = 'YIKIM<b>0</b>'
-  const shock = hud.meter('ŞOK', '#22e6ff')
+  score.innerHTML = `${L('YIKIM', 'SMASH')}<b>0</b>`
+  const shock = hud.meter(L('ŞOK', 'SHOCK'), '#22e6ff')
   col.append(score, shock.el)
   const btn = document.createElement('button')
   btn.className = 'kaos-btn'
   btn.type = 'button'
-  btn.setAttribute('aria-label', 'Şok dalgası')
+  btn.setAttribute('aria-label', L('Şok dalgası', 'Shockwave'))
   const img = new Image()
   img.alt = ''
   img.src = './ui/icons/shock.png'
@@ -67,7 +68,7 @@ export function createKaosPanel(hud: RaceHud, boss: boolean, onShock: () => void
   btn.appendChild(img)
   const key = document.createElement('span')
   key.className = 'key'
-  key.textContent = 'BOŞLUK'
+  key.textContent = L('BOŞLUK', 'SPACE')
   btn.appendChild(key)
   const press = (e: Event): void => {
     e.preventDefault()

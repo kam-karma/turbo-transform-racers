@@ -1,7 +1,8 @@
 /**
  * The combo album (spec §9.2): every combo the player has made at least once, kept across
- * races. Pure merge/repair plus a tiny localStorage wrapper the garage can read.
+ * races. Pure merge/repair plus a tiny game-store (gameStorage) wrapper the garage can read.
  */
+import { gameStorage, type KeyValueStore } from '../../platform/storage'
 import { COMBOS, type ComboId } from './parts'
 
 export const ALBUM_KEY = 'kupa-avcilari-kurgu-album-v1'
@@ -20,7 +21,7 @@ export function mergeAlbum(album: readonly ComboId[], seen: readonly ComboId[]):
   return { album: [...album, ...added], added }
 }
 
-export function loadAlbum(storage: Storage | null = globalThis.localStorage ?? null): ComboId[] {
+export function loadAlbum(storage: KeyValueStore | null = gameStorage()): ComboId[] {
   try {
     return parseAlbum(JSON.parse(storage?.getItem(ALBUM_KEY) ?? '[]'))
   } catch {
@@ -29,7 +30,7 @@ export function loadAlbum(storage: Storage | null = globalThis.localStorage ?? n
 }
 
 /** Adds the combos seen this race; returns the ones that are new to the album. */
-export function recordCombos(seen: readonly ComboId[], storage: Storage | null = globalThis.localStorage ?? null): ComboId[] {
+export function recordCombos(seen: readonly ComboId[], storage: KeyValueStore | null = gameStorage()): ComboId[] {
   const r = mergeAlbum(loadAlbum(storage), seen)
   try {
     if (r.added.length > 0) storage?.setItem(ALBUM_KEY, JSON.stringify(r.album))

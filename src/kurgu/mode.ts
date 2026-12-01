@@ -27,6 +27,7 @@ import { createPartAssets, KurguCar, type PartAssets } from './view/kurguCar'
 import { createPartPanel, type PartPanel } from './view/panel'
 import { chooseRivals, detourOffset, loadBest, pilotGhosts, RivalViews, saveBest, type KurguRival } from './view/rivals'
 import { buildDevEvWorld, type DevEvWorld } from './world'
+import { L } from '../i18n'
 
 /** Optional extra the app may pass: parts kept in the garage's starting slot (spec §9.2). */
 export interface KurguContext extends RaceContext {
@@ -178,7 +179,7 @@ class KurguMode implements RaceMode {
         // Rocket start bought on the intro card (rewarded video).
         if (ctx.perks?.().rocketStart === true) {
           this.k = { ...this.k, r: { ...this.k.r, speed: ctx.playerCar.params.vmax * 0.8 } }
-          ctx.hud.pop('ROKET START!', 'gold')
+          ctx.hud.pop(L('ROKET START!', 'ROCKET START!'), 'gold')
           this.cam.shake(0.4)
         }
       }
@@ -240,11 +241,11 @@ class KurguMode implements RaceMode {
   private stepBoss(dt: number): void {
     const boss = this.boss as BossRun
     for (const e of boss.step(this.k.r, dt)) {
-      if (e.kind === 'near') this.ctx.hud.pop('Süpürge geliyor!', 'bad')
-      else if (e.kind === 'checkpoint') this.ctx.hud.pop('Kontrol noktası!', 'soft')
-      else if (e.kind === 'easy') this.ctx.hud.pop('Süpürge biraz yavaşladı', 'soft')
+      if (e.kind === 'near') this.ctx.hud.pop(L('Süpürge geliyor!', 'Vacuum incoming!'), 'bad')
+      else if (e.kind === 'checkpoint') this.ctx.hud.pop(L('Kontrol noktası!', 'Checkpoint!'), 'soft')
+      else if (e.kind === 'easy') this.ctx.hud.pop(L('Süpürge biraz yavaşladı', 'The vacuum slowed down a bit'), 'soft')
       else if (e.kind === 'caught') {
-        this.ctx.hud.pop('Süpürge yakaladı!', 'bad')
+        this.ctx.hud.pop(L('Süpürge yakaladı!', 'Sucked up!'), 'bad')
         this.ctx.hud.flash(hex(0x9b8cff))
         this.cam.shake(0.8)
         this.k = resetKurguTo(this.k, this.kt, e.respawnS, 0)

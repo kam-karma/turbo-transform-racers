@@ -2,6 +2,7 @@
  * Kupa Pilotları: the game's own racing crew. Their ghosts ship with the game and they are
  * always shown as themselves, never passed off as real players (spec §12.5).
  */
+import { L } from '../i18n'
 import type { BotSkill } from './bot'
 
 export interface Pilot {
@@ -27,26 +28,31 @@ const skill = (level: number): BotSkill => {
   }
 }
 
-const crew: readonly [string, string, string, number][] = [
-  ['volt', 'Kaptan Volt', '⚡', 0xffd400],
-  ['zipzip', 'Pilot Zıpzıp', '🐰', 0xff6fb5],
-  ['bulut', 'Bulut Avcısı', '☁️', 0x7fd6ff],
-  ['firtina', 'Minik Fırtına', '🌪️', 0x8b7bff],
-  ['lav', 'Lav Canavarı', '🌋', 0xff5a2a],
-  ['buz', 'Buz Kraliçesi', '❄️', 0xbfefff],
-  ['tilki', 'Neon Tilki', '🦊', 0xff9a1f],
-  ['lolipop', 'Lolipop Lale', '🍭', 0xff4fd8],
-  ['dalga', 'Dalga Dede', '🌊', 0x1fb6ff],
-  ['kedi', 'Kanatlı Kedi', '🐱', 0xffe08a],
-  ['pervane', 'Pervane Pıtırcık', '🌀', 0x4fffc1],
-  ['gaga', 'Gökkuşağı Gaga', '🦜', 0x5bff5b],
-  ['cikolata', 'Çikolata Çelik', '🍫', 0xb06a3b],
-  ['ruzgar', 'Rüzgâr Gülü', '🌸', 0xffb0d0],
-  ['tosbaga', 'Turbo Tosbağa', '🐢', 0x6fcf4f],
+/** [id, Turkish name, English name, badge, colour]; the name is picked per language when read. */
+const crew: readonly [string, string, string, string, number][] = [
+  ['volt', 'Kaptan Volt', 'Captain Volt', '⚡', 0xffd400],
+  ['zipzip', 'Pilot Zıpzıp', 'Pilot Bouncy', '🐰', 0xff6fb5],
+  ['bulut', 'Bulut Avcısı', 'Cloud Chaser', '☁️', 0x7fd6ff],
+  ['firtina', 'Minik Fırtına', 'Tiny Storm', '🌪️', 0x8b7bff],
+  ['lav', 'Lav Canavarı', 'Lava Monster', '🌋', 0xff5a2a],
+  ['buz', 'Buz Kraliçesi', 'Ice Queen', '❄️', 0xbfefff],
+  ['tilki', 'Neon Tilki', 'Neon Fox', '🦊', 0xff9a1f],
+  ['lolipop', 'Lolipop Lale', 'Lollipop Lily', '🍭', 0xff4fd8],
+  ['dalga', 'Dalga Dede', 'Grandpa Wave', '🌊', 0x1fb6ff],
+  ['kedi', 'Kanatlı Kedi', 'Winged Cat', '🐱', 0xffe08a],
+  ['pervane', 'Pervane Pıtırcık', 'Propeller Pip', '🌀', 0x4fffc1],
+  ['gaga', 'Gökkuşağı Gaga', 'Rainbow Beak', '🦜', 0x5bff5b],
+  ['cikolata', 'Çikolata Çelik', 'Choco Steel', '🍫', 0xb06a3b],
+  ['ruzgar', 'Rüzgâr Gülü', 'Pinwheel', '🌸', 0xffb0d0],
+  ['tosbaga', 'Turbo Tosbağa', 'Turbo Turtle', '🐢', 0x6fcf4f],
 ]
 
-export const PILOTS: readonly Pilot[] = crew.map(([id, name, badge, color], i) => ({
-  id, name, badge, color, skill: skill(1 - i / (crew.length - 1)),
+export const PILOTS: readonly Pilot[] = crew.map(([id, tr, en, badge, color], i) => ({
+  id,
+  get name() { return L(tr, en) },
+  badge,
+  color,
+  skill: skill(1 - i / (crew.length - 1)),
 }))
 
 export const pilotById = (id: string): Pilot | undefined => PILOTS.find((p) => p.id === id)

@@ -15,6 +15,7 @@ import type { KurguTrack } from './sim/kurguTrack'
 import { comboDef, PART_DEFS } from './sim/parts'
 import type { PartPanel } from './view/panel'
 import type { DevEvWorld } from './world'
+import { L } from '../i18n'
 
 export interface FeedbackDeps {
   readonly hud: RaceHud
@@ -27,7 +28,11 @@ export interface FeedbackDeps {
   readonly kt: KurguTrack
 }
 
-const GATE_POP: Readonly<Record<string, string>> = { gap: 'SÜZÜL!', water: 'YÜZ!', climb: 'TIRMAN!' }
+const GATE_POP: Readonly<Record<string, () => string>> = {
+  gap: () => L('SÜZÜL!', 'GLIDE!'),
+  water: () => L('YÜZ!', 'SPLASH!'),
+  climb: () => L('TIRMAN!', 'CLIMB!'),
+}
 
 const fxEv = (kind: RacerEvent['kind'], value = 0): RacerEvent => ({ kind, value })
 
@@ -42,7 +47,7 @@ export function feedback(d: FeedbackDeps, e: KurguEvent, at: THREE.Vector3, fwd:
       return
     case 'pickup': {
       const def = PART_DEFS[e.part ?? 'wing']
-      hud.pop(e.shiny === true ? `ALTIN ${def.name.toLocaleUpperCase('tr')}!` : `${def.name}!`, e.shiny === true ? 'gold' : 'soft')
+      hud.pop(e.shiny === true ? L(`ALTIN ${def.name.toLocaleUpperCase('tr')}!`, `GOLDEN ${def.name.toUpperCase()}!`) : `${def.name}!`, e.shiny === true ? 'gold' : 'soft')
       fx.onEvent(fxEv('transform'), at)
       audio.onEvent(fxEv('transform'))
       cam.shake(0.18)
@@ -50,7 +55,7 @@ export function feedback(d: FeedbackDeps, e: KurguEvent, at: THREE.Vector3, fwd:
     }
     case 'combo': {
       const c = comboDef(e.combo ?? 'flight')
-      hud.pop(`KOMBO! ${c.name}`, 'combo')
+      hud.pop(`${L('KOMBO!', 'COMBO!')} ${c.name}`, 'combo')
       hud.flash('#ff7eb6')
       d.panel.combo(c.id)
       fx.onEvent(fxEv('perfect', 3), at)
@@ -59,7 +64,7 @@ export function feedback(d: FeedbackDeps, e: KurguEvent, at: THREE.Vector3, fwd:
       return
     }
     case 'knock':
-      hud.pop(`${PART_DEFS[e.part ?? 'wing'].name} düştü!`, 'bad')
+      hud.pop(L(`${PART_DEFS[e.part ?? 'wing'].name} düştü!`, `Lost ${PART_DEFS[e.part ?? 'wing'].name}!`), 'bad')
       return
     case 'hit':
       world.items.hitObstacle(e.obstacle ?? -1, fwd)
@@ -74,46 +79,47 @@ export function feedback(d: FeedbackDeps, e: KurguEvent, at: THREE.Vector3, fwd:
       cam.shake(0.3)
       fx.onEvent(fxEv('wall', 20), at)
       audio.onEvent(fxEv('wall', 20))
-      hud.pop(e.kind === 'smash' ? 'EZDİN!' : 'ÇAT!', 'soft')
+      hud.pop(e.kind === 'smash' ? L('EZDİN!', 'CRUSHED!') : L('ÇAT!', 'CLONK!'), 'soft')
       return
     case 'wallBreak':
       world.items.breakWall(e.gate ?? -1, fwd)
       cam.shake(0.7)
       fx.onEvent(fxEv('land', 12), at)
       audio.onEvent(fxEv('wall', 45))
-      hud.pop('DELDİN!', 'perfect')
+      hud.pop(L('DELDİN!', 'BREAKTHROUGH!'), 'perfect')
       time.trigger(0.6, 0.3)
       return
     case 'gate': {
       const g = d.kt.def.gates[e.gate ?? 0]
-      if (g !== undefined && GATE_POP[g.kind] !== undefined) hud.pop(GATE_POP[g.kind], 'perfect')
+      const word = g === undefined ? undefined : GATE_POP[g.kind]
+      if (word !== undefined) hud.pop(word(), 'perfect')
       return
     }
     case 'detour':
-      hud.pop('Uzun yol…', 'soft')
+      hud.pop(L('Uzun yol…', 'Long way round…'), 'soft')
       return
     case 'rocket':
-      hud.pop('ROKET!', 'perfect')
+      hud.pop(L('ROKET!', 'ROCKET!'), 'perfect')
       fx.onEvent(fxEv('boost'), at)
       audio.onEvent(fxEv('boost'))
       cam.shake(0.35)
       return
     case 'flight':
-      hud.pop('UÇUŞ!', 'combo')
+      hud.pop(L('UÇUŞ!', 'LIFTOFF!'), 'combo')
       hud.flash('#4fc3ff')
       fx.onEvent(fxEv('perfect', 3), at)
       audio.onEvent(fxEv('boost'))
       time.trigger()
       return
     case 'hidden':
-      hud.pop('GİZLİ PARÇA!', 'gold')
+      hud.pop(L('GİZLİ PARÇA!', 'SECRET PART!'), 'gold')
       hud.flash('#ffd34d')
       world.pickups.takeHidden()
       fx.onEvent(fxEv('perfect', 2), at)
       audio.onEvent(fxEv('perfect', 2))
       return
     case 'boost':
-      hud.pop('HIZ!', 'soft')
+      hud.pop(L('HIZ!', 'BOOST!'), 'soft')
       fx.onEvent(fxEv('boost'), at)
       audio.onEvent(fxEv('boost'))
       return

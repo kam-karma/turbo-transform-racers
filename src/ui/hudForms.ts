@@ -4,12 +4,13 @@ import { icon } from './icon'
 import { el } from './hudDom'
 import { clamp01 } from './format'
 import type { FormButtons, HudMeter } from './raceHud'
+import { L } from '../i18n'
 
 export const FORM_STYLE: Readonly<Record<FormId, { readonly icon: string; readonly color: string; readonly dark: string; readonly name: string; readonly key: string }>> = {
-  car: { icon: 'form-car', color: '#ffd23f', dark: '#e08a00', name: 'Araba', key: '1' },
-  boat: { icon: 'form-boat', color: '#2ec5ff', dark: '#1260d0', name: 'Tekne', key: '2' },
-  glider: { icon: 'form-glider', color: '#ff6bd6', dark: '#c21c8e', name: 'Planör', key: '3' },
-  climber: { icon: 'form-climber', color: '#7dff5a', dark: '#2f9a1f', name: 'Tırmanıcı', key: '4' },
+  car: { icon: 'form-car', color: '#ffd23f', dark: '#e08a00', get name() { return L('Araba', 'Car') }, key: '1' },
+  boat: { icon: 'form-boat', color: '#2ec5ff', dark: '#1260d0', get name() { return L('Tekne', 'Boat') }, key: '2' },
+  glider: { icon: 'form-glider', color: '#ff6bd6', dark: '#c21c8e', get name() { return L('Planör', 'Glider') }, key: '3' },
+  climber: { icon: 'form-climber', color: '#7dff5a', dark: '#2f9a1f', get name() { return L('Tırmanıcı', 'Climber') }, key: '4' },
 }
 
 /** Button centres on a quarter arc from the bottom-right corner (thumb reach), in px. */

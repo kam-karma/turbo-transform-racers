@@ -1,4 +1,6 @@
-// Player settings, kept apart from progress so a reset never loses them.
+// Player settings, kept apart from progress so a reset never loses them (game store: gameStorage).
+import { gameStorage } from '../platform/storage'
+
 export type Quality = 'low' | 'high'
 
 export interface Settings {
@@ -12,7 +14,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { autoGas: false, quality: 'high', sound: true, formHints: false }
 
-const KEY = 'kupa-avcilari-settings-v1'
+export const SETTINGS_KEY = 'kupa-avcilari-settings-v1'
 
 const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback)
 
@@ -30,7 +32,7 @@ export function parseSettings(raw: unknown, quality: Quality): Settings {
 /** True when the player (or the game) has stored settings before. */
 export function hasSettings(): boolean {
   try {
-    return localStorage.getItem(KEY) !== null
+    return (gameStorage()?.getItem(SETTINGS_KEY) ?? null) !== null
   } catch {
     return false
   }
@@ -39,7 +41,7 @@ export function hasSettings(): boolean {
 /** `quality` is the automatic first pick, used when nothing valid is stored. */
 export function loadSettings(quality: Quality): Settings {
   try {
-    const text = localStorage.getItem(KEY)
+    const text = gameStorage()?.getItem(SETTINGS_KEY) ?? null
     return parseSettings(text === null ? null : JSON.parse(text), quality)
   } catch {
     return parseSettings(null, quality)
@@ -48,7 +50,7 @@ export function loadSettings(quality: Quality): Settings {
 
 export function saveSettings(s: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s))
+    gameStorage()?.setItem(SETTINGS_KEY, JSON.stringify(s))
   } catch {
     // Private mode or full storage: settings simply do not persist.
   }

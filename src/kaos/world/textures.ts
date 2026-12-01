@@ -3,6 +3,7 @@
  * words, glowing outlines on dark glass) and the far skyline strip. Drawn once, cached.
  */
 import * as THREE from 'three'
+import { L } from '../../i18n'
 
 export const ATLAS_COLS = 4
 export const ATLAS_ROWS = 2
@@ -56,11 +57,11 @@ function glowText(g: G, text: string, x: number, y: number, px: number, color: s
   g.shadowColor = color
   g.shadowBlur = px * 0.35
   g.fillStyle = color
-  g.fillText(text, x, y)
+  g.fillText(text, x, y, 470)
   g.shadowBlur = 0
   g.lineWidth = px * 0.05
   g.strokeStyle = 'rgba(255,255,255,0.9)'
-  g.strokeText(text, x, y)
+  g.strokeText(text, x, y, 470)
   g.restore()
 }
 
@@ -136,18 +137,18 @@ const CELLS: readonly Cell[] = [
   (g, x, y) => {
     panel(g, x, y, '#ff3df2', '#22e6ff')
     glowStroke(g, '#ffe03a', 10, () => bolt(g, x + 256, y + 200, 120))
-    glowText(g, 'KAOS', x + 256, y + 400, 120, '#ff3df2')
+    glowText(g, L('KAOS', 'CHAOS'), x + 256, y + 400, 120, '#ff3df2')
   },
   (g, x, y) => {
     panel(g, x, y, '#b6ff2e', '#22e6ff')
     glowStroke(g, '#b6ff2e', 9, () => dragonHead(g, x + 270, y + 230, 150))
-    glowText(g, 'EJDERHA', x + 256, y + 420, 74, '#b6ff2e')
+    glowText(g, L('EJDERHA', 'DRAGON'), x + 256, y + 420, 74, '#b6ff2e')
   },
   (g, x, y) => {
     panel(g, x, y, '#ffe03a', '#ff3df2')
     glowStroke(g, '#ffe03a', 10, () => g.arc(x + 256, y + 220, 130, 0, Math.PI * 2))
     glowStroke(g, '#22e6ff', 10, () => bolt(g, x + 256, y + 220, 95))
-    glowText(g, 'ŞOK!', x + 256, y + 420, 110, '#ffe03a')
+    glowText(g, L('ŞOK!', 'SHOCK!'), x + 256, y + 420, 110, '#ffe03a')
   },
   (g, x, y) => {
     panel(g, x, y, '#22e6ff', '#ff9a1f')
@@ -170,7 +171,7 @@ const CELLS: readonly Cell[] = [
       }
     })
     glowStroke(g, '#ffe03a', 9, () => star(g, x + 256, y + 220, 70))
-    glowText(g, 'YIK!', x + 256, y + 420, 120, '#ff9a1f')
+    glowText(g, L('YIK!', 'SMASH!'), x + 256, y + 420, 120, '#ff9a1f')
   },
   (g, x, y) => {
     panel(g, x, y, '#7a5cff', '#ff3df2')
@@ -198,7 +199,7 @@ const CELLS: readonly Cell[] = [
         g.lineTo(cx - 40, y + 310)
       }
     })
-    glowText(g, 'HIZLAN', x + 256, y + 420, 90, '#22e6ff')
+    glowText(g, L('HIZLAN', 'SPEED UP'), x + 256, y + 420, 90, '#22e6ff')
   },
   (g, x, y) => {
     panel(g, x, y, '#ff3df2', '#7a5cff')
@@ -208,7 +209,7 @@ const CELLS: readonly Cell[] = [
       star(g, x + 110, y + 100, 22, 4)
       star(g, x + 410, y + 330, 18, 4)
     })
-    glowText(g, 'GECE', x + 256, y + 420, 110, '#ff3df2')
+    glowText(g, L('GECE', 'NIGHT'), x + 256, y + 420, 110, '#ff3df2')
   },
 ]
 

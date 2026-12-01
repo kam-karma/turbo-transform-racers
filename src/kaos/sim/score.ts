@@ -5,6 +5,7 @@
  * wrecker. Boss stars are about beating the dragon, beating it early and beating it clean.
  */
 import type { BreakKind } from './breakables'
+import { L } from '../../i18n'
 
 export const PLACE_POINTS: readonly number[] = [500, 400, 320, 260, 210, 170]
 /** Points for bumping a rival (per rival, at most once a second). */
@@ -49,11 +50,11 @@ function challengeMet(st: KaosStats, c: Challenge): boolean {
 
 export function challengeLabel(c: Challenge): string {
   switch (c.kind) {
-    case 'total': return `Toplam ${c.n} puan yap`
-    case 'shockHits': return `Şok dalgasıyla ${c.n} rakip savur`
-    case 'glass': return `${c.n} cam bariyer kır`
-    case 'botHits': return `Rakiplere ${c.n} kez çarp`
-    case 'signs': return `${c.n} hologram tabela yık`
+    case 'total': return L(`Toplam ${c.n} puan yap`, `Score ${c.n} points in total`)
+    case 'shockHits': return L(`Şok dalgasıyla ${c.n} rakip savur`, `Blast ${c.n} rivals with Shockwave`)
+    case 'glass': return L(`${c.n} cam bariyer kır`, `Smash ${c.n} glass barriers`)
+    case 'botHits': return L(`Rakiplere ${c.n} kez çarp`, `Ram rivals ${c.n} times`)
+    case 'signs': return L(`${c.n} hologram tabela yık`, `Wreck ${c.n} hologram signs`)
   }
 }
 
@@ -62,7 +63,7 @@ export function kaosStars(st: KaosStats, g: KaosGoals): [boolean, boolean, boole
 }
 
 export function kaosStarLabels(g: KaosGoals): [string, string, string] {
-  return ['1. ol', `${g.destruction} yıkım puanı topla`, challengeLabel(g.challenge)]
+  return [L('1. ol', 'Finish 1st'), L(`${g.destruction} yıkım puanı topla`, `Get ${g.destruction} smash points`), challengeLabel(g.challenge)]
 }
 
 export interface BossStats {
@@ -79,5 +80,5 @@ export function bossStars(b: BossStats): [boolean, boolean, boolean] {
 }
 
 export function bossStarLabels(laps: number): [string, string, string] {
-  return ['Ejderhayı yen', `Ejderhayı ${laps}. tur başlamadan yen`, 'Hiç blok yemeden yen']
+  return [L('Ejderhayı yen', 'Beat the dragon'), L(`Ejderhayı ${laps}. tur başlamadan yen`, `Beat the dragon before lap ${laps}`), L('Hiç blok yemeden yen', 'Win with no block hits')]
 }

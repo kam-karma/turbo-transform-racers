@@ -2,7 +2,7 @@
  * Kurgu rivals: the Kupa Pilotları drive each track with the Kurgu bots (generated once per
  * track and kept in memory — no shipped ghost files needed), five are picked around the
  * player's best (spec §12.3), and each replays on a KurguCar with its parts and detours.
- * The player's own best run (with its parts) is kept in localStorage and joins as a rival.
+ * The player's own best run (with its parts) is kept in the game store and joins as a rival.
  */
 import * as THREE from 'three'
 import { sampleGhost } from '../../sim/ghost'
@@ -15,6 +15,8 @@ import { kurguSkill, runKurguBot } from '../sim/kurguBot'
 import type { KurguTrack } from '../sim/kurguTrack'
 import { altPoint } from '../sim/layout'
 import { KurguCar, type PartAssets } from './kurguCar'
+import { L } from '../../i18n'
+import { gameStorage } from '../../platform/storage'
 
 const RIVAL_CARS = ['rt40', 'r40', 'r245']
 const PILOT_PICK = [0, 2, 4, 5, 7, 9, 11, 12, 14]
@@ -47,7 +49,7 @@ export function pilotGhosts(kt: KurguTrack, params: RacerParams): KurguGhost[] {
 
 export function loadBest(trackId: string): KurguGhost | null {
   try {
-    const raw = localStorage.getItem(BEST_KEY + trackId)
+    const raw = gameStorage()?.getItem(BEST_KEY + trackId) ?? null
     return raw === null ? null : decodeKurguGhost(raw)
   } catch {
     return null
@@ -56,7 +58,7 @@ export function loadBest(trackId: string): KurguGhost | null {
 
 export function saveBest(trackId: string, kg: KurguGhost): void {
   try {
-    localStorage.setItem(BEST_KEY + trackId, encodeKurguGhost(kg))
+    gameStorage()?.setItem(BEST_KEY + trackId, encodeKurguGhost(kg))
   } catch (error) {
     console.warn('Kurgu best run could not be saved:', error)
   }
@@ -71,7 +73,7 @@ export function chooseRivals(ghosts: readonly KurguGhost[], best: KurguGhost | n
   })
   if (best !== null && rivals.length > 0 && !firstRace) {
     rivals.sort((a, b) => a.kg.ghost.time * a.stretch - b.kg.ghost.time * b.stretch)
-    rivals[rivals.length - 1] = { kg: { ...best, ghost: { ...best.ghost, id: 'you-best' } }, stretch: 1, name: 'Senin rekorun', badge: '', color: 0xffffff, pilot: false, car: 'rt40' }
+    rivals[rivals.length - 1] = { kg: { ...best, ghost: { ...best.ghost, id: 'you-best' } }, stretch: 1, name: L('Senin rekorun', 'Your best'), badge: '', color: 0xffffff, pilot: false, car: 'rt40' }
   }
   return rivals
 }

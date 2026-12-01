@@ -3,6 +3,7 @@
  * ribbons streaming from the tail lights (one draw for all cars) and neon-glass name tags.
  */
 import * as THREE from 'three'
+import { locale } from '../../i18n'
 
 const TRAIL_N = 7
 const TRAIL_DT = 0.016
@@ -58,7 +59,7 @@ export function neonLabel(name: string, color: number): THREE.Sprite {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.font = '900 36px "Baloo 2", "Nunito", "Arial Black", system-ui, sans-serif'
-  g.fillText(name.charAt(0).toLocaleUpperCase('tr'), x0 + 52, H / 2 + 2)
+  g.fillText(name.charAt(0).toLocaleUpperCase(locale()), x0 + 52, H / 2 + 2)
   g.font = '900 52px "Baloo 2", "Nunito", "Arial Black", system-ui, sans-serif'
   g.textAlign = 'left'
   g.fillStyle = '#ffffff'

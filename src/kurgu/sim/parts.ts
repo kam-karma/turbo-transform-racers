@@ -3,6 +3,7 @@
  * together, and the rarity used for the results' "garaja götür" (keep the part) offer.
  * Pure data and immutable helpers; no Three.js.
  */
+import { L } from '../../i18n'
 export type Slot = 'front' | 'side' | 'back' | 'wheels'
 export type PartId = 'drill' | 'bumper' | 'magnet' | 'wing' | 'rocket' | 'propeller' | 'bigwheel' | 'float' | 'treads'
 
@@ -11,9 +12,9 @@ export const SLOTS: readonly Slot[] = ['front', 'side', 'back', 'wheels']
 export interface PartDef {
   readonly id: PartId
   readonly slot: Slot
-  /** Player-facing Turkish name. */
+  /** Player-facing name (localized getter). */
   readonly name: string
-  /** One-line Turkish description of what it does. */
+  /** One-line description of what it does (localized getter). */
   readonly does: string
   /** 1 common … 3 rare. A shiny (golden) pickup always counts as the rarest. */
   readonly rarity: 1 | 2 | 3
@@ -21,16 +22,21 @@ export interface PartDef {
   readonly color: string
 }
 
+/** Name and description are getters: L() picks the language at read time (never at import). */
+function part(id: PartId, slot: Slot, rarity: 1 | 2 | 3, color: string, tr: readonly [string, string], en: readonly [string, string]): PartDef {
+  return { id, slot, rarity, color, get name() { return L(tr[0], en[0]) }, get does() { return L(tr[1], en[1]) } }
+}
+
 export const PART_DEFS: Readonly<Record<PartId, PartDef>> = {
-  drill: { id: 'drill', slot: 'front', name: 'Kalemtıraş Matkap', does: 'Oyuncak duvarları deler', rarity: 2, color: '#ff8a3d' },
-  bumper: { id: 'bumper', slot: 'front', name: 'Silgi Tampon', does: 'Çarpınca yavaşlamazsın', rarity: 1, color: '#ff7eb6' },
-  magnet: { id: 'magnet', slot: 'front', name: 'Ataş Mıknatıs', does: 'Paraları çeker', rarity: 1, color: '#ff4d5e' },
-  wing: { id: 'wing', slot: 'side', name: 'Blok Kanat', does: 'Boşlukların üstünden süzülür', rarity: 2, color: '#4fc3ff' },
-  rocket: { id: 'rocket', slot: 'back', name: 'Kalem Roket', does: 'Rampadan uçurur', rarity: 3, color: '#ffcf3a' },
-  propeller: { id: 'propeller', slot: 'back', name: 'Oyuncak Pervane', does: 'Suda iter', rarity: 2, color: '#62e3b1' },
-  bigwheel: { id: 'bigwheel', slot: 'wheels', name: 'Makara Dev Tekerlek', does: 'Engelleri ezer, halıda hızlı', rarity: 1, color: '#b58cff' },
-  float: { id: 'float', slot: 'wheels', name: 'Şamandıra Tekerlek', does: 'Suda yüzer', rarity: 1, color: '#3ad1e8' },
-  treads: { id: 'treads', slot: 'wheels', name: 'Paletli Tekerlek', does: 'Dik duvarlara tırmanır', rarity: 2, color: '#9be15d' },
+  drill: part('drill', 'front', 2, '#ff8a3d', ['Kalemtıraş Matkap', 'Oyuncak duvarları deler'], ['Sharpener Drill', 'Drills through toy walls']),
+  bumper: part('bumper', 'front', 1, '#ff7eb6', ['Silgi Tampon', 'Çarpınca yavaşlamazsın'], ['Eraser Bumper', "Bumps don't slow you down"]),
+  magnet: part('magnet', 'front', 1, '#ff4d5e', ['Ataş Mıknatıs', 'Paraları çeker'], ['Paperclip Magnet', 'Pulls in coins']),
+  wing: part('wing', 'side', 2, '#4fc3ff', ['Blok Kanat', 'Boşlukların üstünden süzülür'], ['Block Wings', 'Glides over gaps']),
+  rocket: part('rocket', 'back', 3, '#ffcf3a', ['Kalem Roket', 'Rampadan uçurur'], ['Pencil Rocket', 'Launches you off ramps']),
+  propeller: part('propeller', 'back', 2, '#62e3b1', ['Oyuncak Pervane', 'Suda iter'], ['Toy Propeller', 'Pushes you through water']),
+  bigwheel: part('bigwheel', 'wheels', 1, '#b58cff', ['Makara Dev Tekerlek', 'Engelleri ezer, halıda hızlı'], ['Spool Monster Wheels', 'Crushes obstacles, fast on rugs']),
+  float: part('float', 'wheels', 1, '#3ad1e8', ['Şamandıra Tekerlek', 'Suda yüzer'], ['Float Wheels', 'Floats on water']),
+  treads: part('treads', 'wheels', 2, '#9be15d', ['Paletli Tekerlek', 'Dik duvarlara tırmanır'], ['Tank Treads', 'Climbs steep walls']),
 }
 
 export const PART_IDS: readonly PartId[] = ['drill', 'bumper', 'magnet', 'wing', 'rocket', 'propeller', 'bigwheel', 'float', 'treads']
@@ -76,13 +82,17 @@ export interface ComboDef {
   readonly does: string
 }
 
+function combo(id: ComboId, parts: readonly [PartId, PartId], tr: readonly [string, string], en: readonly [string, string]): ComboDef {
+  return { id, parts, get name() { return L(tr[0], en[0]) }, get does() { return L(tr[1], en[1]) } }
+}
+
 export const COMBOS: readonly ComboDef[] = [
-  { id: 'flight', parts: ['wing', 'rocket'], name: 'Kısa Uçuş', does: 'Rampadan havalanıp uçarsın' },
-  { id: 'ball', parts: ['magnet', 'bigwheel'], name: 'Yuvarlanan Çöp Topu', does: 'Bütün paraları süpürürsün' },
-  { id: 'driller', parts: ['drill', 'rocket'], name: 'Delici Füze', does: 'Duvar kırınca turbo' },
-  { id: 'speedboat', parts: ['float', 'propeller'], name: 'Sürat Teknesi', does: 'Suda uçarcasına gidersin' },
-  { id: 'miner', parts: ['drill', 'treads'], name: 'Madenci', does: 'Tırmanışta turbo' },
-  { id: 'tank', parts: ['bumper', 'bigwheel'], name: 'Oyuncak Tank', does: 'Engel çarpınca hızlanırsın' },
+  combo('flight', ['wing', 'rocket'], ['Kısa Uçuş', 'Rampadan havalanıp uçarsın'], ['Sky Hop', 'Take off from ramps and fly']),
+  combo('ball', ['magnet', 'bigwheel'], ['Yuvarlanan Çöp Topu', 'Bütün paraları süpürürsün'], ['Junk Ball', 'Sweep up every coin']),
+  combo('driller', ['drill', 'rocket'], ['Delici Füze', 'Duvar kırınca turbo'], ['Drill Missile', 'Turbo when you break walls']),
+  combo('speedboat', ['float', 'propeller'], ['Sürat Teknesi', 'Suda uçarcasına gidersin'], ['Speedboat', 'Fly across the water']),
+  combo('miner', ['drill', 'treads'], ['Madenci', 'Tırmanışta turbo'], ['Miner', 'Turbo on climbs']),
+  combo('tank', ['bumper', 'bigwheel'], ['Oyuncak Tank', 'Engel çarpınca hızlanırsın'], ['Toy Tank', 'Hitting obstacles speeds you up']),
 ]
 
 export const comboDef = (id: ComboId): ComboDef => COMBOS.find((c) => c.id === id) as ComboDef

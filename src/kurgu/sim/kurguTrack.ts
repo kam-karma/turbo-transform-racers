@@ -12,6 +12,7 @@ import { buildTrack, type Track, type TrackDef } from '../../sim/track'
 import { pathTrack, type Piece } from '../../sim/trackPath'
 import { v3, type V3 } from '../../sim/vec'
 import { PART_IDS, type PartId } from './parts'
+import { L } from '../../i18n'
 
 export type ZoneId = 'cocuk' | 'mutfak' | 'banyo' | 'bahce' | 'garaj'
 export type GateKind = 'gap' | 'water' | 'climb' | 'wall'
@@ -20,7 +21,11 @@ export type ObstacleKind = 'block' | 'ball' | 'domino' | 'soap' | 'duck' | 'can'
 export type AnchorKind = 'bed' | 'desk' | 'books' | 'shelf' | 'counter' | 'table' | 'sink' | 'tub' | 'pot' | 'toolbox' | 'box' | 'bench'
 
 export const ZONE_NAMES: Readonly<Record<ZoneId, string>> = {
-  cocuk: 'Çocuk Odası', mutfak: 'Mutfak', banyo: 'Banyo', bahce: 'Bahçe', garaj: 'Garaj',
+  get cocuk() { return L('Çocuk Odası', 'Kids’ Room') },
+  get mutfak() { return L('Mutfak', 'Kitchen') },
+  get banyo() { return L('Banyo', 'Bathroom') },
+  get bahce() { return L('Bahçe', 'Garden') },
+  get garaj() { return L('Garaj', 'Garage') },
 }
 
 export const GATE_NEED: Readonly<Record<GateKind, PartId>> = { gap: 'wing', water: 'float', climb: 'treads', wall: 'drill' }

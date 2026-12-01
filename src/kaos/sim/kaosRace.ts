@@ -18,6 +18,7 @@ import { Dragon, type DragonConfig, type DragonEvent } from './dragon'
 import type { KaosRival } from './rivals'
 import { BUMP_SCORE, SHOCK_SCORE, type KaosStats } from './score'
 import { ShockMeter, ShockWave, shockKnock } from './shock'
+import { L } from '../../i18n'
 
 export interface RacerInfo {
   readonly id: string
@@ -114,7 +115,7 @@ export class KaosRace {
     const c = this.cfg
     this.racers.length = 0
     const g = KAOS_GRID
-    this.racers.push(this.makeRacer({ id: 'you', name: 'Sen', badge: '', color: c.player.color, car: c.player.car, you: true }, c.player.params, PLAYER_MASS, g.player, AUTO_SKILL, 1))
+    this.racers.push(this.makeRacer({ id: 'you', name: L('Sen', 'You'), badge: '', color: c.player.color, car: c.player.car, you: true }, c.player.params, PLAYER_MASS, g.player, AUTO_SKILL, 1))
     c.rivals.forEach((r, i) => {
       const slot = g.bots[i % g.bots.length]
       const params = { ...c.player.params, vmax: c.player.params.vmax * r.power }
@@ -230,10 +231,10 @@ export class KaosRace {
   }
 
   private smashing(ev: KaosEvent[]): void {
-    const L = this.cfg.circuit.lapLen
+    const lapLen = this.cfg.circuit.lapLen
     this.racers.forEach((r, i) => {
       if (r.st.respawnT > 0 || r.st.y > 2.5) return
-      const ids = this.field.hits({ ...this.body(r), s: lapS(r.st.s, L) }, this.time)
+      const ids = this.field.hits({ ...this.body(r), s: lapS(r.st.s, lapLen) }, this.time)
       for (const id of ids) {
         const item = this.cfg.items[id].kind
         r.st = { ...r.st, speed: r.st.speed * BREAK_KEEP[item] }
@@ -268,8 +269,8 @@ export class KaosRace {
     if (w === null) return
     w.step(dt)
     const p = this.player.st
-    const L = this.cfg.circuit.lapLen
-    for (const id of this.field.within(lapS(p.s, L), p.d, w.radius, this.time)) {
+    const lapLen = this.cfg.circuit.lapLen
+    for (const id of this.field.within(lapS(p.s, lapLen), p.d, w.radius, this.time)) {
       const item = this.cfg.items[id].kind
       ev.push({ kind: 'smash', who: 0, id, item, score: this.score(item, ev), byShock: true })
     }

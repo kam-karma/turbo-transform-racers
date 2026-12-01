@@ -3,6 +3,7 @@
  * to a canvas and shown as a camera-facing sprite above the car.
  */
 import * as THREE from 'three'
+import { locale } from '../i18n'
 
 const W = 512
 const H = 128
@@ -41,7 +42,7 @@ export function makeLabel(name: string, badge: string, color: number): THREE.Spr
   g.fillStyle = `#${new THREE.Color(color).getHexString()}`
   g.fill()
   // The racer's initial, never an emoji: emoji render differently (or not at all) per device.
-  const initial = (/^[\p{L}\p{N}]/u.test(badge) ? badge : name).trim().charAt(0).toLocaleUpperCase('tr') || '?'
+  const initial = (/^[\p{L}\p{N}]/u.test(badge) ? badge : name).trim().charAt(0).toLocaleUpperCase(locale()) || '?'
   g.font = font(Math.round(r * 1.15))
   g.textAlign = 'center'
   g.textBaseline = 'middle'

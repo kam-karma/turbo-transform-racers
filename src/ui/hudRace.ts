@@ -11,6 +11,7 @@ import { createFormButtons, createMeter } from './hudForms'
 import { el, replay } from './hudDom'
 import { icon } from './icon'
 import type { FormButtons, HudMeter, HudWorld, RaceHud, RaceHudView } from './raceHud'
+import { L } from '../i18n'
 
 const ARC_START = (200 * Math.PI) / 180
 const ARC_END = (-20 * Math.PI) / 180
@@ -67,12 +68,12 @@ export function createRaceHud(parent: HTMLElement): RaceHudExt {
     `<path class="arc-bg" d="${arcPath(105, 92, 82)}"/><path class="arc-rim" d="${arcPath(105, 92, 82)}"/>` +
     `<path class="arc" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" d="${arcPath(105, 92, 82)}"/></svg>`
   const speedVal = el('div', 'val', '0')
-  speedo.append(speedVal, el('div', 'unit', 'KM/S'))
+  speedo.append(speedVal, el('div', 'unit', L('KM/S', 'KM/H')))
   const arc = speedo.querySelector('.arc') as SVGPathElement
 
   const comboEl = el('div', 'cmeter')
   const comboX = el('div', 'x', '×2')
-  comboEl.append(comboX, el('div', 't', 'KOMBO'))
+  comboEl.append(comboX, el('div', 't', L('KOMBO', 'COMBO')))
 
   const mode = el('div', 'mode')
   const count = el('div', 'count')
@@ -128,7 +129,7 @@ export function createRaceHud(parent: HTMLElement): RaceHudExt {
       count.replaceChildren()
       count.style.setProperty('--cc', COUNT_COLORS[Math.max(0, Math.min(3, n))])
       if (!go) count.append(el('div', 'ring'))
-      count.append(el('div', 'num', go ? 'GİT!' : String(n)), el('div', 'burst'))
+      count.append(el('div', 'num', go ? L('GİT!', 'GO!') : String(n)), el('div', 'burst'))
       count.className = `count${go ? ' go' : ''}`
       replay(count, 'show')
     },
@@ -173,7 +174,7 @@ export function createRaceHud(parent: HTMLElement): RaceHudExt {
         }
         d.style.left = `calc((100% - 22px) * ${clamp01(r.progress).toFixed(4)})`
       }
-      const lapTxt = v.lap === undefined ? '' : `TUR ${v.lap.n}/${v.lap.of}`
+      const lapTxt = v.lap === undefined ? '' : `${L('TUR', 'LAP')} ${v.lap.n}/${v.lap.of}`
       if (lapTxt !== last.lap) {
         last.lap = lapTxt
         lap.textContent = lapTxt

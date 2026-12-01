@@ -9,6 +9,7 @@ import type { Challenge } from './sim/kurguTrack'
 import { PART_IDS, rarestPart } from './sim/parts'
 import { kurguStars } from './sim/stars'
 import type { KurguRival } from './view/rivals'
+import { L } from '../i18n'
 
 export interface OutcomeInput {
   readonly k: KurguState
@@ -28,9 +29,9 @@ export function kurguOutcome(o: OutcomeInput): RaceOutcome {
     return r === undefined ? Infinity : r.kg.ghost.time * r.stretch
   }
   const ids = ['you', ...rivals.map((r) => r.kg.ghost.id)].sort((a, b) => finishOf(a) - finishOf(b))
-  const you: ResultRow = { name: 'Sen', badge: '', time: k.r.time, you: true, pilot: false }
+  const you: ResultRow = { name: L('Sen', 'You'), badge: '', time: k.r.time, you: true, pilot: false }
   const rows: ResultRow[] = boss !== null
-    ? [you, { name: 'Robot Süpürge', badge: '', time: null, you: false, pilot: false }]
+    ? [you, { name: L('Robot Süpürge', 'Robo Vacuum'), badge: '', time: null, you: false, pilot: false }]
     : ids.map((id) => {
       if (id === 'you') return you
       const r = rivals.find((x) => x.kg.ghost.id === id) as KurguRival

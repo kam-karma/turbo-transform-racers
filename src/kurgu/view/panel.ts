@@ -7,10 +7,15 @@
 import type { GateKind } from '../sim/kurguTrack'
 import { comboDef, PART_DEFS, SLOTS, type ComboId, type PartId, type Slot } from '../sim/parts'
 import type { SlotView } from '../sim/kurguGhost'
+import { L } from '../../i18n'
 
-const SLOT_NAME: Readonly<Record<Slot, string>> = { front: 'Ön', side: 'Yan', back: 'Arka', wheels: 'Teker' }
+const SLOT_NAME: Readonly<Record<Slot, () => string>> = {
+  front: () => L('Ön', 'Front'), side: () => L('Yan', 'Side'), back: () => L('Arka', 'Back'), wheels: () => L('Teker', 'Wheels'),
+}
 const ICON: Partial<Record<PartId, string>> = { wing: 'part-wing', rocket: 'part-rocket', drill: 'part-drill', magnet: 'part-magnet', bigwheel: 'part-bigwheel', float: 'part-float', treads: 'part-treads', bumper: 'part-bumper', propeller: 'part-propeller' }
-const GATE_WORD: Readonly<Record<GateKind, string>> = { gap: 'Boşluk', water: 'Su', climb: 'Duvar tırmanışı', wall: 'Oyuncak duvar' }
+const GATE_WORD: Readonly<Record<GateKind, () => string>> = {
+  gap: () => L('Boşluk', 'Gap'), water: () => L('Su', 'Water'), climb: () => L('Duvar tırmanışı', 'Wall climb'), wall: () => L('Oyuncak duvar', 'Toy wall'),
+}
 
 const CSS = `
 .kp{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:"Baloo 2","Fredoka",system-ui,sans-serif;pointer-events:none;user-select:none}
@@ -120,7 +125,7 @@ export function createPartPanel(): PartPanel {
       ;(t.firstChild as HTMLElement).appendChild(e)
     } else t.appendChild(partIcon(a.id))
     const label = document.createElement('b')
-    label.textContent = SLOT_NAME[s]
+    label.textContent = SLOT_NAME[s]()
     t.appendChild(label)
   }
   for (const s of SLOTS) paint(s, { front: null, side: null, back: null, wheels: null })
@@ -147,7 +152,11 @@ export function createPartPanel(): PartPanel {
       if (kind === null || need === null) return
       gate.className = `kp-gate on ${ready ? 'ok' : 'need'}`
       const text = document.createElement('span')
-      text.innerHTML = `${ready ? 'Hazırsın!' : `${PART_DEFS[need].name} lazım`} <i>· ileride ${GATE_WORD[kind].toLowerCase()}</i>`
+      const word = GATE_WORD[kind]()
+      text.innerHTML = L(
+        `${ready ? 'Hazırsın!' : `${PART_DEFS[need].name} lazım`} <i>· ileride ${word.toLocaleLowerCase('tr')}</i>`,
+        `${ready ? 'Ready!' : `Need ${PART_DEFS[need].name}`} <i>· ${word.toLowerCase()} ahead</i>`,
+      )
       gate.replaceChildren(partIcon(need), text)
     },
     combo(id) {
@@ -155,7 +164,7 @@ export function createPartPanel(): PartPanel {
         combo.classList.remove('on')
         return
       }
-      combo.textContent = `KOMBO: ${comboDef(id).name}`
+      combo.textContent = `${L('KOMBO', 'COMBO')}: ${comboDef(id).name}`
       combo.classList.add('on')
       window.clearTimeout(comboT)
       comboT = window.setTimeout(() => combo.classList.remove('on'), 2600)

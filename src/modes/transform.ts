@@ -27,6 +27,7 @@ import { disposeScene, loadGhosts } from './assets'
 import { TransformBoss } from './transformBoss'
 import { transformStars } from './transformRules'
 import type { ModeDev, RaceContext, RearView, RaceMode, RaceOutcome, RaceSpec, ResultRow } from './types'
+import { L } from '../i18n'
 
 const ROCKET_SPEED = 0.8
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`
@@ -149,7 +150,7 @@ class TransformMode implements RaceMode {
     if (!this.spec.firstRace && this.best !== null && racers.length > 0) {
       // The player's own record replaces the slowest pilot.
       racers.sort((a, b) => a.ghost.time * a.stretch - b.ghost.time * b.stretch)
-      racers[racers.length - 1] = { ghost: this.best.ghost, stretch: 1, name: 'Senin rekorun', badge: '👻', color: 0xffffff, pilot: false, model: this.ctx.modelFor('rt40') }
+      racers[racers.length - 1] = { ghost: this.best.ghost, stretch: 1, name: L('Senin rekorun', 'Your best'), badge: '👻', color: 0xffffff, pilot: false, model: this.ctx.modelFor('rt40') }
     }
     return racers
   }
@@ -208,7 +209,7 @@ class TransformMode implements RaceMode {
     this.ctx.audio.countdown(0)
     if (this.rocketStart() || this.ctx.perks?.().rocketStart === true) {
       this.st = { ...this.st, speed: this.ctx.playerCar.params.vmax * ROCKET_SPEED }
-      this.ctx.hud.pop('ROKET START!', 'gold')
+      this.ctx.hud.pop(L('ROKET START!', 'ROCKET START!'), 'gold')
       this.cam.shake(0.4)
       this.time.trigger()
     }
@@ -217,11 +218,11 @@ class TransformMode implements RaceMode {
   private stepBoss(dt: number): void {
     const boss = this.boss as TransformBoss
     for (const e of boss.step(this.st, dt)) {
-      if (e.kind === 'near') this.ctx.hud.pop('Dalga geliyor!', 'bad')
-      else if (e.kind === 'checkpoint') this.ctx.hud.pop('Kontrol noktası!', 'soft')
-      else if (e.kind === 'easy') this.ctx.hud.pop('Balina biraz yavaşladı', 'soft')
+      if (e.kind === 'near') this.ctx.hud.pop(L('Dalga geliyor!', 'Wave incoming!'), 'bad')
+      else if (e.kind === 'checkpoint') this.ctx.hud.pop(L('Kontrol noktası!', 'Checkpoint!'), 'soft')
+      else if (e.kind === 'easy') this.ctx.hud.pop(L('Balina biraz yavaşladı', 'The whale slowed down a bit'), 'soft')
       else if (e.kind === 'caught') {
-        this.ctx.hud.pop('Dalga yakaladı!', 'bad')
+        this.ctx.hud.pop(L('Dalga yakaladı!', 'Wiped out!'), 'bad')
         this.ctx.hud.flash('#4fc3ff')
         this.cam.shake(0.7)
         this.respawnAt(e.respawnS)
@@ -252,20 +253,20 @@ class TransformMode implements RaceMode {
       case 'perfect': {
         this.perfects++
         const combo = e.value ?? 1
-        hud.pop(combo >= 2 ? `MÜKEMMEL! ×${combo}` : 'MÜKEMMEL!', combo >= 3 ? 'combo' : 'perfect')
+        hud.pop(combo >= 2 ? `${L('MÜKEMMEL!', 'PERFECT!')} ×${combo}` : L('MÜKEMMEL!', 'PERFECT!'), combo >= 3 ? 'combo' : 'perfect')
         hud.flash(FORM_UI[this.st.form].color)
         this.cam.shake(0.25)
         if (this.perfects === 1) this.time.trigger()
         break
       }
-      case 'early': hud.pop('Erken', 'soft'); break
-      case 'late': hud.pop('Geç!', 'bad'); break
-      case 'wrongForm': hud.pop(`${FORM_UI[FORM_FOR[this.st.surface]].icon} Yanlış form!`, 'bad'); break
-      case 'boost': hud.pop('HIZ!', 'soft'); break
+      case 'early': hud.pop(L('Erken', 'Early'), 'soft'); break
+      case 'late': hud.pop(L('Geç!', 'Late!'), 'bad'); break
+      case 'wrongForm': hud.pop(`${FORM_UI[FORM_FOR[this.st.surface]].icon} ${L('Yanlış form!', 'Wrong form!')}`, 'bad'); break
+      case 'boost': hud.pop(L('HIZ!', 'BOOST!'), 'soft'); break
       case 'jump': if ((e.value ?? 0) > 25) this.time.trigger(); break
       case 'land': this.cam.shake(Math.min(0.8, (e.value ?? 0) * 0.08)); break
       case 'wall': this.cam.shake(Math.min(0.6, (e.value ?? 0) * 0.02)); break
-      case 'fall': hud.pop('Düştün!', 'bad'); break
+      case 'fall': hud.pop(L('Düştün!', 'You fell!'), 'bad'); break
       case 'respawn': this.cam.snap(); break
       case 'coin': this.world.collectCoin(e.value ?? -1); break
       case 'finish': this.onFinish(); break
@@ -323,7 +324,7 @@ class TransformMode implements RaceMode {
     }
     const ids = ['you', ...racers.map((r) => r.ghost.id)].sort((a, b) => finishOf(a) - finishOf(b))
     const rows: ResultRow[] = ids.map((id) => {
-      if (id === 'you') return { name: 'Sen', badge: '⭐', time: this.st.time, you: true, pilot: false }
+      if (id === 'you') return { name: L('Sen', 'You'), badge: '⭐', time: this.st.time, you: true, pilot: false }
       const r = racers.find((x) => x.ghost.id === id) as GhostRacer
       return { name: r.name, badge: r.badge, time: r.ghost.time * r.stretch, you: false, pilot: r.pilot }
     })
@@ -338,7 +339,7 @@ class TransformMode implements RaceMode {
       place, of: boss !== null ? 2 : ids.length, time: this.st.time, coins: this.st.coins, stars, starLabels: labels,
       bossBeaten: boss !== null ? bossWon : undefined,
       extra: { perfects: this.perfects, bestCombo: this.st.bestCombo, newBest: newBest ? 1 : 0, catches: boss?.catches ?? 0 },
-      rows: boss !== null ? [{ name: 'Sen', badge: '⭐', time: this.st.time, you: true, pilot: false }, { name: 'Dev Balina Dalgası', badge: '🐋', time: null, you: false, pilot: false }] : rows,
+      rows: boss !== null ? [{ name: L('Sen', 'You'), badge: '⭐', time: this.st.time, you: true, pilot: false }, { name: L('Dev Balina Dalgası', 'Giant Whale Wave'), badge: '🐋', time: null, you: false, pilot: false }] : rows,
     }
   }
 

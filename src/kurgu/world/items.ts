@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import type { GateKind, KurguTrack, ObstacleKind, ZoneId } from '../sim/kurguTrack'
 import { PART_DEFS } from '../sim/parts'
 import { Batch, type BatchSink, BOX, CONE, CYL, HEX, Placer, RBOX, SPHERE, TORUS, trs } from './batch'
+import { L } from '../../i18n'
 
 function drawBlock(b: Batch, c: number): void {
   b.add(RBOX(0.15), trs(0, 1.1, 0, 0, 0, 0, 3, 2.2, 3), c)
@@ -33,8 +34,12 @@ const WALL_COLORS: Readonly<Record<ZoneId, readonly number[]>> = {
   garaj: [0xc8955a, 0xb98549, 0xd9a86a],
 }
 
-const SIGN_TEXT: Readonly<Record<GateKind, [string, string]>> = {
-  gap: ['KANAT', 'ileride boşluk'], water: ['ŞAMANDIRA', 'ileride su'], climb: ['PALET', 'ileride dik duvar'], wall: ['MATKAP', 'ileride duvar'],
+/** Sign title and subtitle, picked in the current language when the sign is drawn. */
+const SIGN_TEXT: Readonly<Record<GateKind, () => readonly [string, string]>> = {
+  gap: () => [L('KANAT', 'WINGS'), L('ileride boşluk', 'gap ahead')],
+  water: () => [L('ŞAMANDIRA', 'FLOAT'), L('ileride su', 'water ahead')],
+  climb: () => [L('PALET', 'TREADS'), L('ileride dik duvar', 'steep wall ahead')],
+  wall: () => [L('MATKAP', 'DRILL'), L('ileride duvar', 'wall ahead')],
 }
 const SIGN_ICON: Readonly<Record<GateKind, string>> = { gap: 'part-wing', water: 'part-float', climb: 'form-climber', wall: 'part-drill' }
 
@@ -57,6 +62,7 @@ function signTexture(kind: GateKind): THREE.CanvasTexture {
   cv.height = 192
   const c = cv.getContext('2d') as CanvasRenderingContext2D
   const color = PART_DEFS[kind === 'gap' ? 'wing' : kind === 'water' ? 'float' : kind === 'climb' ? 'treads' : 'drill'].color
+  const [title, sub] = SIGN_TEXT[kind]()
   const draw = (icon: HTMLImageElement | null): void => {
     c.clearRect(0, 0, 512, 192)
     c.fillStyle = '#fffaf0'
@@ -65,14 +71,14 @@ function signTexture(kind: GateKind): THREE.CanvasTexture {
     c.fillStyle = color
     c.beginPath(); c.arc(100, 96, 70, 0, Math.PI * 2); c.fill()
     if (icon !== null) c.drawImage(icon, 38, 34, 124, 124)
-    else { c.fillStyle = '#fff'; c.font = 'bold 84px sans-serif'; c.textAlign = 'center'; c.fillText(SIGN_TEXT[kind][0][0], 100, 126) }
+    else { c.fillStyle = '#fff'; c.font = 'bold 84px sans-serif'; c.textAlign = 'center'; c.fillText(title[0], 100, 126) }
     c.textAlign = 'left'
     c.fillStyle = '#3a2a5a'
     c.font = '900 64px "Baloo 2", "Fredoka", sans-serif'
-    c.fillText(SIGN_TEXT[kind][0], 186, 104)
+    c.fillText(title, 186, 104, 310)
     c.font = '700 34px "Baloo 2", "Fredoka", sans-serif'
     c.fillStyle = '#7a6a8a'
-    c.fillText(SIGN_TEXT[kind][1], 188, 150)
+    c.fillText(sub, 188, 150, 308)
   }
   draw(null)
   const tex = new THREE.CanvasTexture(cv)
@@ -97,7 +103,7 @@ function checkerTexture(text: string): THREE.CanvasTexture {
   c.fillStyle = '#3a2a5a'
   c.font = '900 84px "Baloo 2", "Fredoka", sans-serif'
   c.textAlign = 'center'
-  c.fillText(text, 512, 112)
+  c.fillText(text, 512, 112, 340)
   const t = new THREE.CanvasTexture(cv)
   t.colorSpace = THREE.SRGBColorSpace
   return t
@@ -217,7 +223,7 @@ export function buildItems(kt: KurguTrack, batches: BatchSink): ItemsView {
   }
 
   // Start and finish arches.
-  for (const [s, text] of [[40, 'BAŞLA'], [kt.length - 12, 'BİTİŞ']] as const) {
+  for (const [s, text] of [[40, L('BAŞLA', 'START')], [kt.length - 12, L('BİTİŞ', 'FINISH')]] as const) {
     const f = kt.main.frameAt(s)
     const yaw = Math.atan2(f.t.x, f.t.z)
     const base = kt.main.toWorld(s, 0, 0)

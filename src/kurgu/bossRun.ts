@@ -9,6 +9,8 @@ import type { RacerState } from '../sim/racer'
 import type { HudMeter, RaceHud } from '../ui/raceHud'
 import type { KurguTrack } from './sim/kurguTrack'
 import { buildVacuum, type VacuumView } from './view/vacuumView'
+import { L } from '../i18n'
+import { gameStorage } from '../platform/storage'
 
 const DEFEATS_KEY = 'kupa-avcilari-kurgu-boss-defeats-'
 export const VACUUM_COLOR = '#9b8cff'
@@ -16,7 +18,7 @@ const VIEW_GAP = 19
 
 function defeats(cupId: string): number {
   try {
-    return Number(localStorage.getItem(DEFEATS_KEY + cupId) ?? '0') || 0
+    return Number(gameStorage()?.getItem(DEFEATS_KEY + cupId) ?? '0') || 0
   } catch {
     return 0
   }
@@ -62,7 +64,7 @@ export class BossRun {
   }
 
   showMeter(hud: RaceHud): void {
-    this.meter = hud.meter('SÜPÜRGE', VACUUM_COLOR)
+    this.meter = hud.meter(L('SÜPÜRGE', 'VACUUM'), VACUUM_COLOR)
     this.meter.set(0)
   }
 
@@ -82,7 +84,7 @@ export class BossRun {
     if (this.recorded) return
     this.recorded = true
     try {
-      localStorage.setItem(DEFEATS_KEY + this.cupId, String(won ? 0 : defeats(this.cupId) + 1))
+      gameStorage()?.setItem(DEFEATS_KEY + this.cupId, String(won ? 0 : defeats(this.cupId) + 1))
     } catch {
       // Private mode: the easy vacuum is simply not remembered.
     }

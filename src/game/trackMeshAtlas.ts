@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three'
 import type { FormId } from '../sim/forms'
+import { L } from '../i18n'
 
 export type Cell =
   | 'arrowLeft' | 'arrowRight' | 'chevron' | 'checker'
@@ -277,8 +278,8 @@ export function trackAtlas(): THREE.CanvasTexture {
   inCell(ctx, 'star', (w, h) => star(ctx, w, h))
   inCell(ctx, 'boardLeft', (w, h) => board(ctx, w, h, false))
   inCell(ctx, 'boardRight', (w, h) => board(ctx, w, h, true))
-  inCell(ctx, 'bannerStart', (w, h) => banner(ctx, w, h, 'BAŞLA', '#ff5fa8', '#d61f6f'))
-  inCell(ctx, 'bannerFinish', (w, h) => banner(ctx, w, h, 'BİTİŞ', '#ffcf3a', '#ff8a1a'))
+  inCell(ctx, 'bannerStart', (w, h) => banner(ctx, w, h, L('BAŞLA', 'START'), '#ff5fa8', '#d61f6f'))
+  inCell(ctx, 'bannerFinish', (w, h) => banner(ctx, w, h, L('BİTİŞ', 'FINISH'), '#ffcf3a', '#ff8a1a'))
   const t = new THREE.CanvasTexture(canvas)
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8

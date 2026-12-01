@@ -25,6 +25,7 @@ import { loadDragonMesh } from './world/dragonModel'
 import { BreakView } from './world/breakView'
 import { KaosFx } from './world/shards'
 import { buildNeonWorld, type NeonWorld } from './world/world'
+import { L } from '../i18n'
 
 const RESULTS_DELAY_S = 1.6
 const BOSS_END_DELAY_S = 3
@@ -137,7 +138,7 @@ class KaosMode implements RaceMode {
           const p = this.race.player
           p.st = { ...p.st, speed: p.params.vmax * 0.8 }
           this.race.meter.add(1)
-          this.ctx.hud.pop('ROKET START!', 'gold')
+          this.ctx.hud.pop(L('ROKET START!', 'ROCKET START!'), 'gold')
           this.cam.shake(0.4)
         }
       }
@@ -192,15 +193,15 @@ class KaosMode implements RaceMode {
     const race = this.race
     const p = race.player
     const order = race.order()
-    const L = race.length
+    const len = race.length
     this.ctx.hud.update({
       place: order.indexOf(0) + 1,
       of: race.racers.length,
       time: p.finishedAt ?? race.time,
       kmh: p.st.speed * 3.6,
       coins: p.st.coins,
-      progress: Math.min(1, p.finishedAt !== null ? 1 : p.st.s / L),
-      rivals: race.racers.slice(1).map((r) => ({ id: r.info.id, progress: r.finishedAt !== null ? 1 : Math.min(1, r.st.s / L), color: `#${r.info.color.toString(16).padStart(6, '0')}` })),
+      progress: Math.min(1, p.finishedAt !== null ? 1 : p.st.s / len),
+      rivals: race.racers.slice(1).map((r) => ({ id: r.info.id, progress: r.finishedAt !== null ? 1 : Math.min(1, r.st.s / len), color: `#${r.info.color.toString(16).padStart(6, '0')}` })),
       lap: { n: p.lap, of: this.circuit.laps },
     })
     this.panel.setShock(race.meter.value)
@@ -219,8 +220,8 @@ class KaosMode implements RaceMode {
         place: beaten ? 1 : 2, of: 2, time, coins: p.st.coins, stars: bossStars(b), starLabels: bossStarLabels(this.circuit.laps), bossBeaten: beaten,
         extra: { destruction: race.destruction, dragonHits: race.dragon.hits, crushes: race.dragon.crushes },
         rows: [
-          { name: 'Sen', badge: '', time: beaten ? time : null, you: true, pilot: false },
-          { name: 'Hologram Ejderha', badge: '', time: beaten ? null : time, you: false, pilot: false },
+          { name: L('Sen', 'You'), badge: '', time: beaten ? time : null, you: true, pilot: false },
+          { name: L('Hologram Ejderha', 'Holo Dragon'), badge: '', time: beaten ? null : time, you: false, pilot: false },
         ],
       }
     }
@@ -286,7 +287,7 @@ export const createKaosMode: RaceModeFactory = async (ctx: RaceContext, spec: Ra
   const race = new KaosRace({
     circuit, track, items, seed: circuit.seed,
     rivals: spec.boss ? [] : pickKaosRivals(spec.cupId, spec.raceId, spec.firstRace),
-    player: { params: ctx.playerCar.params, name: 'Sen', car: ctx.playerCar.carId, color: 0xffd23f },
+    player: { params: ctx.playerCar.params, name: L('Sen', 'You'), car: ctx.playerCar.carId, color: 0xffd23f },
     boss: spec.boss ? { maxHealth: BOSS_HEALTH[tier], damage: 10, width: circuit.spec.width } : null,
   })
   return new KaosMode(ctx, circuit, track, race, world, scene, spec.boss ? await loadDragonMesh() : null)

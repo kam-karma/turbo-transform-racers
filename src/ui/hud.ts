@@ -11,12 +11,14 @@ import { createRaceHud, type RaceHudExt } from './hudRace'
 import type { FormButtons } from './raceHud'
 import type { Settings } from './settings'
 import { el, formatTime } from './hudDom'
+import { ordinal } from './format'
 import { icon } from './icon'
+import { L } from '../i18n'
 
 /** `icon` is a pop-text token: `${FORM_UI.boat.icon} Yanlış form!` renders the boat icon. */
-export const FORM_UI: Readonly<Record<FormId, { icon: string; color: string; name: string; key: string }>> = Object.fromEntries(
-  FORMS.map((f) => [f, { icon: `{${FORM_STYLE[f].icon}}`, color: FORM_STYLE[f].color, name: FORM_STYLE[f].name, key: FORM_STYLE[f].key }]),
-) as Record<FormId, { icon: string; color: string; name: string; key: string }>
+export const FORM_UI: Readonly<Record<FormId, { readonly icon: string; readonly color: string; readonly name: string; readonly key: string }>> = Object.fromEntries(
+  FORMS.map((f) => [f, { icon: `{${FORM_STYLE[f].icon}}`, color: FORM_STYLE[f].color, get name() { return FORM_STYLE[f].name }, key: FORM_STYLE[f].key }]),
+) as Record<FormId, { readonly icon: string; readonly color: string; readonly name: string; readonly key: string }>
 
 export interface HudRacer { readonly id: string; readonly progress: number; readonly color: string; readonly you: boolean }
 export interface HudView { readonly place: number; readonly of: number; readonly time: number; readonly kmh: number; readonly coins: number; readonly racers: readonly HudRacer[]; readonly form: FormId }
@@ -51,7 +53,7 @@ export class Hud {
     this.race = createRaceHud(root)
     this.forms = this.race.formButtons((f) => this.formHandler(f))
     const brake = el('div', 'brake-btn legacy-brake')
-    brake.append(el('span', '', 'FREN'))
+    brake.append(el('span', '', L('FREN', 'BRAKE')))
     brake.addEventListener('pointerdown', (e) => {
       e.stopPropagation()
       this.brakeHandler(true)
@@ -61,7 +63,7 @@ export class Hud {
     const rotate = el('div', 'app-rotate legacy-rotate')
     const phone = el('div', 'phone')
     phone.append(el('i'))
-    rotate.append(phone, el('div', 'k-out', 'Telefonunu yan çevir!'))
+    rotate.append(phone, el('div', 'k-out', L('Telefonunu yan çevir!', 'Turn your phone sideways!')))
     root.append(brake, this.overlay, this.pauseEl, rotate)
     this.showRace(false)
   }
@@ -83,7 +85,7 @@ export class Hud {
     })
     btn.addEventListener('pointerdown', (e) => e.stopPropagation())
     const card = el('div', 'kpanel legacy-card')
-    card.append(el('div', 'legacy-title', 'Duraklatıldı'), button('Devam', 'play', toggle), el('div', 'legacy-sub', 'Esc ya da P ile devam'))
+    card.append(el('div', 'legacy-title', L('Duraklatıldı', 'Paused')), button(L('Devam', 'Resume'), 'play', toggle), el('div', 'legacy-sub', L('Esc ya da P ile devam', 'Press Esc or P to resume')))
     this.pauseEl.append(card)
     this.root.append(btn)
     this.extras.push(btn)
@@ -115,7 +117,7 @@ export class Hud {
   }
 
   loading(fraction: number): void {
-    this.card(el('div', 'legacy-logo', 'TURBO TRANSFORM RACERS'), el('div', 'legacy-sub', `Yükleniyor… %${Math.round(fraction * 100)}`))
+    this.card(el('div', 'legacy-logo', 'TURBO TRANSFORM RACERS'), el('div', 'legacy-sub', L(`Yükleniyor… %${Math.round(fraction * 100)}`, `Loading… ${Math.round(fraction * 100)}%`)))
   }
 
   showStart(trackName: string, _touch: boolean, onStart: () => void): void {
@@ -128,7 +130,7 @@ export class Hud {
       if (!e.repeat && e.code !== 'Escape') start()
     }
     window.addEventListener('keydown', key)
-    this.card(el('div', 'legacy-logo', 'TURBO TRANSFORM RACERS'), el('div', 'legacy-sub', `Uçan Adalar · ${trackName}`), button('Yarış', 'play', start))
+    this.card(el('div', 'legacy-logo', 'TURBO TRANSFORM RACERS'), el('div', 'legacy-sub', `${L('Uçan Adalar', 'Sky Islands')} · ${trackName}`), button(L('Yarış', 'Race'), 'play', start))
   }
 
   countdown(n: number): void {
@@ -163,7 +165,7 @@ export class Hud {
     r.rows.forEach((row, i) => {
       list.append(el('div', `legacy-row${row.you ? ' you' : ''}`, `${i + 1}. ${row.name}  ${row.time === null ? '—' : formatTime(row.time)}`))
     })
-    this.card(el('div', 'legacy-title', r.place === 1 ? 'BİRİNCİ OLDUN!' : `${r.place}. oldun!`), list, button('Tekrar', 'flag', () => {
+    this.card(el('div', 'legacy-title', r.place === 1 ? L('BİRİNCİ OLDUN!', 'YOU WON!') : L(`${r.place}. oldun!`, `${ordinal(r.place)} place!`)), list, button(L('Tekrar', 'Retry'), 'flag', () => {
       this.overlay.classList.add('k-hidden')
       onRestart()
     }))
@@ -176,17 +178,17 @@ export class Hud {
     const render = (): void => {
       const s = get()
       const row = (label: string, on: boolean, flip: () => Settings): HTMLElement =>
-        button(`${label}: ${on ? 'Açık' : 'Kapalı'}`, on ? 'play' : 'pause', () => {
+        button(`${label}: ${on ? L('Açık', 'On') : L('Kapalı', 'Off')}`, on ? 'play' : 'pause', () => {
           change(flip())
           render()
         }, 'kbtn-white')
       const c = el('div', 'kpanel legacy-card')
       c.append(
-        row('Otomatik gaz', s.autoGas, () => ({ ...get(), autoGas: !get().autoGas })),
-        row('Form ipuçları', s.formHints, () => ({ ...get(), formHints: !get().formHints })),
-        row('Ses', s.sound, () => ({ ...get(), sound: !get().sound })),
-        row('Yüksek grafik', s.quality === 'high', () => ({ ...get(), quality: get().quality === 'high' ? 'low' : 'high' })),
-        button('Tamam', 'play', () => {
+        row(L('Otomatik gaz', 'Auto gas'), s.autoGas, () => ({ ...get(), autoGas: !get().autoGas })),
+        row(L('Form ipuçları', 'Form hints'), s.formHints, () => ({ ...get(), formHints: !get().formHints })),
+        row(L('Ses', 'Sound'), s.sound, () => ({ ...get(), sound: !get().sound })),
+        row(L('Yüksek grafik', 'High graphics'), s.quality === 'high', () => ({ ...get(), quality: get().quality === 'high' ? 'low' : 'high' })),
+        button(L('Tamam', 'OK'), 'play', () => {
           panel.classList.add('k-hidden')
           opened(false)
         }, 'kbtn-blue'),

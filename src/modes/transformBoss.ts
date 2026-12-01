@@ -10,13 +10,15 @@ import type { RacerState } from '../sim/racer'
 import type { Track } from '../sim/track'
 import type { HudMeter, RaceHud } from '../ui/raceHud'
 import { buildWhaleBoss, type WhaleBossView } from '../worlds/adalar/whaleBoss'
+import { L } from '../i18n'
+import { gameStorage } from '../platform/storage'
 
 const DEFEATS_KEY = 'ttr-boss-defeats-'
 const WAVE_COLOR = '#4fc3ff'
 
 function readDefeats(cupId: string): number {
   try {
-    return Number(localStorage.getItem(DEFEATS_KEY + cupId) ?? '0') || 0
+    return Number(gameStorage()?.getItem(DEFEATS_KEY + cupId) ?? '0') || 0
   } catch {
     return 0
   }
@@ -24,7 +26,7 @@ function readDefeats(cupId: string): number {
 
 function writeDefeats(cupId: string, n: number): void {
   try {
-    localStorage.setItem(DEFEATS_KEY + cupId, String(n))
+    gameStorage()?.setItem(DEFEATS_KEY + cupId, String(n))
   } catch {
     // Private mode: the easy whale just won't be remembered.
   }
@@ -82,7 +84,7 @@ export class TransformBoss {
   }
 
   showMeter(hud: RaceHud): void {
-    this.meter = hud.meter('DALGA', WAVE_COLOR)
+    this.meter = hud.meter(L('DALGA', 'WAVE'), WAVE_COLOR)
     this.meter.set(0)
   }
 

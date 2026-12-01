@@ -1,4 +1,5 @@
 /** Dönüşüm Kupası star rules (spec §14.2): win, the track task, and a perfect-switch task. */
+import { L } from '../i18n'
 
 export interface TransformResult {
   readonly boss: boolean
@@ -21,12 +22,16 @@ export function transformStars(r: TransformResult): { stars: [boolean, boolean, 
   if (r.boss) {
     return {
       stars: [r.bossWon, r.bossWon && r.catches === 0, perfect],
-      labels: ['Dev Balina Dalgası\'ndan kaç', 'Hiç yakalanmadan bitir', `${PERFECT_GOAL} mükemmel dönüşüm`],
+      labels: [
+        L("Dev Balina Dalgası'ndan kaç", 'Escape the Giant Whale Wave'),
+        L('Hiç yakalanmadan bitir', 'Finish without getting caught'),
+        L(`${PERFECT_GOAL} mükemmel dönüşüm`, `${PERFECT_GOAL} perfect transforms`),
+      ],
     }
   }
   const goal = coinGoal(r.totalCoins)
   return {
     stars: [r.place === 1, r.coins >= goal, perfect],
-    labels: ['Birinci bitir', `${goal} altın topla`, `${PERFECT_GOAL} mükemmel dönüşüm`],
+    labels: [L('Birinci bitir', 'Finish 1st'), L(`${goal} altın topla`, `Collect ${goal} coins`), L(`${PERFECT_GOAL} mükemmel dönüşüm`, `${PERFECT_GOAL} perfect transforms`)],
   }
 }

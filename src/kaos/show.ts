@@ -15,6 +15,8 @@ import type { BossView } from './world/bossView'
 import type { BreakView } from './world/breakView'
 import type { KaosFx } from './world/shards'
 import type { NeonWorld } from './world/world'
+import { L } from '../i18n'
+import { ordinal } from '../ui/format'
 
 export interface ShowDeps {
   readonly hud: RaceHud
@@ -54,7 +56,7 @@ export class KaosShow {
     if (this.pending <= 0) return
     this.pendingT += dt
     if (this.pendingT >= GROUP_S) {
-      this.d.hud.pop(`+${this.pending} YIKIM`, this.pending >= 60 ? 'combo' : 'gold')
+      this.d.hud.pop(`+${this.pending} ${L('YIKIM', 'SMASH')}`, this.pending >= 60 ? 'combo' : 'gold')
       this.pending = 0
       this.pendingT = 0
     }
@@ -76,7 +78,7 @@ export class KaosShow {
         d.audio.onEvent(e.e)
         if (e.e.kind === 'coin') d.world.collectCoin(e.e.value ?? 0)
         else if (e.e.kind === 'wall') d.cam.shake(Math.min(0.6, (e.e.value ?? 0) * 0.02))
-        else if (e.e.kind === 'boost') d.hud.pop('HIZ!', 'soft')
+        else if (e.e.kind === 'boost') d.hud.pop(L('HIZ!', 'BOOST!'), 'soft')
         else if (e.e.kind === 'land') d.cam.shake(Math.min(0.7, (e.e.value ?? 0) * 0.08))
         return
       case 'smash': return this.smash(e.id, e.item, e.who, e.score, race)
@@ -96,7 +98,7 @@ export class KaosShow {
           d.cam.shake(Math.min(0.7, e.force * 0.05))
           d.sfx.bump(e.force)
           if (e.score > 0) {
-            d.hud.pop('ÇARP!', 'combo')
+            d.hud.pop(L('ÇARP!', 'BAM!'), 'combo')
             this.score(e.score)
           }
         }
@@ -105,7 +107,7 @@ export class KaosShow {
       case 'shock':
         d.sfx.shock()
         d.hud.flash('#22e6ff')
-        d.hud.pop('ŞOK DALGASI!', 'perfect')
+        d.hud.pop(L('ŞOK DALGASI!', 'SHOCKWAVE!'), 'perfect')
         d.cam.shake(1.1)
         d.time.trigger(0.5, 0.4)
         d.kfx.burst(this.at.copy(d.cars.playerPos).setY(d.cars.playerPos.y + 1), this.c.set(0x22e6ff), 30, this.push.copy(d.cars.fwd).multiplyScalar(race.player.st.speed), d.cars.playerPos.y, 1.6, 0.8)
@@ -113,22 +115,22 @@ export class KaosShow {
       case 'shockHit': {
         const p = d.cars.views[e.who].worldPos
         d.kfx.burst(this.at.copy(p).setY(p.y + 1), this.c.set(race.racers[e.who].info.color), 24, this.push.set(0, 0, 0), p.y, 1.3)
-        d.hud.pop('SAVRULDU!', 'combo')
+        d.hud.pop(L('SAVRULDU!', 'KNOCKED OUT!'), 'combo')
         this.score(e.score)
         return
       }
       case 'meterFull':
         d.sfx.ready()
-        d.hud.pop('ŞOK HAZIR!', 'perfect')
+        d.hud.pop(L('ŞOK HAZIR!', 'SHOCK READY!'), 'perfect')
         return
       case 'lap':
         if (e.who !== 0) return
         d.world.resetCoins()
         d.sfx.lap(e.n === race.cfg.circuit.laps)
-        d.hud.pop(e.n === race.cfg.circuit.laps ? 'SON TUR!' : `TUR ${e.n}`, 'perfect')
+        d.hud.pop(e.n === race.cfg.circuit.laps ? L('SON TUR!', 'FINAL LAP!') : L(`TUR ${e.n}`, `LAP ${e.n}`), 'perfect')
         return
       case 'finish':
-        if (e.who === 0) d.hud.pop(`${e.place}. oldun!`, e.place === 1 ? 'perfect' : 'gold')
+        if (e.who === 0) d.hud.pop(L(`${e.place}. oldun!`, `${ordinal(e.place)} place!`), e.place === 1 ? 'perfect' : 'gold')
         return
       case 'dragon': return this.dragon(e.e, race)
     }
@@ -163,26 +165,26 @@ export class KaosShow {
         d.sfx.crush()
         d.cam.shake(1)
         d.hud.flash('#ff3df2')
-        d.hud.pop('EYVAH!', 'bad')
+        d.hud.pop(L('EYVAH!', 'OUCH!'), 'bad')
         return
       case 'bounce':
         d.sfx.bounce()
-        if (!e.byShock) d.hud.pop('GERİ YOLLA!', 'perfect')
+        if (!e.byShock) d.hud.pop(L('GERİ YOLLA!', 'RETURN TO SENDER!'), 'perfect')
         return
       case 'damage':
         d.sfx.dragonHit()
         d.cam.shake(0.4)
-        d.hud.pop('ISABET!', 'combo')
+        d.hud.pop(L('ISABET!', 'DIRECT HIT!'), 'combo')
         return
       case 'enrage':
         d.sfx.roar()
-        d.hud.pop(e.phase === 2 ? 'EJDERHA ÇILDIRDI!' : 'EJDERHA KIZDI!', 'bad')
+        d.hud.pop(e.phase === 2 ? L('EJDERHA ÇILDIRDI!', 'DRAGON GOES WILD!') : L('EJDERHA KIZDI!', 'DRAGON IS ANGRY!'), 'bad')
         return
       case 'beaten':
         d.sfx.roar()
         d.sfx.victory()
         d.hud.flash('#b6ff2e')
-        d.hud.pop('EJDERHA YENİLDİ!', 'perfect')
+        d.hud.pop(L('EJDERHA YENİLDİ!', 'DRAGON DEFEATED!'), 'perfect')
         d.time.trigger(0.5, 0.4)
         return
       default:
