@@ -98,7 +98,7 @@ void main() {
   vec4 t = texture2D(uMap, vUv);
   if (t.a < 0.01) discard;
   // Distant clouds sink into the horizon haze but never vanish (they frame the sky).
-  vec3 c = mix(t.rgb * uTint, uHaze, clamp(vDist / uHazeFar, 0.0, 0.6));
+  vec3 c = mix(t.rgb * uTint, uHaze, clamp(vDist / uHazeFar, 0.0, 0.42));
   gl_FragColor = vec4(c, t.a * uOpacity);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

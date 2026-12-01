@@ -71,7 +71,7 @@ export function buildTrackMesh(track: Track, q: QualityProfile, o: TrackMeshOpti
     kind: 'asphalt', markings: roadTexture(), dark: '#17161d', light: '#7d7986', tile: [4.4, 2.5], bump: 1, paintRoughness: 0.5, envMapIntensity: 0.7,
   }), 'road', true)
   add(road.ice, ALL, surfaceMaterial({
-    kind: 'ice', markings: iceTexture(), dark: '#1f78b8', light: '#c6ebfc', tile: [2.3, 1.35], bump: 0.7, paintRoughness: 0.3, envMapIntensity: 1, sheen: 0.35,
+    kind: 'ice', markings: iceTexture(), dark: '#1585dc', light: '#bdeaff', tile: [2.3, 1.35], bump: 0.7, paintRoughness: 0.3, envMapIntensity: 0.8, sheen: 0.3,
   }), 'ice', true)
   add(road.climb, ALL, surfaceMaterial({
     kind: 'rock', markings: climbTexture(), dark: '#5a220c', light: '#e8894a', tile: [3, 2], bump: 1.2, paintRoughness: 0.55,

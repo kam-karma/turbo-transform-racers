@@ -97,7 +97,7 @@ export function burstSplash(k: FxKit, at: THREE.Vector3, speed: number): void {
   for (let i = 0; i < k.n(10 * str); i++) {
     const side = i % 2 === 0 ? 1 : -1
     k.at(at, side * rnd(1.2, 2), 0.3, rnd(-2, 1)).v(0.6, side * rnd(1.5, 3), rnd(1.5, 3), rnd(-2, 0), 0.5)
-      .tint(FOAM, 1.1, 1).look(rnd(0.5, 0.8), 0.5, rnd(1.1, 1.5) * str, 0.9, SHAPE_PUFF, 3, 2).upright()
+      .tint(FOAM, 1.45, 1.3).look(rnd(0.5, 0.8), 0.5, rnd(1.1, 1.5) * str, 0.9, SHAPE_PUFF, 3, 2).upright()
     k.puffOut()
   }
 }
@@ -119,7 +119,7 @@ export function burstWall(k: FxKit, at: THREE.Vector3, side: number, speed: numb
 export function burstRespawn(k: FxKit, at: THREE.Vector3): void {
   for (let i = 0; i < k.n(20); i++) {
     k.at(at, 0, 0.6, 0).jitter(0.6).burstV(0.6, rnd(2.5, 5), 0.8)
-      .tint(SMOKE, 1.05, 1).look(rnd(0.6, 0.95), rnd(0.8, 1.2), rnd(2.2, 3.2), 1, SHAPE_PUFF, -0.5, 3).upright()
+      .tint(SMOKE, 1.3, 1.2).look(rnd(0.6, 0.95), rnd(0.8, 1.2), rnd(2.2, 3.2), 1, SHAPE_PUFF, -0.5, 3).upright()
     k.puffOut()
   }
   for (let i = 0; i < k.n(12); i++) {
@@ -132,7 +132,7 @@ export function burstRespawn(k: FxKit, at: THREE.Vector3): void {
 /** Falling off: a puff of cloud where the car vanished. */
 export function burstFall(k: FxKit, at: THREE.Vector3): void {
   for (let i = 0; i < k.n(10); i++) {
-    k.at(at, 0, 0, 0).jitter(1).burstV(0.2, rnd(1.5, 3), 0.5).tint(SMOKE, 1, 1)
+    k.at(at, 0, 0, 0).jitter(1).burstV(0.2, rnd(1.5, 3), 0.5).tint(SMOKE, 1.25, 1.2)
       .look(rnd(0.6, 0.9), 1, rnd(2.5, 3.5), 0.9, SHAPE_PUFF, -0.5, 2).upright()
     k.puffOut()
   }

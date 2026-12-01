@@ -116,18 +116,18 @@ export class FxTrails {
       this.flip = -this.flip
       if (!boat) {
         k.at(k.pos, rnd(-1, 1), 0.1, rnd(-1.6, 1.6)).v(0.6, rnd(-0.6, 0.6), rnd(0.5, 1.5), 0, 0.3)
-          .tint(FOAM, 1, 1).look(rnd(0.4, 0.6), 0.4, 0.9, 0.7, SHAPE_PUFF, 1, 2).upright()
+          .tint(FOAM, 1.4, 1.35).look(rnd(0.4, 0.6), 0.4, 0.9, 0.7, SHAPE_PUFF, 1, 2).upright()
         k.puffOut()
         continue
       }
       if (i % 2 === 0) {
         k.at(k.pos, rnd(-0.25, 0.25), 0.2, -2.1).back(Math.random() * dt)
           .v(0.8, rnd(-0.8, 0.8), rnd(3.5, 6.5) * f, -rnd(1, 3), 0.3)
-          .tint(FOAM, 1.1, 1).look(rnd(0.45, 0.7), 0.3, rnd(0.7, 0.9), 0.9, SHAPE_PUFF, 12, 0.6).upright()
+          .tint(FOAM, 1.5, 1.35).look(rnd(0.45, 0.7), 0.3, rnd(0.7, 0.9), 0.9, SHAPE_PUFF, 12, 0.6).upright()
       } else {
         k.at(k.pos, this.flip * 1, 0.1, 0.8).back(Math.random() * dt)
           .v(0.75, this.flip * rnd(3, 5.5) * f, rnd(2, 4) * f, -rnd(0, 1.5), 0.3)
-          .tint(FOAM, 1.1, 1).look(rnd(0.4, 0.6), 0.25, rnd(0.55, 0.75), 0.9, SHAPE_PUFF, 11, 0.5).upright()
+          .tint(FOAM, 1.5, 1.35).look(rnd(0.4, 0.6), 0.25, rnd(0.55, 0.75), 0.9, SHAPE_PUFF, 11, 0.5).upright()
       }
       k.puffOut()
       if (i % 2 === 0) {
@@ -147,7 +147,7 @@ export class FxTrails {
       this.flip = -this.flip
       if (ice) {
         k.at(k.pos, this.flip * 0.8, 0, -1.3).back(Math.random() * dt).v(0.45, this.flip * rnd(0, 1), rnd(0.3, 1.2), -rnd(1, 3), 0.3)
-          .tint(SNOW, 1, 1).look(rnd(0.4, 0.6), 0.3, rnd(0.8, 1.1), 0.6, SHAPE_PUFF, -0.2, 2).upright()
+          .tint(SNOW, 1.35, 1.3).look(rnd(0.4, 0.6), 0.3, rnd(0.8, 1.1), 0.55, SHAPE_PUFF, -0.2, 2).upright()
         k.puffOut()
         if (i % 3 === 0) {
           k.at(k.pos, this.flip * 0.8, -0.2, -1.3).v(0.5, this.flip * rnd(0, 1.5), rnd(1, 2.5), -rnd(1, 3), 0.4)

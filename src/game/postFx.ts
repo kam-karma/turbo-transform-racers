@@ -48,6 +48,8 @@ export interface PostLook {
   readonly saturation?: number
   /** Vignette darkening at the corners (0 = none). */
   readonly vignette?: number
+  /** Contrast around mid grey (1 = none). */
+  readonly contrast?: number
 }
 
 /**
@@ -55,7 +57,7 @@ export interface PostLook {
  * hold up under ACES, and a soft vignette that frames the road.
  */
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.12 }, uVignette: { value: 0.22 } },
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1 }, uVignette: { value: 0 }, uContrast: { value: 1 } },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -63,11 +65,14 @@ const GRADE = {
     uniform sampler2D tDiffuse;
     uniform float uSat;
     uniform float uVignette;
+    uniform float uContrast;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = max(vec3(0.0), mix(vec3(l), c.rgb, uSat));
+      // Contrast around mid grey, in log space so highlights are not clipped.
+      c.rgb = 0.18 * pow(c.rgb / 0.18 + 1e-5, vec3(uContrast));
       vec2 d = vUv - 0.5;
       c.rgb *= 1.0 - uVignette * smoothstep(0.25, 0.85, dot(d, d) * 2.2);
       gl_FragColor = c;
@@ -93,9 +98,11 @@ export function createPostFx(renderer: THREE.WebGLRenderer, scene0: THREE.Scene,
     if (grade !== null) {
       const sat = look?.saturation ?? 1
       const vig = look?.vignette ?? 0
+      const con = look?.contrast ?? 1
       grade.uniforms.uSat.value = sat
       grade.uniforms.uVignette.value = vig
-      grade.enabled = sat !== 1 || vig !== 0
+      grade.uniforms.uContrast.value = con
+      grade.enabled = sat !== 1 || vig !== 0 || con !== 1
     }
   }
 

@@ -193,7 +193,7 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
   const atlas = cloudAtlas()
   const specs = cloudSpecs(q)
   // Clouds take a touch of the warm low sun by day.
-  const tint = night ? new THREE.Color('#6f78c8') : new THREE.Color('#fff1e2')
+  const tint = night ? new THREE.Color('#6f78c8') : new THREE.Color('#fff7ef')
   const skyClouds = cloudLayer(specs.sky, atlas, live.horizon, WORLD_TIME, { hazeFar: 4200, wrap: 0, follow: true, tint })
   const highClouds = cloudLayer(specs.high, atlas, live.horizon, WORLD_TIME, { hazeFar: 3000, wrap: 3400, follow: false, tint })
   highClouds.mesh.name = 'highClouds'
@@ -214,7 +214,7 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
     // High quality's post chain: bloom on glossy highlights, a touch of saturation, vignette.
     const look: PostLook = night
       ? { bloomThreshold: 1.1, bloomStrength: 0.5, bloomRadius: 0.4, saturation: 1.08, vignette: 0.25 }
-      : { bloomThreshold: 1.3, bloomStrength: 0.4, bloomRadius: 0.45, saturation: 1.12, vignette: 0.2 }
+      : { bloomThreshold: 1.3, bloomStrength: 0.4, bloomRadius: 0.45, saturation: 1.14, vignette: 0.2, contrast: 1.1 }
     s.userData.postLook = look
   }
   if (scene !== null) attach(scene)
