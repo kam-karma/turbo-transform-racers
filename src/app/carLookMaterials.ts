@@ -132,7 +132,7 @@ function hookWheel(mat: THREE.MeshStandardMaterial, geo: THREE.BufferGeometry): 
  * `high` picks physical materials (clear coats); paint gets its shader from the caller.
  */
 export function roleMaterial(role: Role, src: THREE.MeshStandardMaterial, geo: THREE.BufferGeometry, colors: CarColors, high: boolean): THREE.MeshStandardMaterial {
-  if (src.map === null) return cleanMaterial(role, src, colors, high)
+  if (src.map === null) return cleanMaterial(role, src, high)
   const map = src.map
   const base = { map, side: THREE.DoubleSide, name: role }
   const phys = (p: THREE.MeshPhysicalMaterialParameters): THREE.MeshStandardMaterial => {
@@ -189,9 +189,9 @@ ${LAMP_FRAG_EMISSIVE}`,
 /**
  * Materials for kit cars (docs/cars/ARAC-KITI.md): untextured, one material per role, the GLB
  * colour is the design colour. Paint gets the paint shader from the caller (solid colour,
- * decals); glass keeps its sheen; lamps glow.
+ * decals); glass is plain tinted gloss; lamps glow.
  */
-function cleanMaterial(role: Role, src: THREE.MeshStandardMaterial, colors: CarColors, high: boolean): THREE.MeshStandardMaterial {
+function cleanMaterial(role: Role, src: THREE.MeshStandardMaterial, high: boolean): THREE.MeshStandardMaterial {
   const color = src.color.clone()
   const base = { color, name: src.name }
   const phys = (p: THREE.MeshPhysicalMaterialParameters): THREE.MeshStandardMaterial => {
