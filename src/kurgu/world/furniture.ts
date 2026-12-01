@@ -163,9 +163,19 @@ const toolbox: Hero = (p, l, T) => {
 
 const HEROES: Partial<Record<AnchorKind, Hero>> = { bed, desk, table, box, pot, toolbox }
 
+/**
+ * Repeated modules overlap a little where the road bends; every second one sits a few cm lower
+ * so their tops (and every other face) never lie in one plane.
+ */
+const LIFT = 0.12
+const lifted = (T: number, i: number): number => T - LIFT * (i % 2)
+const narrowed = (i: number): number => 1 - 0.007 * (i % 2)
+
 type Module = (p: Placer, T: number, r: () => number, i: number) => void
 
-const books: Module = (p, T, r) => {
+const books: Module = (p, T0, r, i) => {
+  // Neighbouring stacks overlap on bends: their tops never share a plane.
+  const T = T0 - LIFT * (i % 3)
   let y = 0
   while (y < T - 0.4) {
     const th = Math.min(T - y, 1.6 + r() * 1.4)
@@ -178,8 +188,8 @@ const books: Module = (p, T, r) => {
   }
 }
 
-const shelf: Module = (p, T, r) => {
-  if (drawModelS(p, 'shelf', 0xffffff, 0, 0, 0, 1, T / 40, 1)) {
+const shelf: Module = (p, T, r, i) => {
+  if (drawModelS(p, 'shelf', 0xffffff, 0, 0, 0, narrowed(i), lifted(T, i) / 40, narrowed(i))) {
     if (r() < 0.4) p.part('plastic', SPHERE(16), BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)], (r() - 0.5) * 6, T + 4, 0, 8, 8, 8)
     return
   }
@@ -194,7 +204,7 @@ const shelf: Module = (p, T, r) => {
 }
 
 const counter: Module = (p, T, r, i) => {
-  const modelled = drawModelS(p, 'counter', 0xffffff, 0, 0, 0, 1, T / 40, 1)
+  const modelled = drawModelS(p, 'counter', 0xffffff, 0, 0, 0, narrowed(i), lifted(T, i) / 40, narrowed(i))
   const w = 36
   if (!modelled) {
     p.part('matte', BOX(), 0x4a3b33, 0, 1.5, 0, w - 4, 3, 23)
@@ -213,7 +223,7 @@ const counter: Module = (p, T, r, i) => {
 }
 
 const tub: Module = (p, T, r, i) => {
-  const modelled = drawModelS(p, 'tub', 0xffffff, 0, 0, 0, 1, (T + 2) / 32, 1)
+  const modelled = drawModelS(p, 'tub', 0xffffff, 0, 0, 0, narrowed(i), (lifted(T, i) + 2) / 32, narrowed(i))
   if (!modelled) {
     p.part('plastic', RBOX(0.1), 0xffffff, 0, 1.5, 0, 34, 3, 24)
     for (const x of [-1, 1]) p.part('plastic', RBOX(0.3), 0xffffff, x * 13.5, (T + 2) / 2, 0, 5, T + 2, 24)
@@ -228,7 +238,7 @@ const tub: Module = (p, T, r, i) => {
 }
 
 const bench: Module = (p, T, _r, i) => {
-  if (drawModelS(p, 'bench', 0xffffff, 0, 0, 0, 1, T / 20, 1)) return
+  if (drawModelS(p, 'bench', 0xffffff, 0, 0, 0, narrowed(i), lifted(T, i) / 20, narrowed(i))) return
   for (let k = -2; k <= 2; k++) p.part('wood', RBOX(0.2), 0x9b6337, k * 6.4, T - 0.8, 0, 5.6, 1.6, 25)
   if (i % 2 === 0) for (const x of [-14, 14]) p.part('metal', BOX(), 0x2d3a35, x, (T - 1.6) / 2, 0, 1.6, T - 1.6, 2)
   p.part('wood', RBOX(0.2), 0x9b6337, 18, T + 8, 0, 1.6, 6, 25, 0, 0, 0.15)

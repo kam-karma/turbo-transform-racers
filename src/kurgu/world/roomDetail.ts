@@ -29,33 +29,38 @@ function star(): THREE.BufferGeometry {
   return starGeo
 }
 
+/**
+ * Wall finishes. Every piece stands clear of what it is fixed to (wall, wainscot, tiles) by at
+ * least 10 cm and no two pieces share a face, so nothing z-fights (world/audit.ts checks it).
+ */
 function walls(p: Placer, lay: HouseLayout, room: Room, side: number): void {
   const D = room.z1 - room.z0
   const c = WAINSCOT[room.zone]
   const x = side < 0 ? lay.x0 : lay.x1
   const local = (dx: number): number => (x === lay.x0 ? dx : -dx)
+  /** Wall face plus what is laid on it at socket height (wainscot 1.1, tiles 0.15). */
+  const finish = c !== undefined ? 1.1 : TILED.has(room.zone) ? 0.15 : 0
   if (c !== undefined) {
-    p.part('wood', BOX(), c, local(0.7) + x, 15, 0, 1.2, 26, D)
-    for (let z = -D / 2 + 20; z < D / 2 - 10; z += 24) p.part('wood', RBOX(0.1), c, local(1.4) + x, 15, z, 0.4, 18, 18)
-    p.part('wood', RBOX(0.2), 0xfffaf0, local(1.5) + x, 28.5, 0, 2, 2.2, D)
+    p.part('wood', BOX(), c, local(0.65) + x, 15.2, 0, 1.0, 25.6, D)
+    for (let z = -D / 2 + 20; z < D / 2 - 10; z += 24) p.part('wood', RBOX(0.1), c, local(1.35) + x, 15, z, 0.5, 18, 18)
+    p.part('wood', RBOX(0.2), 0xfffaf0, local(1.55) + x, 28.6, 0, 2.1, 2.2, D)
   }
-  if (TILED.has(room.zone)) p.part('plastic', RBOX(0.45), 0xf4f1ea, local(0.6) + x, TILE_H + 0.6, 0, 1.6, 1.4, D)
-  // Crown moulding: a cove and a fillet.
-  p.part('wood', RBOX(0.2), 0xfffaf0, local(1.6) + x, lay.height - 2, 0, 3.2, 4, D)
-  p.part('wood', RBOX(0.3), 0xfffaf0, local(0.9) + x, lay.height - 5, 0, 1.6, 1.6, D)
+  if (TILED.has(room.zone)) p.part('plastic', RBOX(0.45), 0xf4f1ea, local(0.95) + x, TILE_H + 0.6, 0, 1.4, 1.4, D)
+  // Crown moulding: a cove and a fillet below it.
+  p.part('wood', RBOX(0.2), 0xfffaf0, local(1.75) + x, lay.height - 2.05, 0, 3.3, 3.9, D)
+  p.part('wood', RBOX(0.3), 0xfffaf0, local(0.95) + x, lay.height - 4.8, 0, 1.4, 1.4, D)
   // Sockets low on the wall, light switches and brass wall lamps higher up.
-  const sx = local(0.25) + x
   for (let z = -D / 2 + 40; z < D / 2 - 30; z += 70) {
-    p.part('plastic', RBOX(0.25), 0xfbf8f2, sx, 9, z, 0.5, 4.6, 4.6)
-    for (const dz of [-0.9, 0.9]) p.part('matte', CYL(8), 0x3a3a40, local(0.55) + x, 9, z + dz, 0.5, 0.25, 0.5, 0, 0, Math.PI / 2)
+    p.part('plastic', RBOX(0.25), 0xfbf8f2, local(finish + 0.35) + x, 9, z, 0.5, 4.6, 4.6)
+    for (const dz of [-0.9, 0.9]) p.part('matte', CYL(8), 0x3a3a40, local(finish + 0.62) + x, 9, z + dz, 0.5, 0.2, 0.5, 0, 0, Math.PI / 2)
   }
   for (let z = -D / 2 + 75; z < D / 2 - 40; z += 140) {
-    p.part('plastic', RBOX(0.25), 0xfbf8f2, sx, 40, z, 0.5, 5.6, 3.6)
-    p.part('plastic', RBOX(0.3), 0xe8e2d6, local(0.6) + x, 40, z, 0.5, 2.2, 1.2)
+    p.part('plastic', RBOX(0.25), 0xfbf8f2, local(0.35) + x, 40, z, 0.5, 5.6, 3.6)
+    p.part('plastic', RBOX(0.3), 0xe8e2d6, local(0.7) + x, 40, z, 0.5, 2.2, 1.2)
     if (room.zone === 'garaj') continue
     const lz = z + 70
     if (lz > D / 2 - 30) continue
-    p.part('metal', CYL(12), 0xd9b36a, local(0.35) + x, 62, lz, 3, 0.7, 3, 0, 0, Math.PI / 2)
+    p.part('metal', CYL(12), 0xd9b36a, local(0.45) + x, 62, lz, 3, 0.7, 3, 0, 0, Math.PI / 2)
     p.part('metal', CYL(8), 0xd9b36a, local(2.6) + x, 63.6, lz, 0.5, 4.6, 0.5, 0, 0, local(1) > 0 ? -1.1 : 1.1)
     p.part('glow', SPHERE(12), 0xfff0c8, local(4.6) + x, 64.5, lz, 2.6, 2.6, 2.6)
     p.part('fabric', CONE(16), 0xf6ead2, local(4.6) + x, 66.2, lz, 6.4, 5.4, 6.4)
@@ -72,7 +77,7 @@ function ceiling(batches: BatchSink, lay: HouseLayout, room: Room): void {
   const p = new Placer(batches, cx, 0, (room.z0 + room.z1) / 2, 0)
   // Ceiling beams across the room: the ceiling reads as a ceiling from a toy's height.
   const beam = room.zone === 'garaj' ? 0x9aa3ad : room.zone === 'cocuk' ? 0xfdf6ea : 0xf8f3ea
-  for (let z = -D / 2 + 60; z < D / 2 - 30; z += 90) p.part(room.zone === 'garaj' ? 'metal' : 'wood', RBOX(0.15), beam, 0, H - 3, z, W, 6, 5)
+  for (let z = -D / 2 + 60; z < D / 2 - 30; z += 90) p.part(room.zone === 'garaj' ? 'metal' : 'wood', RBOX(0.15), beam, 0, H - 3.05, z, W - 7.4, 5.9, 5)
   switch (room.zone) {
     case 'cocuk': {
       for (let i = 0; i < 46; i++) {

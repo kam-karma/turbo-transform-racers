@@ -17,6 +17,7 @@ import type { RaceHud, RaceHudView } from '../ui/raceHud'
 import { DEFAULT_SETTINGS } from '../ui/settings'
 import { createKurguMode } from './mode'
 import { auditOverlaps, type AuditOptions } from './world/audit'
+import { PROP_MODELS, propModel } from './world/models'
 import type { DevEvWorld } from './world'
 import { kurguBotInput, kurguSkill, newKurguBotMemory } from './sim/kurguBot'
 import type { KurguState } from './sim/kurguRacer'
@@ -188,7 +189,21 @@ async function boot(): Promise<void> {
       }
       const t0 = performance.now()
       const hits = auditOverlaps(world.group, owner, opts)
-      return { ms: Math.round(performance.now() - t0), count: hits.length, hits: hits.slice(0, 80).map((h) => `${h.area.toFixed(1)} ${h.a} | ${h.b} @${h.at.join(',')} n${h.n.join(',')}`) }
+      return { ms: Math.round(performance.now() - t0), count: hits.length, hits: hits.slice(0, 80).map((h) => `${h.area.toFixed(1)} ${h.a} | ${h.b} @${h.at.join(',')} / ${h.atB.join(',')} n${h.n.join(',')}`) }
+    },
+    /** The same audit over every Blender prop on its own (overlaps inside one model). */
+    auditModels(opts: AuditOptions = {}) {
+      const g = new THREE.Group()
+      PROP_MODELS.forEach((name, i) => {
+        for (const part of propModel(name) ?? []) {
+          const m = new THREE.Mesh(part.geo, new THREE.MeshBasicMaterial())
+          m.name = `${name}:${part.key}`
+          m.position.set((i % 8) * 300, 0, Math.floor(i / 8) * 300)
+          g.add(m)
+        }
+      })
+      const hits = auditOverlaps(g, (m) => m.name, { ceiling: 1e9, ...opts })
+      return { count: hits.length, hits: hits.map((h) => `${h.area.toFixed(1)} ${h.a} | ${h.b} @${h.at.join(',')} n${h.n.join(',')}`) }
     },
     info: frameInfo,
     /** Average and worst calls / triangles at five points along the track. */

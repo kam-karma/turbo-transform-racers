@@ -179,10 +179,11 @@ export function buildItems(kt: KurguTrack, batches: BatchSink): ItemsView {
     const yaw = Math.atan2(f.t.x, f.t.z)
     for (let row = 0; row < 4; row++) {
       for (let k = 0; k < 6; k++) {
-        const d = -6.6 + k * 2.64 + (row % 2) * 0.6
-        const p = kt.main.toWorld(g.s0 + 3, d, row * 2.3)
+        // Bricks a hair apart, each row resting on the one below (no shared faces).
         const tall = zone === 'mutfak' ? 1.3 : 1
-        const mtx = trs(p.x, p.y, p.z, 0, yaw, 0, 0.88, tall * 1.05, 0.9).clone()
+        const d = -6.6 + k * 2.64 + (row % 2) * 0.6
+        const p = kt.main.toWorld(g.s0 + 3, d, row * 2.42 * tall)
+        const mtx = trs(p.x, p.y, p.z, 0, yaw, 0, 0.86, tall, 0.9 - (row % 2) * 0.03).clone()
         const i = wi * per + row * 6 + k
         wallBase[i] = mtx
         wallMesh.setMatrixAt(i, mtx)

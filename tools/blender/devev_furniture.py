@@ -99,8 +99,8 @@ def bed_head():
         cyl(2.3, 48, (sx * 24, 24, -1.6), 'wood', wood, verts=14, bevel=0.3)
         ball(2.9, (sx * 24, 49.6, -1.6), 'wood', 0xc98450)
         box((12, 18, 2.2), (sx * 16.5, 35, -1.6), 'wood', 0xc98450, bevel=0.6)
-        cyl(6, 2.2, (sx * 16.5, 44, -1.6), 'wood', 0xc98450, axis='z', verts=20)
-        box((9, 12, 0.6), (sx * 16.5, 36, -0.3), 'wood', 0xb07040, bevel=0.2)
+        cyl(6, 1.9, (sx * 16.5, 44, -1.6), 'wood', 0xc98450, axis='z', verts=20)
+        box((9, 12, 0.6), (sx * 16.5, 36, -0.15), 'wood', 0xb07040, bevel=0.2)
         ball(7, (sx * 17, 30.6, -9), 'fabric', 0xfdfaf2 if sx < 0 else 0xffe7a8, scale=(1.0, 0.4, 0.75), seg=18, rings=10, sub=1)
     box((46, 3, 3.2), (0, 26.6, -1.6), 'wood', wood, bevel=0.5)
     box((18, 2.2, 3.2), (0, 23, -1.6), 'wood', 0xc98450, bevel=0.5)
@@ -178,11 +178,11 @@ def table():
     wood = 0xd3a26a
     box((56, 2.8, 70), (0, 38.6, 0), 'wood', wood, bevel=1.0, segs=3)
     for sz in (-1, 1):
-        box((48, 4.5, 1.6), (0, 35, sz * 31), 'wood', 0xb8803f, bevel=0.3)
+        box((47.6, 4.3, 1.6), (0, 34.9, sz * 31), 'wood', 0xb8803f, bevel=0.3)
     for sx in (-1, 1):
-        box((1.6, 4.5, 62), (sx * 24, 35, 0), 'wood', 0xb8803f, bevel=0.3)
+        box((1.6, 4.1, 61.4), (sx * 24, 34.8, 0), 'wood', 0xb8803f, bevel=0.3)
         for sz in (-1, 1):
-            glathe([(0, 0), (1.6, 0), (2.2, 3), (1.4, 8), (2.4, 14), (1.5, 20), (1.7, 33), (2.4, 34), (2.4, 37.2), (0, 37.2)], (sx * 24, 0, sz * 31), 'wood', 0xb8803f, steps=12)
+            glathe([(0, 0), (1.6, 0), (2.2, 3), (1.4, 8), (2.4, 14), (1.5, 20), (1.7, 33), (2.4, 34), (2.4, 37.05), (0, 37.05)], (sx * 24, 0, sz * 31), 'wood', 0xb8803f, steps=12)
 
 
 def toy_box():
@@ -192,7 +192,7 @@ def toy_box():
     box((36, 3, 36), (0, 28.5, 0), 'plastic', 0x2f63ad, bevel=1.0)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            box((2.2, 27, 2.2), (sx * 16.6, 13.5, sz * 16.6), 'metal', 0xe8c06a, bevel=0.3)
+            box((2.2, 26.6, 2.2), (sx * 16.6, 13.3, sz * 16.6), 'metal', 0xe8c06a, bevel=0.3)
         ring(3.2, 0.5, (sx * 17.4, 20, 0), 'fabric', 0xd9b36a, axis='x', maj=16, mn=6)
         box((0.6, 18, 26), (sx * 17.1, 13, 0), 'plastic', 0x2f63ad, bevel=0.3)
     star = []
@@ -258,19 +258,19 @@ def tub():
     box((34, 3, 24), (0, 1.5, 0), 'plastic', white, bevel=0.6)
     for sx in (-1, 1):
         box((5, 28, 24), (sx * 13.5, 15, 0), 'plastic', white, bevel=1.4, segs=3)
-        cyl(2.8, 24, (sx * 13.2, 29.2, 0), 'plastic', white, axis='z', verts=16)
-        box((0.4, 20, 24), (sx * 16.1, 14, 0), 'plastic', 0xe8eef0)
+        cyl(2.8, 23.7, (sx * 13.2, 29.2, 0), 'plastic', white, axis='z', verts=16)
+        box((0.4, 20, 23.4), (sx * 16.15, 14, 0), 'plastic', 0xe8eef0)
 
 
 def shelf():
     """Low bookshelf run under the road, canonical 30 across x 24 along, top 40; open on +-x."""
     wood = 0xf2e3c8
     box((30, 1.6, 24), (0, 39.2, 0), 'wood', wood, bevel=0.3)
-    box((30, 1.4, 24), (0, 20, 0), 'wood', wood, bevel=0.2)
-    box((30, 1.4, 24), (0, 1.2, 0), 'wood', wood, bevel=0.2)
+    box((29.2, 1.4, 21.6), (0, 20, 0), 'wood', wood, bevel=0.2)
+    box((29.2, 1.4, 21.6), (0, 1.2, 0), 'wood', wood, bevel=0.2)
     for sz in (-1, 1):
-        box((30, 40, 1.4), (0, 20, sz * 11.3), 'wood', 0xe6d2b0, bevel=0.2)
-    box((1, 40, 24), (0, 20, 0), 'wood', 0xd9c39c)
+        box((29.6, 38.2, 1.4), (0, 19.3, sz * 11.3), 'wood', 0xe6d2b0, bevel=0.2)
+    box((1, 37.6, 23.4), (0, 19.6, 0), 'wood', 0xd9c39c)
     rnd = random.Random(11)
     for sx in (-1, 1):
         for y in (2, 20.8):
@@ -313,7 +313,7 @@ def bookcase():
     for sx in (-1, 1):
         box((1.8, 74, 20), (sx * 20, 37, 0), 'wood', wood, bevel=0.4)
     for k in range(5):
-        box((40, 1.8, 20), (0, 0.9 + k * 17.6, 0), 'wood', 0xc98a52, bevel=0.3)
+        box((38.0, 1.8, 19.4), (0, 0.9 + k * 17.6, -0.1), 'wood', 0xc98a52, bevel=0.3)
     box((44, 2.4, 22), (0, 74.4, 0.5), 'wood', wood, bevel=0.6)
     rnd = random.Random(21)
     for k in range(4):
@@ -437,7 +437,7 @@ def workbench():
 
 def can(x, y, z, c, r=3.2, h=7):
     cyl(r, h, (x, y + h / 2, z), 'metal', 0xc9ced6, verts=14)
-    cyl(r + 0.06, h * 0.55, (x, y + h / 2, z), 'matte', c, verts=14)
+    cyl(r + 0.16, h * 0.55, (x, y + h / 2, z), 'matte', c, verts=14)
 
 
 def garage_shelf():
@@ -448,13 +448,13 @@ def garage_shelf():
             box((1.4, 72, 1.4), (sx * 24.3, 36, sz * 8.3), 'metal', grey)
     for k in range(4):
         y = 4 + k * 22
-        box((50, 1.0, 18), (0, y, 0), 'metal', 0x9aa4ae, bevel=0.2)
+        box((47.8, 1.0, 17.2), (0, y, 0), 'metal', 0x9aa4ae, bevel=0.2)
     box((16, 12, 14), (-14, 10.5, 0), 'matte', 0xc99a5e, bevel=0.3)
     box((16, 0.6, 14.2), (-14, 16.6, 0), 'matte', 0xd8c08a)
     box((14, 10, 12), (8, 31.5, 0), 'matte', 0xb98a52, bevel=0.3)
     box((1.6, 10.2, 12.2), (8, 31.5, 0), 'matte', 0xe8dcc0)
     for i, c in enumerate((0xd8342c, 0x3fa9ff, 0x4fd16a)):
-        can(-16 + i * 8, 26.5, 2, c)
+        can(-21 + i * 7, 26.5, 2, c)
     box((18, 14, 14), (12, 55, 0), 'plastic', 0x2f6ad8, bevel=0.6)
     box((19, 1.6, 15), (12, 62.6, 0), 'plastic', 0xffc93c, bevel=0.4)
     can(-12, 48.5, 2, 0xffd23f, r=4, h=9)
@@ -462,7 +462,7 @@ def garage_shelf():
 
 def boxes():
     """A stack of taped cardboard boxes (attic and garage clutter)."""
-    for (x, y, z, sx, sy, sz, ry) in ((0, 0, 0, 22, 16, 18, 0.1), (13, 0, 8, 16, 12, 14, -0.3), (1, 16, -1, 18, 12, 15, 0.35)):
+    for (x, y, z, sx, sy, sz, ry) in ((0, 0, 0, 22, 16, 18, 0.1), (13, 0, 8, 16, 12, 14, -0.3), (1, 16.3, -1, 18, 12, 15, 0.35)):
         o = box((sx, sy, sz), (x, y + sy / 2, z), 'matte', 0xc99a5e, bevel=0.25, ry=ry)
         t = box((3, 0.3, sz + 0.1), (x, y + sy + 0.12, z), 'matte', 0xe6d7b0, ry=ry)
         bpy.ops.object.select_all(action='DESELECT')
@@ -472,7 +472,7 @@ def trunk():
     """Steamer trunk with a domed lid, leather straps, brass corners and a latch."""
     brown = 0x6e4024
     box((36, 18, 20), (0, 9, 0), 'wood', brown, bevel=0.6)
-    o = cyl(10, 36, (0, 18, 0), 'wood', 0x7a4a2c, axis='x', verts=24)
+    o = cyl(10, 36.5, (0, 18, 0), 'wood', 0x7a4a2c, axis='x', verts=24)
     o.scale = (0.45, 1, 1)
     for x in (-10, 10):
         box((3, 18.4, 20.4), (x, 9, 0), 'fabric', 0x3a2416)
@@ -494,7 +494,7 @@ def castle():
         for m in range(6):
             a = m * math.pi / 3
             box((3, 3.6, 3), (x + math.cos(a) * 6, 41.8, z + math.sin(a) * 6), 'plastic', cols[(i + 2) % 6], bevel=0.4)
-        cyl(8.2, 14, (x, 47, z), 'plastic', 0xe8352c, verts=20, r2=0.4)
+        cyl(8.2, 14, (x, 47.4, z), 'plastic', 0xe8352c, verts=20, r2=0.4)
         rod((x, 54, z), (x, 61, z), 0.3, 'metal', 0xc9ced6, verts=6)
         box((4.4, 2.6, 0.3), (x + 2.2, 59.6, z), 'matte', cols[(i + 4) % 6])
     for (cx, cz, sx, sz) in ((0, -22, 30, 6), (0, 22, 30, 6), (-22, 0, 6, 30), (22, 0, 6, 30)):

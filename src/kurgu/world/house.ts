@@ -205,7 +205,7 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
         group.add(t)
       }
       const p = new Placer(batches, side < 0 ? lay.x0 : lay.x1, 0, cz, 0)
-      p.part('matte', BOX(), SKIRT, -side * 0.6, 2.4, 0, 1.4, 4.8, D)
+      p.part('matte', BOX(), SKIRT, -side * 0.75, 2.45, 0, 1.3, 4.8, D)
       if (garden) addHedge(batches, side < 0 ? lay.x0 + 8 : lay.x1 - 8, room)
     }
     // End walls and partitions.
@@ -279,8 +279,8 @@ function endWall(lay: HouseLayout, z: number, facing: number, tex: THREE.CanvasT
   wall.position.set((lay.x0 + lay.x1) / 2, h / 2, z)
   wall.rotation.y = facing > 0 ? 0 : Math.PI
   const p = new Placer(batches, (lay.x0 + lay.x1) / 2, 0, z + facing * 0.6, 0)
-  p.part('matte', BOX(), SKIRT, 0, 2.4, 0, W, 4.8, 1.4)
-  if (h > 50) p.part('wood', RBOX(0.2), 0xfffaf0, 0, h - 2, facing, W, 4, 3.2)
+  p.part('matte', BOX(), SKIRT, 0, 2.4, facing * 0.15, W - 2.8, 4.7, 1.3)
+  if (h > 50) p.part('wood', RBOX(0.2), 0xfffaf0, 0, h - 2.1, facing * 1.25, W - 7.2, 3.8, 3.3)
   return wall
 }
 
@@ -314,17 +314,15 @@ function partition(lay: HouseLayout, dx: number, z: number, texA: THREE.CanvasTe
     }
   }
   const p = new Placer(batches, dx, 0, z, 0)
-  // Jambs and head: the wall's own thickness, painted, inside the opening.
-  for (const side of [-1, 1]) p.part('matte', BOX(), 0xf3ead8, side * (DOOR_W / 2 + 0.3), DOOR_H / 2, 0, 0.6, DOOR_H, WALL_HALF * 2)
-  p.part('matte', BOX(), 0xf3ead8, 0, DOOR_H + 0.3, 0, DOOR_W, 0.6, WALL_HALF * 2)
   // Casings proud of both faces.
   for (const side of [-1, 1]) p.part('wood', RBOX(0.2), 0xfff8ee, side * (DOOR_W / 2 + 1.6), DOOR_H / 2, 0, 3.2, DOOR_H + 3, WALL_HALF * 2 + 1.6)
   p.part('wood', RBOX(0.2), 0xfff8ee, 0, DOOR_H + 1.6, 0, DOOR_W + 6.4, 3.2, WALL_HALF * 2 + 1.6)
   for (const f of [-1, 1]) {
     const zz = f * (WALL_HALF + 0.6)
-    if (left > 0) p.part('matte', BOX(), SKIRT, -(DOOR_W / 2 + left / 2), 2.4, zz, left, 4.8, 1.4)
-    if (right > 0) p.part('matte', BOX(), SKIRT, DOOR_W / 2 + right / 2, 2.4, zz, right, 4.8, 1.4)
-    p.part('wood', RBOX(0.2), 0xfffaf0, 0, h - 2, f * (WALL_HALF + 1.4), lay.x1 - lay.x0, 4, 3.2)
+    // Skirting from the casing to just short of the side walls' skirting.
+    if (left > 3.4) p.part('matte', BOX(), SKIRT, -(DOOR_W / 2 + 3.2 + (left - 4.8) / 2), 2.4, zz, left - 4.8, 4.7, 1.3)
+    if (right > 3.4) p.part('matte', BOX(), SKIRT, DOOR_W / 2 + 3.2 + (right - 4.8) / 2, 2.4, zz, right - 4.8, 4.7, 1.3)
+    p.part('wood', RBOX(0.2), 0xfffaf0, 0, h - 2.1, f * (WALL_HALF + 1.75), lay.x1 - lay.x0 - 7.2, 3.8, 3.3)
   }
   return g
 }
@@ -364,14 +362,14 @@ function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number
   // Frame, cross bars, sill (local x along the wall, z out of the wall).
   p.part('wood', RBOX(0.25), 0xffffff, 0, y + H / 2 + 1.5, 0, W + 6, 3, 3)
   p.part('wood', RBOX(0.25), 0xffffff, 0, y - H / 2 - 1.5, 1.5, W + 10, 3, 6)
-  for (const sx of [-1, 1]) p.part('wood', RBOX(0.25), 0xffffff, sx * (W / 2 + 1.5), y, 0, 3, H + 6, 3)
+  for (const sx of [-1, 1]) p.part('wood', RBOX(0.25), 0xffffff, sx * (W / 2 + 1.5), y, -0.15, 3, H + 2.8, 2.7)
   p.part('wood', BOX(), 0xffffff, 0, y, 0.4, 1.6, H, 1.2)
   p.part('wood', BOX(), 0xffffff, 0, y + 6, 0.4, W, 1.6, 1.2)
   // Curtains: soft folds hanging either side, a rod across.
   p.part('metal', CYL(10), 0xd9b36a, 0, y + H / 2 + 7, 4, 1.2, W + 44, 1.2, 0, 0, Math.PI / 2)
   for (const sx of [-1, 1]) {
     for (let k = 0; k < 4; k++) {
-      p.part('fabric', CYL(12), curtain, sx * (W / 2 + 6 + k * 3.2), y - 4, 4 + (k % 2) * 0.8, 4.2, H + 26, 3.4)
+      p.part('fabric', CYL(12), curtain, sx * (W / 2 + 6 + k * 3.2), y - 4 - k * 0.35, 4 + (k % 2) * 0.8, 4.2, H + 26, 3.4)
     }
   }
   // Two crossed soft shafts from the window down into the room.

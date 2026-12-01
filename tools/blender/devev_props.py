@@ -185,7 +185,7 @@ def brick():
     cube((10, 10, 8), (0, 0, 4), 'plastic.tint', 0xffffff, bevel=0.55, segs=3)
     for x in (-2.5, 2.5):
         for y in (-2.5, 2.5):
-            cyl(1.55, 1.3, (x, y, 8.6), 'plastic.tint', 0xffffff, verts=18, bevel=0.22, segs=2)
+            cyl(1.55, 1.9, (x, y, 8.3), 'plastic.tint', 0xffffff, verts=18, bevel=0.22, segs=2)
 
 
 def letter_block():
@@ -322,7 +322,7 @@ def paint_can():
     cyl(5.0, 12, (0, 0, 6.2), 'metal', 0xd4d8de, verts=40)
     for z in (0.35, 12.0):
         torus(5.0, 0.38, (0, 0, z), 'metal', 0xc0c5cc, maj=40, mn=8)
-    cyl(5.06, 6.4, (0, 0, 6.2), 'matte.tint', 0xffffff, verts=40)
+    cyl(5.16, 6.4, (0, 0, 6.2), 'matte.tint', 0xffffff, verts=40)
     cyl(4.4, 0.4, (0, 0, 12.25), 'metal', 0xb8bec8, verts=40)
     bpy.ops.mesh.primitive_torus_add(major_radius=5.6, minor_radius=0.18, major_segments=40, minor_segments=6, location=(0, 0, 12.0), rotation=(math.pi / 2, 0, 0))
     h = active()

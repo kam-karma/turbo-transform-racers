@@ -8,10 +8,11 @@
 import * as THREE from 'three'
 import type { LabelRange } from './batch'
 
-export interface OverlapHit { readonly a: string; readonly b: string; readonly area: number; readonly at: readonly [number, number, number]; readonly n: readonly [number, number, number] }
+export interface OverlapHit { readonly a: string; readonly b: string; readonly area: number; readonly at: readonly [number, number, number]; readonly atB: readonly [number, number, number]; readonly n: readonly [number, number, number] }
 
 interface Tri { readonly p: Float64Array; readonly n: THREE.Vector3; readonly d: number; readonly owner: string; readonly area: number }
 
+const IDENTITY = new THREE.Matrix4()
 const va = new THREE.Vector3()
 const vb = new THREE.Vector3()
 const vc = new THREE.Vector3()
@@ -50,6 +51,8 @@ function collect(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => string, minAr
     for (let k = 0; k < count; k++) {
       if (o instanceof THREE.InstancedMesh) {
         o.getMatrixAt(k, inst)
+        // Instances not placed yet (identity) or hidden (zero scale) are not on screen.
+        if (inst.equals(IDENTITY) || inst.determinant() === 0) continue
         full.multiplyMatrices(o.matrixWorld, inst)
       } else full.copy(o.matrixWorld)
       for (let t = 0; t < triCount; t++) {
@@ -194,8 +197,9 @@ export function auditOverlaps(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => 
           const prev = best.get(key)
           const c = (t: Float64Array, i: number): number => Math.round(((t[i] + t[i + 3] + t[i + 6]) / 3) * 10) / 10
           const at: [number, number, number] = [c(A.p, 0), c(A.p, 1), c(A.p, 2)]
+          const atB: [number, number, number] = [c(B.p, 0), c(B.p, 1), c(B.p, 2)]
           const n: [number, number, number] = [Math.round(A.n.x * 100) / 100, Math.round(A.n.y * 100) / 100, Math.round(A.n.z * 100) / 100]
-          if (prev === undefined) best.set(key, { a, b, area, at, n })
+          if (prev === undefined) best.set(key, { a, b, area, at, atB, n })
           else best.set(key, { ...prev, area: prev.area + area })
         }
       }
