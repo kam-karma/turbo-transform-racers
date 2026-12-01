@@ -31,7 +31,7 @@ export const DEVEV_1 = kurguTrack('devev1', 'Oyuncak Odası', [
   { len: 80, surface: 'road' },
   { len: 220, surface: 'road', turn: -180, coins: { n: 8, d: -3 }, obs: [[120, 0, 'ball']] },
   { len: 120, surface: 'road', obs: [[50, 3, 'domino'], [90, -3, 'domino']] },
-  { len: 60, surface: 'climb', pitchTo: 30, width: 12 },
+  { len: 60, surface: 'climb', pitchTo: 30 },
   { len: 50, surface: 'road', pitchTo: 0, under: 'box' },
   { len: 80, surface: 'road', under: 'shelf' },
   { len: 110, surface: 'road', turn: 90, pitchTo: -8 },

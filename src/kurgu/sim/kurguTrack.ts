@@ -165,6 +165,8 @@ export interface KurguTrack {
   gateAt(s: number): GateDef | null
   /** 0..1 how far the detour lane has swung away from the main lane at s (eased in and out). */
   altBlend(gate: GateDef, s: number): number
+  /** Metres over which the detour lane swings out before the gate (and back in after it). */
+  blendM(gate: GateDef): number
   /** First pickup row at or after s. */
   rowIndexAfter(s: number): number
 }
@@ -180,6 +182,7 @@ export function buildKurguTrack(def: KurguTrackDef): KurguTrack {
     sections: def.sections.map((sec) => (sec.surface === 'gap' || sec.surface === 'water' ? { ...sec, surface: 'road' as const } : sec)),
   }
   const alt = buildTrack(altDef)
+  const blendM = (g: GateDef): number => Math.min(EASE_M, (g.s1 - g.s0) / 2 + 8)
   const smooth = (u: number): number => {
     const c = Math.max(0, Math.min(1, u))
     return c * c * (3 - 2 * c)
@@ -197,9 +200,10 @@ export function buildKurguTrack(def: KurguTrackDef): KurguTrack {
     gateAt: (s) => def.gates.find((g) => s >= g.s0 && s < g.s1) ?? null,
     altBlend: (g, s) => {
       // The detour leaves before the gate and comes back after it.
-      const e = Math.min(EASE_M, (g.s1 - g.s0) / 2 + 8)
+      const e = blendM(g)
       return Math.min(smooth((s - (g.s0 - e)) / e), smooth((g.s1 + e - s) / e))
     },
+    blendM,
     rowIndexAfter: (s) => {
       const i = def.rows.findIndex((r) => r.s >= s)
       return i < 0 ? def.rows.length : i

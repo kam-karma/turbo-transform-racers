@@ -22,11 +22,11 @@ export const DEVEV_2 = kurguTrack('devev2', 'Mutfak Macerası', [
   // Kitchen (right-first)
   { len: 60, surface: 'road', zone: 'mutfak' },
   { len: 110, surface: 'road', turn: -90, coins: { n: 4, d: 0 } },
-  { len: 60, surface: 'climb', pitchTo: 32, width: 12 },
+  { len: 60, surface: 'climb', pitchTo: 32 },
   { len: 60, surface: 'road', pitchTo: 0, under: 'counter' },
   { len: 220, surface: 'road', turn: 180, under: 'counter', row: 'float|propeller|rocket', rowAt: 60, coins: { n: 6, d: 3 } },
   { len: 60, surface: 'road', under: 'counter', hidden: { at: 30, d: 5.5, part: 'propeller' } },
-  { len: 90, surface: 'water', under: 'sink', width: 15 },
+  { len: 90, surface: 'water', under: 'sink' },
   { len: 80, surface: 'road', under: 'counter', coins: { n: 3, d: 0 } },
   { len: 70, surface: 'road', pitchTo: 5, ramp: true, under: 'counter' },
   { len: 220, surface: 'road', turn: -180, pitchTo: -3, row: 'wing|drill|magnet', rowAt: 40, coins: { n: 6, d: 0 } },
