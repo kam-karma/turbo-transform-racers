@@ -83,8 +83,14 @@ float kGlassy = 0.0;
 {
   vec3 kLin = diffuseColor.rgb;
   vec3 kHsv = kHsvOf(kLin);
+#ifdef USE_MAP
   float kMask = kBodyMask(kHsv);
   float kShade = kShadeOf(kHsv);
+#else
+  // Kit cars: untextured paint is all paint (livery is its own 'detail-*' material).
+  float kMask = 1.0;
+  float kShade = 1.0;
+#endif
   vec3 kQ = (vKPos - uBoxMin) / uBoxSize;
   vec3 kRb = pow(kHsv2Rgb(vec3(fract(kQ.z * 0.85 + kQ.y * 0.35 + kQ.x * 0.2), 0.72, 1.0)), vec3(2.2));
   vec3 kPaint = mix(uPaint, kRb, step(0.5, uRainbow));

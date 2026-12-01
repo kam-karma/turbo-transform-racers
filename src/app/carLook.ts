@@ -123,7 +123,7 @@ export function applyCarLook(root: THREE.Object3D, first: CarLook): CarLookHandl
     const body = bodyColor(look, dress.factory)
     const wheels = mods.wheels
     if (wheels !== undefined && str(wheels.value.part, 'wheel-standart') !== 'wheel-standart') {
-      later(gen, fitWheels(car.id, box, str(wheels.value.part, ''), num(wheels.value.rim, 0xd8dde6), num(wheels.value.tire, 0x2a2c34), num(wheels.value.size, 1)))
+      later(gen, fitWheels(root, car.id, box, str(wheels.value.part, ''), num(wheels.value.rim, 0xd8dde6), num(wheels.value.tire, 0x2a2c34), num(wheels.value.size, 1)))
     }
     const spoiler = mods.spoiler
     if (spoiler !== undefined && str(spoiler.value.part, 'none') !== 'none') {

@@ -48,6 +48,19 @@ for f in files:
             wheels.append({
                 'x': round(sx * outer / W, 4), 'y': round(r / H, 4), 'z': round(((z0 + z1) / 2 - gz0) / L, 4), 'r': round(r / L, 4),
             })
+    # kit cars (docs/cars/ARAC-KITI.md): exact numbers from the wheel nodes
+    nodes = {o.name.split('.')[0]: o for o in meshes if o.name.startswith('wheel_')}
+    if len(nodes) == 4:
+        wheels = []
+        for tag in ('wheel_RR', 'wheel_FR', 'wheel_RL', 'wheel_FL'):
+            o = nodes[tag]
+            ws = [o.matrix_world @ v.co for v in o.data.vertices]
+            c = o.matrix_world.translation
+            r = (max(p.z for p in ws) - min(p.z for p in ws)) / 2
+            outer = max(abs(p.x - cx) for p in ws)
+            sx = 1 if c.x > cx else -1
+            wheels.append({'x': round(sx * outer / W, 4), 'y': round((c.z - gy0) / H, 4),
+                           'z': round((-c.y - gz0) / L, 4), 'r': round(r / L, 4)})
     # spoiler mount: highest point of the rear 22 % near the centre line (trunk lid / tail)
     rear = [p for p in pts if p[2] < gz0 + 0.22 * L and abs(p[0] - cx) < 0.25 * W]
     hi = max(rear, key=lambda p: p[1]) if rear else (cx, gy1, gz0)

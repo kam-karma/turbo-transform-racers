@@ -35,6 +35,8 @@ export interface CarBody {
   readonly paint: THREE.MeshStandardMaterial
   readonly wheels: readonly WheelRig[]
   readonly fit: BodyFit
+  /** Rolling radius of the model's own wheels in world units (null: no wheel nodes). */
+  readonly wheelR: number | null
 }
 
 const fits = new WeakMap<THREE.Object3D, BodyFit>()
@@ -94,13 +96,18 @@ export function buildBody(src: THREE.Object3D | null, color: number, shadows: bo
     w.position.set(0, 0, 0)
     wheels.push({ holder, spinner, front: name[6] === 'F', side: name[7] === 'L' ? 1 : -1 })
   }
+  let wheelR: number | null = null
+  if (wheels.length > 0) {
+    const wb = new THREE.Box3().setFromObject(wheels[0].spinner)
+    if (!wb.isEmpty()) wheelR = (wb.max.y - wb.min.y) / 2
+  }
   const key = src ?? model
   let fit = fits.get(key)
   if (fit === undefined) {
     fit = measure(model)
     if (src !== null) fits.set(src, fit)
   }
-  return { model, paint, wheels, fit }
+  return { model, paint, wheels, fit, wheelR }
 }
 
 // --- fallback cartoon car -------------------------------------------------------------

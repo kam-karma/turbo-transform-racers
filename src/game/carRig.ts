@@ -30,6 +30,8 @@ export class FormRig {
   private readonly claws: THREE.Mesh
   private readonly tex: THREE.Texture
   private readonly wheelY: number[]
+  /** Metres -> wheel-holder units (kit models sit scaled inside their race wrapper). */
+  private readonly wheelUnit: number[]
 
   constructor(private readonly wheels: readonly WheelRig[], private readonly fit: BodyFit, shadows: boolean) {
     const kit = partsKit()
@@ -54,6 +56,10 @@ export class FormRig {
     this.treads = mesh(kit.treads, this.treadMat, PIVOT.treads)
     this.claws = mesh(kit.claws, this.mat, PIVOT.claws)
     this.wheelY = wheels.map((w) => w.holder.position.y)
+    this.wheelUnit = wheels.map((w) => {
+      const s = w.holder.parent?.getWorldScale(new THREE.Vector3()).y ?? 1
+      return s > 1e-6 ? 1 / s : 1
+    })
     // Fit the parts drawn for the rt40 onto this body: stretch along z, follow the roof line.
     const cz = fit.cz
     this.hull.position.z = cz
@@ -99,7 +105,7 @@ export class FormRig {
     this.wheels.forEach((w, i) => {
       w.holder.rotation.z = w.side * flat * (Math.PI / 2)
       w.holder.rotation.y = w.front ? steer * (1 - flat) : 0
-      w.holder.position.y = this.wheelY[i] + 0.14 * flat
+      w.holder.position.y = this.wheelY[i] + 0.14 * flat * this.wheelUnit[i]
       w.holder.scale.setScalar(Math.max(tiny, ws2))
       w.holder.visible = ws2 > 0.02
     })
