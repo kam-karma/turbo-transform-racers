@@ -91,7 +91,7 @@ function shootingStars(x: Ctx, w: number, h: number, c1: string, c2: string): vo
 /** Hot-rod flame tongues sweeping back from the right edge: ink outline, hot core, cooler tips. */
 function flames(x: Ctx, w: number, h: number, c1: string, c2: string, seed: number): void {
   const rand = rng(seed)
-  const n = 7
+  const n = 6
   const tongue = (yc: number, hw: number, tipX: number, tipY: number): (() => void) => () => {
     const midX = (w + tipX) / 2
     x.moveTo(w + 4, yc - hw)
@@ -103,15 +103,15 @@ function flames(x: Ctx, w: number, h: number, c1: string, c2: string, seed: numb
   const inner: (() => void)[] = []
   for (let i = 0; i < n; i++) {
     const yc = h * (0.14 + (0.72 * i) / (n - 1))
-    const hw = h * (0.085 + rand() * 0.03)
+    const hw = h * (0.11 + rand() * 0.035)
     const tipX = w * (0.04 + rand() * 0.42)
     const tipY = yc - h * (0.06 + rand() * 0.1)
     outer.push(tongue(yc, hw, tipX, tipY))
-    inner.push(tongue(yc + hw * 0.1, hw * 0.45, tipX + (w - tipX) * 0.38, tipY + hw * 0.3))
+    inner.push(tongue(yc + hw * 0.1, hw * 0.5, tipX + (w - tipX) * 0.3, tipY + hw * 0.3))
   }
   const grad = x.createLinearGradient(w, 0, w * 0.15, 0)
   grad.addColorStop(0, c2)
-  grad.addColorStop(0.35, c2)
+  grad.addColorStop(0.3, c1)
   grad.addColorStop(1, c1)
   x.lineJoin = 'round'
   x.strokeStyle = INK
@@ -127,8 +127,9 @@ function flames(x: Ctx, w: number, h: number, c1: string, c2: string, seed: numb
     t()
     x.fill()
   }
-  x.fillStyle = '#fff6d8'
-  x.globalAlpha = 0.85
+  // Hot core in the second colour.
+  x.fillStyle = c2
+  x.globalAlpha = 0.9
   for (const t of inner) {
     x.beginPath()
     t()
