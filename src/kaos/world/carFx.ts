@@ -144,8 +144,13 @@ export class CarFx {
         const w = 0.13 * (1 - q / TRAIL_N)
         const v = (r * TRAIL_N + q) * 2
         this.tPos.set([this.hist[p] + up.x * w, this.hist[p + 1] + up.y * w, this.hist[p + 2] + up.z * w, this.hist[p] - up.x * w, this.hist[p + 1] - up.y * w, this.hist[p + 2] - up.z * w], v * 3)
-        const cr = (side === 0 ? 1.0 : 0.6) * 2.6 * fade
-        this.tCol.set([col.r * cr, col.g * cr, col.b * cr, col.r * cr, col.g * cr, col.b * cr], v * 3)
+        // both tail lights alike; a white-hot head fading into the car's colour
+        const cr = 2.4 * fade
+        const hot = Math.max(0, 1 - q / 4) * 0.45
+        const tr = (col.r + (1 - col.r) * hot) * cr
+        const tg = (col.g + (1 - col.g) * hot) * cr
+        const tb = (col.b + (1 - col.b) * hot) * cr
+        this.tCol.set([tr, tg, tb, tr, tg, tb], v * 3)
       }
     }
   }

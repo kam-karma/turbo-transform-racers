@@ -27,26 +27,47 @@ const TOWER_R = 12
 /** Buildings keep this far from the landmark's axis (the perched dragon circles out to ~30 m). */
 export const LANDMARK_CLEAR = 42
 
+/**
+ * The tower: a two-step octagonal plinth, a shaft in three tapering tiers with ring
+ * platforms at the setbacks, eight glowing fins running up the edges, lit floor bands,
+ * the dragon's perch deck and a spire with rings and a beacon.
+ */
 function towerMesh(color: number, groundY: number): THREE.Mesh {
   const parts: THREE.BufferGeometry[] = []
-  const body = new THREE.CylinderGeometry(TOWER_R * 0.8, TOWER_R, TOWER_H, 8, 1)
-  body.translate(0, groundY + TOWER_H / 2, 0)
-  parts.push(paintGeo(body, 0x161a30, 0))
-  for (let k = 0; k < 7; k++) {
-    const y = groundY + 30 + k * 30
-    const r = TOWER_R * (1 - (y - groundY) / TOWER_H * 0.2) + 0.6
-    const ring = new THREE.TorusGeometry(r, 0.5, 6, 32)
-    ring.rotateX(Math.PI / 2)
-    ring.translate(0, y, 0)
-    parts.push(paintGeo(ring, color, 3))
+  const dark = 0x141830
+  const steel = 0x2a3050
+  const prism = (r0: number, r1: number, y0: number, y1: number, c: number, glow = 0, seg = 8): void => {
+    const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg, 1)
+    g.rotateY(Math.PI / seg)
+    g.translate(0, groundY + (y0 + y1) / 2, 0)
+    parts.push(paintGeo(g, c, glow))
   }
-  const spire = new THREE.ConeGeometry(TOWER_R * 0.5, 50, 8)
-  spire.translate(0, groundY + TOWER_H + 25, 0)
-  parts.push(paintGeo(spire, 0x161a30, 0))
-  const tip = new THREE.SphereGeometry(2.2, 12, 8)
-  tip.translate(0, groundY + TOWER_H + 52, 0)
-  parts.push(paintGeo(tip, 0xff3df2, 5))
-  // a ring platform for the dragon's head
+  // plinth
+  prism(TOWER_R * 2.1, TOWER_R * 2.0, 0, 6, dark)
+  prism(TOWER_R * 2.08, TOWER_R * 2.08, 5.6, 6.1, color, 2.2)
+  prism(TOWER_R * 1.6, TOWER_R * 1.5, 6, 16, steel)
+  // three tapering tiers with ring platforms where they step in
+  const tiers: readonly (readonly [number, number, number, number])[] = [[16, 92, 1.05, 0.95], [92, 160, 0.86, 0.78], [160, TOWER_H - 10, 0.7, 0.62]]
+  for (const [y0, y1, k0, k1] of tiers) {
+    prism(TOWER_R * k0, TOWER_R * k1, y0, y1, dark)
+    prism(TOWER_R * k0 + 1.6, TOWER_R * k0 + 1.4, y0 - 0.8, y0 + 0.4, steel)
+    prism(TOWER_R * k0 + 1.62, TOWER_R * k0 + 1.62, y0 + 0.4, y0 + 0.7, color, 3)
+    // lit floor bands: thin, dim, every 6 m
+    for (let y = y0 + 4; y < y1 - 2; y += 6) {
+      const k = k0 + ((k1 - k0) * (y - y0)) / (y1 - y0)
+      prism(TOWER_R * k + 0.06, TOWER_R * k + 0.06, y, y + 0.5, 0xffd9a0, 0.9)
+    }
+    // the eight fins: thin glowing blades on the corners
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2
+      const r = TOWER_R * (k0 + k1) * 0.5 + 0.4
+      const fin = new THREE.BoxGeometry(0.5, y1 - y0 - 2, 1.4)
+      fin.translate(r, groundY + (y0 + y1) / 2, 0)
+      fin.rotateY(a)
+      parts.push(paintGeo(fin, i % 2 === 0 ? color : 0xff3df2, 2.4))
+    }
+  }
+  // the dragon's perch deck, the spire, its rings and the beacon
   const deck = new THREE.CylinderGeometry(TOWER_R * 1.7, TOWER_R * 1.5, 3, 16)
   deck.translate(0, groundY + TOWER_H - 8, 0)
   parts.push(paintGeo(deck, 0x1d2240, 0))
@@ -54,6 +75,19 @@ function towerMesh(color: number, groundY: number): THREE.Mesh {
   deckGlow.rotateX(Math.PI / 2)
   deckGlow.translate(0, groundY + TOWER_H - 6.5, 0)
   parts.push(paintGeo(deckGlow, color, 3.5))
+  prism(TOWER_R * 0.62, TOWER_R * 0.5, TOWER_H - 10, TOWER_H + 4, steel)
+  const spire = new THREE.ConeGeometry(TOWER_R * 0.4, 50, 8)
+  spire.translate(0, groundY + TOWER_H + 29, 0)
+  parts.push(paintGeo(spire, dark, 0))
+  for (let k = 0; k < 4; k++) {
+    const ring = new THREE.TorusGeometry(TOWER_R * 0.4 * (1 - (k * 12 + 6) / 50) + 0.5, 0.25, 5, 24)
+    ring.rotateX(Math.PI / 2)
+    ring.translate(0, groundY + TOWER_H + 10 + k * 12, 0)
+    parts.push(paintGeo(ring, color, 3))
+  }
+  const tip = new THREE.SphereGeometry(2.2, 12, 8)
+  tip.translate(0, groundY + TOWER_H + 56, 0)
+  parts.push(paintGeo(tip, 0xff3df2, 5))
   const m = new THREE.Mesh(mergeGeometries(parts, false), neonMetal({ roughness: 0.3, metalness: 0.7 }))
   m.frustumCulled = false
   return m

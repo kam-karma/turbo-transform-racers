@@ -69,10 +69,17 @@ export class KaosFx {
   private readonly pv = new THREE.Vector3()
   private readonly c = new THREE.Color()
 
-  constructor(camera: THREE.PerspectiveCamera, particles: number) {
+  constructor(private readonly camera: THREE.PerspectiveCamera, particles: number) {
     this.cap = Math.round(700 * Math.max(0.3, particles))
-    const geo = new THREE.TetrahedronGeometry(0.22)
-    geo.scale(1, 0.35, 1.6)
+    // an irregular pentagonal plate: reads as a broken pane or panel chip as it tumbles
+    const geo = new THREE.CylinderGeometry(0.2, 0.26, 0.07, 5, 1)
+    const gp = geo.getAttribute('position')
+    for (let i = 0; i < gp.count; i++) {
+      const a = Math.atan2(gp.getZ(i), gp.getX(i))
+      const k = 0.75 + 0.5 * Math.abs(Math.sin(a * 2.3 + 0.7))
+      gp.setXYZ(i, gp.getX(i) * k, gp.getY(i), gp.getZ(i) * k * 1.5)
+    }
+    geo.computeVertexNormals()
     this.shards = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.6, 2.6) }), this.cap)
     this.shards.count = 0
     this.shards.frustumCulled = false
@@ -115,8 +122,11 @@ export class KaosFx {
       this.life.set([0, rnd(0.9, 1.6)], i * 2)
       this.floor[i] = floorY
       this.size[i] = rnd(0.5, 1.15)
-      this.c.copy(color).multiplyScalar(rnd(0.8, 1.4))
-      if (Math.random() < 0.15) this.c.lerp(WHITE, 0.5)
+      // most pieces glow in the prop's colour, some burn white-hot, a third are dark debris
+      const roll = Math.random()
+      if (roll < 0.32) this.c.copy(color).multiplyScalar(0.035).addScalar(0.02)
+      else this.c.copy(color).multiplyScalar(rnd(0.8, 1.4))
+      if (roll > 0.86) this.c.lerp(WHITE, 0.5)
       this.shards.setColorAt(i, this.c)
     }
     if (this.shards.instanceColor !== null) this.shards.instanceColor.needsUpdate = true
@@ -148,6 +158,9 @@ export class KaosFx {
   /** A soft flash of light at a point. */
   flash(at: THREE.Vector3, color: THREE.Color, size: number, life: number): void {
     const s = this.spec
+    // a flash right in front of the lens would fill the screen as a hard-edged square sprite
+    size = Math.min(size, this.camera.position.distanceTo(at) * 0.3)
+    if (size < 0.2) return
     s.x = at.x; s.y = at.y; s.z = at.z; s.vx = 0; s.vy = 0; s.vz = 0
     this.tint(color, 2.5)
     s.life = life; s.size0 = size; s.size1 = size * 1.8; s.alpha = 0.9; s.shape = SHAPE_GLOW; s.gravity = 0; s.drag = 0; s.rot = 0; s.spin = 0

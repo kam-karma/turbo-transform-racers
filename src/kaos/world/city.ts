@@ -195,7 +195,7 @@ void main() {
     if (kind > 0.5 && kind < 1.5) {
       // street-level shop fronts: glass, mullions, glowing signage, roll-down shutters
       float sh = vScale.y;
-      float y = vObj.y * sh + sh * 0.5;
+      float y = vObj.y * sh;
       float sign = smoothstep(sh - 1.5, sh - 1.45, y) * step(y, sh - 0.35);
       float r = h2(cell * vec2(1.0, 0.0) + seed);
       float shut = step(0.78, r);
@@ -210,7 +210,7 @@ void main() {
       col += sc * 0.25 * exp(-max(0.0, y - 0.1) * 0.9) * (1.0 - shut);
     } else if (kind > 1.5) {
       // mechanical crown: louvres and an LED band at the top
-      float y = vObj.y * vScale.y + vScale.y * 0.5;
+      float y = vObj.y * vScale.y;
       float louv = smoothstep(0.35, 0.5, fract(y * 3.0)) * 0.6 + 0.4;
       col = vec3(0.03, 0.03, 0.045) * louv + refl * 0.15;
       col += vCol * (smoothstep(vScale.y - 0.6, vScale.y - 0.45, y) * 2.6 + smoothstep(0.35, 0.2, y) * 0.8);
