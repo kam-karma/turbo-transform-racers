@@ -174,7 +174,7 @@ function hookPaint(mat: THREE.MeshStandardMaterial, u: PaintUniforms): void {
       .replace('#include <map_fragment>', `#include <map_fragment>\n${PAINT_FRAG}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${PAINT_FRAG_EMISSIVE}`)
   }
-  mat.customProgramCacheKey = () => 'kupa-paint-v2'
+  mat.customProgramCacheKey = () => 'kupa-paint-v4'
 }
 
 /** The game material for a role, built from the GLB's (map kept, roughness/normal maps dropped). */

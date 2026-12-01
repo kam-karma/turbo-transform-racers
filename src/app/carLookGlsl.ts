@@ -49,49 +49,41 @@ float kInside(vec2 uv) {
 }
 `
 
-/** After map_fragment: diffuseColor holds the (linear) texture colour. */
+/**
+ * After map_fragment: diffuseColor holds the (linear) texture colour. Branch-free on purpose:
+ * texture reads inside uniform branches miscompiled on ANGLE/D3D (the paint colour was lost).
+ */
 export const PAINT_FRAG = /* glsl */ `
 vec4 kDecal = vec4(0.0);
 {
-  vec3 lin = diffuseColor.rgb;
-  vec3 hsv = kRgb2Hsv(pow(max(lin, vec3(0.0)), vec3(1.0 / 2.2)));
-  float mask;
-  if (uWhite > 0.5) {
-    mask = (1.0 - smoothstep(0.12, 0.26, hsv.y)) * smoothstep(0.42, 0.6, hsv.z);
-  } else {
-    float dh = abs(fract(hsv.x - uBodyHsv.x + 0.5) - 0.5);
-    mask = (1.0 - smoothstep(0.055, 0.1, dh))
-      * smoothstep(0.3 * uBodyHsv.y, 0.55 * uBodyHsv.y, hsv.y)
-      * smoothstep(0.12 * uBodyHsv.z, 0.32 * uBodyHsv.z, hsv.z);
-  }
+  vec3 kLin = diffuseColor.rgb;
+  vec3 kHsv = kRgb2Hsv(pow(max(kLin, vec3(0.0)), vec3(1.0 / 2.2)));
+  float kWhiteMask = (1.0 - smoothstep(0.12, 0.26, kHsv.y)) * smoothstep(0.42, 0.6, kHsv.z);
+  float kDh = abs(fract(kHsv.x - uBodyHsv.x + 0.5) - 0.5);
+  float kHueMask = (1.0 - smoothstep(0.055, 0.1, kDh))
+    * smoothstep(0.3 * uBodyHsv.y, 0.55 * uBodyHsv.y, kHsv.y)
+    * smoothstep(0.12 * uBodyHsv.z, 0.32 * uBodyHsv.z, kHsv.z);
+  float kMask = mix(kHueMask, kWhiteMask, step(0.5, uWhite));
   // Keep a hint of the texture's shading (creases, panel gaps), drop the blotches.
-  float shade = mix(1.0, clamp(hsv.z / max(uBodyHsv.z, 0.05), 0.5, 1.1), 0.4);
-  vec3 q = (vKPos - uBoxMin) / uBoxSize;
-  vec3 paint = uPaint;
-  if (uRainbow > 0.5) {
-    vec3 rb = kHsv2Rgb(vec3(fract(q.z * 0.85 + q.y * 0.35 + q.x * 0.2), 0.72, 1.0));
-    paint = pow(rb, vec3(2.2));
-  }
-  diffuseColor.rgb = mix(lin, paint * shade, mask);
+  float kShade = mix(1.0, clamp(kHsv.z / max(uBodyHsv.z, 0.05), 0.5, 1.1), 0.4);
+  vec3 kQ = (vKPos - uBoxMin) / uBoxSize;
+  vec3 kRb = pow(kHsv2Rgb(vec3(fract(kQ.z * 0.85 + kQ.y * 0.35 + kQ.x * 0.2), 0.72, 1.0)), vec3(2.2));
+  vec3 kPaint = mix(uPaint, kRb, step(0.5, uRainbow));
+  vec3 kCol = mix(kLin, kPaint * kShade, kMask);
 
-  vec3 n = normalize(vKNrm);
-  if (uDecal.x > 0.5) {
-    float right = step(0.5, q.x);
-    vec2 uv = vec2((q.z - uSideRect.x) / (uSideRect.y - uSideRect.x), (q.y - uSideRect.z) / (uSideRect.w - uSideRect.z));
-    if (uDecal.w > 0.5 && right > 0.5) uv.x = 1.0 - uv.x;
-    float facing = n.x * (right * 2.0 - 1.0);
-    float w = smoothstep(0.28, 0.5, facing) * kInside(uv);
-    vec4 d = texture2D(uSideMap, clamp(uv, 0.002, 0.998));
-    kDecal = vec4(d.rgb, d.a * w);
-  }
-  if (uDecal.y > 0.5) {
-    vec2 uv = vec2((q.z - uTopRect.z) / (uTopRect.w - uTopRect.z), (q.x - uTopRect.x) / (uTopRect.y - uTopRect.x));
-    float w = smoothstep(0.3, 0.6, n.y) * kInside(uv);
-    vec4 d = texture2D(uTopMap, clamp(uv, 0.002, 0.998));
-    float a = d.a * w;
-    kDecal = vec4(mix(kDecal.rgb, d.rgb, a), a + kDecal.a * (1.0 - a));
-  }
-  diffuseColor.rgb = mix(diffuseColor.rgb, kDecal.rgb, kDecal.a);
+  vec3 kN = normalize(vKNrm);
+  float kRight = step(0.5, kQ.x);
+  vec2 kSideUv = vec2((kQ.z - uSideRect.x) / (uSideRect.y - uSideRect.x), (kQ.y - uSideRect.z) / (uSideRect.w - uSideRect.z));
+  kSideUv.x = mix(kSideUv.x, 1.0 - kSideUv.x, step(0.5, uDecal.w) * kRight);
+  vec4 kSide = texture2D(uSideMap, clamp(kSideUv, 0.002, 0.998));
+  kSide.a *= step(0.5, uDecal.x) * smoothstep(0.28, 0.5, kN.x * (kRight * 2.0 - 1.0)) * kInside(kSideUv);
+  vec2 kTopUv = vec2((kQ.z - uTopRect.z) / (uTopRect.w - uTopRect.z), (kQ.x - uTopRect.x) / (uTopRect.y - uTopRect.x));
+  vec4 kTop = texture2D(uTopMap, clamp(kTopUv, 0.002, 0.998));
+  kTop.a *= step(0.5, uDecal.y) * smoothstep(0.3, 0.6, kN.y) * kInside(kTopUv);
+  float kA = kTop.a + kSide.a * (1.0 - kTop.a);
+  vec3 kD = mix(kSide.rgb, kTop.rgb, kTop.a);
+  kDecal = vec4(kD, kA);
+  diffuseColor.rgb = mix(kCol, kD, kA);
 }
 `
 
