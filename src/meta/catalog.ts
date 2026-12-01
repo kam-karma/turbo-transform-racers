@@ -2,6 +2,7 @@
  * Cars, performance upgrades and (re-exported) visual mods — spec §10.
  * Pure data and lookups; prices follow spec §11.1.
  */
+import { L } from '../i18n'
 import type { CarDef, CarStats } from './cars'
 import type { ModDef } from './mods'
 
@@ -23,7 +24,12 @@ export { CARS, STARTER_CAR, carById } from './cars'
 
 export type PerfId = 'engine' | 'nitro' | 'handling'
 export const PERF_IDS: readonly PerfId[] = ['engine', 'nitro', 'handling']
-export const PERF_NAMES: Readonly<Record<PerfId, string>> = { engine: 'Motor', nitro: 'Nitro', handling: 'Yol Tutuş' }
+/** Upgrade names (getters: L() runs when read). */
+export const PERF_NAMES: Readonly<Record<PerfId, string>> = {
+  get engine() { return L('Motor', 'Engine') },
+  get nitro() { return L('Nitro', 'Nitro') },
+  get handling() { return L('Yol Tutuş', 'Handling') },
+}
 /** Which car stat each upgrade raises. */
 export const PERF_STAT: Readonly<Record<PerfId, keyof CarStats>> = { engine: 'speed', nitro: 'accel', handling: 'handling' }
 /** Gold for level 1..5 of each upgrade, per car. */

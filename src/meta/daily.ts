@@ -5,6 +5,7 @@
  * App usage: at boot and when the day may have changed, `store.update(s => ensureDaily(s, dayKey(new Date())))`.
  * Race results already feed tasks through rewards.applyRaceResult.
  */
+import { L } from '../i18n'
 import { MODS, isForSale, type CarId } from './catalog'
 import { cupUnlocked, raceUnlocked } from './progress'
 import { CUPS, type WorldId } from './cups'
@@ -29,6 +30,7 @@ export interface DailyEvent {
 
 interface TaskDef {
   readonly id: string
+  /** A getter: L() runs when the label is shown. */
   readonly label: string
   readonly goal: number
   readonly count: (e: DailyEvent) => number
@@ -39,33 +41,33 @@ const finish = (): number => 1
 const inWorld = (w: WorldId) => (e: DailyEvent): number => (e.world === w ? 1 : 0)
 
 export const DAILY_POOL: readonly TaskDef[] = [
-  { id: 'yaris3', label: '3 yarış bitir', goal: 3, count: finish },
-  { id: 'yaris5', label: '5 yarış bitir', goal: 5, count: finish },
-  { id: 'birinci1', label: 'Bir yarışı birinci bitir', goal: 1, count: (e) => (e.place === 1 ? 1 : 0) },
-  { id: 'birinci3', label: '3 yarışı birinci bitir', goal: 3, count: (e) => (e.place === 1 ? 1 : 0) },
-  { id: 'podyum3', label: '3 kez ilk üçe gir', goal: 3, count: (e) => (e.place <= 3 ? 1 : 0) },
-  { id: 'yildiz3', label: '3 yıldız kazan', goal: 3, count: (e) => e.stars },
-  { id: 'yildiz6', label: '6 yıldız kazan', goal: 6, count: (e) => e.stars },
-  { id: 'altin100', label: 'Pistte 100 altın topla', goal: 100, count: (e) => e.coins },
-  { id: 'altin250', label: 'Pistte 250 altın topla', goal: 250, count: (e) => e.coins },
-  { id: 'adalar2', label: "Uçan Adalar'da 2 yarış bitir", goal: 2, count: inWorld('adalar') },
+  { id: 'yaris3', get label() { return L('3 yarış bitir', 'Finish 3 races') }, goal: 3, count: finish },
+  { id: 'yaris5', get label() { return L('5 yarış bitir', 'Finish 5 races') }, goal: 5, count: finish },
+  { id: 'birinci1', get label() { return L('Bir yarışı birinci bitir', 'Win a race') }, goal: 1, count: (e) => (e.place === 1 ? 1 : 0) },
+  { id: 'birinci3', get label() { return L('3 yarışı birinci bitir', 'Win 3 races') }, goal: 3, count: (e) => (e.place === 1 ? 1 : 0) },
+  { id: 'podyum3', get label() { return L('3 kez ilk üçe gir', 'Finish top 3 three times') }, goal: 3, count: (e) => (e.place <= 3 ? 1 : 0) },
+  { id: 'yildiz3', get label() { return L('3 yıldız kazan', 'Earn 3 stars') }, goal: 3, count: (e) => e.stars },
+  { id: 'yildiz6', get label() { return L('6 yıldız kazan', 'Earn 6 stars') }, goal: 6, count: (e) => e.stars },
+  { id: 'altin100', get label() { return L('Pistte 100 altın topla', 'Grab 100 gold on the track') }, goal: 100, count: (e) => e.coins },
+  { id: 'altin250', get label() { return L('Pistte 250 altın topla', 'Grab 250 gold on the track') }, goal: 250, count: (e) => e.coins },
+  { id: 'adalar2', get label() { return L("Uçan Adalar'da 2 yarış bitir", 'Finish 2 races in Sky Islands') }, goal: 2, count: inWorld('adalar') },
   {
     id: 'devev2',
-    label: "Dev Ev'de 2 yarış bitir",
+    get label() { return L("Dev Ev'de 2 yarış bitir", 'Finish 2 races in Giant House') },
     goal: 2,
     count: inWorld('dev-ev'),
     available: (s) => cupUnlocked(s, 'dev-ev-bronz'),
   },
   {
     id: 'neon2',
-    label: "Neon Şehir'de 2 yarış bitir",
+    get label() { return L("Neon Şehir'de 2 yarış bitir", 'Finish 2 races in Neon City') },
     goal: 2,
     count: inWorld('neon'),
     available: (s) => cupUnlocked(s, 'neon-bronz'),
   },
   {
     id: 'boss1',
-    label: 'Bir boss yarışı bitir',
+    get label() { return L('Bir boss yarışı bitir', 'Finish a boss race') },
     goal: 1,
     count: (e) => (e.boss === true ? 1 : 0),
     available: (s) => CUPS.some((c) => raceUnlocked(s, c.races[c.races.length - 1]!)),
@@ -81,7 +83,7 @@ export function dayKey(date: Date): string {
 }
 
 export function taskLabel(id: string): string {
-  return TASK_BY_ID.get(id)?.label ?? 'Görev'
+  return TASK_BY_ID.get(id)?.label ?? L('Görev', 'Task')
 }
 
 /** The day's 3 tasks, seeded by the date; tasks for still-locked worlds are left out. */
@@ -163,14 +165,14 @@ export function openChest(save: SaveData, now: number, rng: () => number = Math.
   return mod === undefined ? { ok: true, save: next, gold } : { ok: true, save: next, gold, mod }
 }
 
-/** "3 sa 12 dk", "12 dk", "45 sn". */
+/** "3 sa 12 dk" / "3h 12m", "12 dk" / "12m", "45 sn" / "45s". */
 export function formatDuration(ms: number): string {
   const secs = Math.max(0, Math.ceil(ms / 1000))
   const h = Math.floor(secs / 3600)
   const m = Math.floor((secs % 3600) / 60)
-  if (h > 0) return m > 0 ? `${h} sa ${m} dk` : `${h} sa`
-  if (m > 0) return `${m} dk`
-  return `${secs} sn`
+  if (h > 0) return m > 0 ? L(`${h} sa ${m} dk`, `${h}h ${m}m`) : L(`${h} sa`, `${h}h`)
+  if (m > 0) return L(`${m} dk`, `${m}m`)
+  return L(`${secs} sn`, `${secs}s`)
 }
 
 // ── Rewarded offers with daily limits ───────────────────────────────────────

@@ -6,6 +6,7 @@
  *  - A world's Gümüş opens after its Bronz boss; Altın after its Gümüş boss.
  *  - Inside a cup: race N+1 opens when race N is finished; the boss when all 5 are finished.
  */
+import { L } from '../i18n'
 import { CARS } from './catalog'
 import { CUPS, TIERS, WORLD_INFO, cupById, cupsOfWorld, type CupDef, type CupId, type RaceDef, type WorldId } from './cups'
 import { DEV_EV_RACES_GATE, NEON_STAR_GATE, worldGates } from './economy'
@@ -13,7 +14,7 @@ import type { SaveData } from './save'
 
 export interface Goal {
   readonly kind: 'car' | 'cup' | 'boss'
-  /** Short Turkish line for the "az kaldı" bar. */
+  /** Short line for the "az kaldı" (almost there) bar. */
   readonly label: string
   /** 0..1 */
   readonly progress: number
@@ -31,6 +32,10 @@ export interface CupProgress {
 }
 
 const RACES_BEFORE_BOSS = 5
+
+/** "1 race" / "3 races". */
+const racesEn = (n: number): string => `${n} ${n === 1 ? 'race' : 'races'}`
+const starsEn = (n: number): string => `${n} ${n === 1 ? 'star' : 'stars'}`
 
 export function totalStars(save: SaveData): number {
   let n = 0
@@ -60,18 +65,19 @@ export function cupUnlocked(save: SaveData, cupId: CupId): boolean {
   return save.bossBeaten['dev-ev-bronz'] === true || totalStars(save) >= NEON_STAR_GATE
 }
 
-/** Turkish reason a cup is locked, or null when it is open. */
+/** Why a cup is locked, or null when it is open. */
 export function cupLockReason(save: SaveData, cupId: CupId): string | null {
   if (cupUnlocked(save, cupId)) return null
   const cup = cupById(cupId)
-  if (cup === undefined) return 'Bu kupa bulunamadı'
+  if (cup === undefined) return L('Bu kupa bulunamadı', 'Cup not found')
   const before = previousCup(cup)
-  if (before !== undefined) return `${before.name} boss'unu yen`
+  if (before !== undefined) return L(`${before.name} boss'unu yen`, `Beat the ${before.name} boss`)
   if (cup.world === 'dev-ev') {
     const left = Math.max(1, DEV_EV_RACES_GATE - save.racesDone)
-    return `${left} yarış daha bitir`
+    return L(`${left} yarış daha bitir`, `Finish ${racesEn(left)} more`)
   }
-  return `${WORLD_INFO['dev-ev'].bossName} boss'unu yen ya da ${NEON_STAR_GATE} yıldız topla`
+  const boss = WORLD_INFO['dev-ev'].bossName
+  return L(`${boss} boss'unu yen ya da ${NEON_STAR_GATE} yıldız topla`, `Beat the ${boss} or collect ${NEON_STAR_GATE} stars`)
 }
 
 function finishedInCup(save: SaveData, cup: CupDef): number {
@@ -139,7 +145,8 @@ function carGoal(save: SaveData): Goal | null {
   )[0]
   if (next === undefined) return null
   const progress = Math.min(1, save.gold / next.price)
-  const label = progress >= 1 ? `${next.name} seni bekliyor!` : `${next.name}: %${Math.floor(progress * 100)}`
+  const pct = Math.floor(progress * 100)
+  const label = progress >= 1 ? L(`${next.name} seni bekliyor!`, `${next.name} is waiting for you!`) : L(`${next.name}: %${pct}`, `${next.name}: ${pct}%`)
   return { kind: 'car', label, progress, id: next.id }
 }
 
@@ -147,7 +154,8 @@ function bossGoals(save: SaveData): Goal[] {
   return CUPS.filter((c) => cupUnlocked(save, c.id) && save.bossBeaten[c.id] !== true).map((cup) => {
     const done = finishedInCup(save, cup)
     const left = RACES_BEFORE_BOSS - done
-    const label = left <= 0 ? `${WORLD_INFO[cup.world].bossName} seni bekliyor!` : `Boss'a ${left} yarış kaldı`
+    const boss = WORLD_INFO[cup.world].bossName
+    const label = left <= 0 ? L(`${boss} seni bekliyor!`, `${boss} is waiting for you!`) : L(`Boss'a ${left} yarış kaldı`, `${racesEn(left)} to the boss`)
     return { kind: 'boss', label, progress: Math.min(1, done / RACES_BEFORE_BOSS), id: cup.id }
   })
 }
@@ -158,7 +166,7 @@ function cupGoals(save: SaveData): Goal[] {
     const left = DEV_EV_RACES_GATE - save.racesDone
     out.push({
       kind: 'cup',
-      label: `${WORLD_INFO['dev-ev'].name}'e ${left} yarış kaldı`,
+      label: L(`${WORLD_INFO['dev-ev'].name}'e ${left} yarış kaldı`, `${racesEn(left)} to ${WORLD_INFO['dev-ev'].name}`),
       progress: Math.min(1, save.racesDone / DEV_EV_RACES_GATE),
       id: 'dev-ev-bronz',
     })
@@ -167,7 +175,7 @@ function cupGoals(save: SaveData): Goal[] {
     const stars = totalStars(save)
     out.push({
       kind: 'cup',
-      label: `${WORLD_INFO.neon.name}'e ${NEON_STAR_GATE - stars} yıldız kaldı`,
+      label: L(`${WORLD_INFO.neon.name}'e ${NEON_STAR_GATE - stars} yıldız kaldı`, `${starsEn(NEON_STAR_GATE - stars)} to ${WORLD_INFO.neon.name}`),
       progress: Math.min(1, stars / NEON_STAR_GATE),
       id: 'neon-bronz',
     })
@@ -179,5 +187,5 @@ function cupGoals(save: SaveData): Goal[] {
 export function nextGoal(save: SaveData): Goal {
   const all = [carGoal(save), ...bossGoals(save), ...cupGoals(save)].filter((g): g is Goal => g !== null)
   const best = all.sort((a, b) => b.progress - a.progress)[0]
-  return best ?? { kind: 'car', label: 'Her şeyi açtın, şampiyon!', progress: 1, id: '' }
+  return best ?? { kind: 'car', label: L('Her şeyi açtın, şampiyon!', 'You unlocked it all, champ!'), progress: 1, id: '' }
 }

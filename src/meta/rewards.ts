@@ -41,7 +41,7 @@ export interface RaceResultInput {
 
 export interface RewardLine {
   readonly kind: 'place' | 'coins' | 'stars' | 'boss' | 'gift' | 'challenge'
-  /** Turkish text for the results list, e.g. "1. sıra", "Yeni yıldız ×2". */
+  /** Text for the results list, e.g. "1st place" / "1. sıra", "New stars ×2". */
   readonly label: string
   readonly gold: number
 }
@@ -49,7 +49,7 @@ export interface RewardLine {
 export interface UnlockNote {
   readonly kind: 'car' | 'cup' | 'race' | 'mod'
   readonly id: string
-  /** Turkish text, e.g. "Yeni araba: Roket". */
+  /** Text, e.g. "New car: Rocket" / "Yeni araba: Roket". */
   readonly label: string
 }
 
@@ -79,6 +79,13 @@ export function bossPrize(cup: CupId): { car?: CarId; mod?: string } {
   return { ...(car !== undefined ? { car } : {}), ...(mod !== undefined ? { mod } : {}) }
 }
 
+/** English ordinal: 1st, 2nd, 3rd, 4th, 11th, 21st. */
+function ordinal(n: number): string {
+  const t = n % 100
+  const suffix = t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'
+  return `${n}${suffix}`
+}
+
 function cleanCount(n: number): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
@@ -87,17 +94,17 @@ function bossStep(save: SaveData, cup: CupId, beaten: boolean, lines: RewardLine
   const fails = save.bossFails ?? {}
   if (!beaten) return { ...save, bossFails: { ...fails, [cup]: (fails[cup] ?? 0) + 1 } }
   const first = save.bossBeaten[cup] !== true
-  lines.push({ kind: 'boss', label: first ? 'Boss zaferi!' : 'Boss tekrar', gold: first ? BOSS_FIRST_REWARD : BOSS_REPEAT_REWARD })
+  lines.push({ kind: 'boss', label: first ? L('Boss zaferi!', 'Boss victory!') : L('Boss tekrar', 'Boss rematch'), gold: first ? BOSS_FIRST_REWARD : BOSS_REPEAT_REWARD })
   let next: SaveData = { ...save, bossBeaten: { ...save.bossBeaten, [cup]: true }, bossFails: { ...fails, [cup]: 0 } }
   if (!first) return next
   const prize = bossPrize(cup)
   if (prize.car !== undefined && !next.owned.includes(prize.car)) {
     next = grantCar(next, prize.car)
-    unlocked.push({ kind: 'car', id: prize.car, label: `Yeni araba: ${carById(prize.car)?.name ?? prize.car}` })
+    unlocked.push({ kind: 'car', id: prize.car, label: L(`Yeni araba: ${carById(prize.car)?.name ?? prize.car}`, `New car: ${carById(prize.car)?.name ?? prize.car}`) })
   }
   if (prize.mod !== undefined) {
     next = grantMod(next, next.car, prize.mod)
-    unlocked.push({ kind: 'mod', id: prize.mod, label: `Özel ödül: ${modById(prize.mod)?.name ?? prize.mod}` })
+    unlocked.push({ kind: 'mod', id: prize.mod, label: L(`Özel ödül: ${modById(prize.mod)?.name ?? prize.mod}`, `Special prize: ${modById(prize.mod)?.name ?? prize.mod}`) })
   }
   return next
 }
@@ -105,13 +112,14 @@ function bossStep(save: SaveData, cup: CupId, beaten: boolean, lines: RewardLine
 function newUnlocks(before: SaveData, after: SaveData, raceId: string): UnlockNote[] {
   const out: UnlockNote[] = []
   for (const cup of CUPS) {
-    if (!cupUnlocked(before, cup.id) && cupUnlocked(after, cup.id)) out.push({ kind: 'cup', id: cup.id, label: `Yeni kupa: ${cup.name}` })
+    if (!cupUnlocked(before, cup.id) && cupUnlocked(after, cup.id)) out.push({ kind: 'cup', id: cup.id, label: L(`Yeni kupa: ${cup.name}`, `New cup: ${cup.name}`) })
   }
   const race = raceById(raceId)
   const cup = race === undefined ? undefined : cupById(race.cup)
   for (const r of cup?.races ?? []) {
     if (!raceUnlocked(before, r) && raceUnlocked(after, r)) {
-      out.push({ kind: 'race', id: r.id, label: r.boss ? `Boss açıldı: ${r.name.replace('Boss: ', '')}` : `Yeni yarış: ${r.name}` })
+      const boss = r.name.replace('Boss: ', '')
+      out.push({ kind: 'race', id: r.id, label: r.boss ? L(`Boss açıldı: ${boss}`, `Boss unlocked: ${boss}`) : L(`Yeni yarış: ${r.name}`, `New race: ${r.name}`) })
     }
   }
   return out
@@ -135,10 +143,11 @@ export function applyRaceResult(
   const newStars = got.map((s, i) => s && !prevStars[i]) as StarSet
   const newCount = newStars.filter(Boolean).length
 
-  if (!isBoss) lines.push({ kind: 'place', label: `${Math.max(1, Math.floor(input.place) || 1)}. sıra`, gold: placeGold(input.place) })
+  const place = Math.max(1, Math.floor(input.place) || 1)
+  if (!isBoss) lines.push({ kind: 'place', label: L(`${place}. sıra`, `${ordinal(place)} place`), gold: placeGold(input.place) })
   const coins = cleanCount(input.coins)
-  if (coins > 0) lines.push({ kind: 'coins', label: 'Toplanan altın', gold: coins })
-  if (newCount > 0) lines.push({ kind: 'stars', label: `Yeni yıldız ×${newCount}`, gold: newCount * STAR_GOLD })
+  if (coins > 0) lines.push({ kind: 'coins', label: L('Toplanan altın', 'Gold collected'), gold: coins })
+  if (newCount > 0) lines.push({ kind: 'stars', label: L(`Yeni yıldız ×${newCount}`, `New stars ×${newCount}`), gold: newCount * STAR_GOLD })
   const doubleable = lines.reduce((n, l) => n + l.gold, 0)
 
   let next: SaveData = { ...save, racesDone: save.racesDone + 1, firstRun: false }
@@ -155,8 +164,8 @@ export function applyRaceResult(
 
   if (save.racesDone === 0) {
     next = grantMod(next, next.car, FIRST_RACE_GIFT)
-    lines.push({ kind: 'gift', label: 'Hediye: Kanatçık spoiler', gold: 0 })
-    unlocked.push({ kind: 'mod', id: FIRST_RACE_GIFT, label: `Hediye: ${modById(FIRST_RACE_GIFT)?.name ?? 'Spoiler'}` })
+    lines.push({ kind: 'gift', label: L('Hediye: Kanatçık spoiler', 'Gift: Winglet spoiler'), gold: 0 })
+    unlocked.push({ kind: 'mod', id: FIRST_RACE_GIFT, label: L(`Hediye: ${modById(FIRST_RACE_GIFT)?.name ?? 'Spoiler'}`, `Gift: ${modById(FIRST_RACE_GIFT)?.name ?? 'Spoiler'}`) })
   }
 
   const raceGold = lines.reduce((n, l) => n + l.gold, 0)

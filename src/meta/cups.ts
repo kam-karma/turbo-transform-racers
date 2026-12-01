@@ -1,7 +1,10 @@
 /**
  * The cup ladder (spec §11.3): 3 worlds × bronz / gümüş / altın, each cup 5 races + 1 boss.
  * Each world has 6 base tracks; variants (reverse / night / mirror) fill the higher tiers.
+ * Player-visible names are getters so L() runs when they are shown, not at import.
  */
+import { L } from '../i18n'
+
 export type WorldId = 'adalar' | 'dev-ev' | 'neon'
 export type CupMode = 'transform' | 'build' | 'chaos'
 export type CupTier = 'bronz' | 'gumus' | 'altin'
@@ -29,47 +32,60 @@ export interface CupDef {
 }
 
 export interface WorldInfo {
-  /** World name, e.g. "Uçan Adalar". */
+  /** World name, e.g. "Sky Islands" / "Uçan Adalar". */
   readonly name: string
   readonly mode: CupMode
-  /** Cup family name, e.g. "Dönüşüm Kupası". */
+  /** Cup family name, e.g. "Transform Cup" / "Dönüşüm Kupası". */
   readonly cupName: string
   readonly bossName: string
-  /** Turkish names of the 6 base tracks, index 0 = track 1. */
+  /** Names of the 6 base tracks, index 0 = track 1. */
   readonly tracks: readonly string[]
 }
 
 export const WORLDS: readonly WorldId[] = ['adalar', 'dev-ev', 'neon']
 export const TIERS: readonly CupTier[] = ['bronz', 'gumus', 'altin']
-export const TIER_NAMES: Readonly<Record<CupTier, string>> = { bronz: 'Bronz', gumus: 'Gümüş', altin: 'Altın' }
+export const TIER_NAMES: Readonly<Record<CupTier, string>> = {
+  get bronz() { return L('Bronz', 'Bronze') },
+  get gumus() { return L('Gümüş', 'Silver') },
+  get altin() { return L('Altın', 'Gold') },
+}
 export const VARIANT_NAMES: Readonly<Record<Variant, string>> = {
   normal: '',
-  reverse: 'Ters Yön',
-  night: 'Gece',
-  mirror: 'Ayna',
+  get reverse() { return L('Ters Yön', 'Reverse') },
+  get night() { return L('Gece', 'Night') },
+  get mirror() { return L('Ayna', 'Mirror') },
 }
 
 export const WORLD_INFO: Readonly<Record<WorldId, WorldInfo>> = {
   adalar: {
-    name: 'Uçan Adalar',
+    get name() { return L('Uçan Adalar', 'Sky Islands') },
     mode: 'transform',
-    cupName: 'Dönüşüm Kupası',
-    bossName: 'Dev Balina Dalgası',
-    tracks: ['Şeker Adası', 'Buz Kıyısı', 'Volkan Geçidi', 'Şelale Yolu', 'Kristal Köprü', 'Bulut Limanı'],
+    get cupName() { return L('Dönüşüm Kupası', 'Transform Cup') },
+    get bossName() { return L('Dev Balina Dalgası', 'Giant Whale Wave') },
+    get tracks() {
+      return L('Şeker Adası|Buz Kıyısı|Volkan Geçidi|Şelale Yolu|Kristal Köprü|Bulut Limanı',
+        'Candy Island|Frost Shore|Volcano Pass|Waterfall Way|Crystal Bridge|Cloud Harbor').split('|')
+    },
   },
   'dev-ev': {
-    name: 'Dev Ev',
+    get name() { return L('Dev Ev', 'Giant House') },
     mode: 'build',
-    cupName: 'Kurgu Kupası',
-    bossName: 'Robot Süpürge',
-    tracks: ['Çocuk Odası', 'Mutfak Tezgâhı', 'Köpüklü Banyo', 'Bahçe Hortumu', 'Garaj Rafları', 'Çatı Arası'],
+    get cupName() { return L('Kurgu Kupası', 'Build Cup') },
+    get bossName() { return L('Robot Süpürge', 'Robo Vacuum') },
+    get tracks() {
+      return L('Çocuk Odası|Mutfak Tezgâhı|Köpüklü Banyo|Bahçe Hortumu|Garaj Rafları|Çatı Arası',
+        'Kids’ Room|Kitchen Counter|Bubble Bath|Garden Hose|Garage Shelves|The Attic').split('|')
+    },
   },
   neon: {
-    name: 'Neon Şehir',
+    get name() { return L('Neon Şehir', 'Neon City') },
     mode: 'chaos',
-    cupName: 'Kaos Kupası',
-    bossName: 'Hologram Ejderha',
-    tracks: ['Işık Şeridi', 'Lazer Bulvarı', 'Hologram Çarşısı', 'Yağmurlu Kavşak', 'Halka Kulesi', 'Ejderha Köprüsü'],
+    get cupName() { return L('Kaos Kupası', 'Chaos Cup') },
+    get bossName() { return L('Hologram Ejderha', 'Holo Dragon') },
+    get tracks() {
+      return L('Işık Şeridi|Lazer Bulvarı|Hologram Çarşısı|Yağmurlu Kavşak|Halka Kulesi|Ejderha Köprüsü',
+        'Light Strip|Laser Boulevard|Holo Bazaar|Rainy Junction|Ring Tower|Dragon Bridge').split('|')
+    },
   },
 }
 
@@ -101,7 +117,7 @@ const PLAN: Readonly<Record<CupTier, { races: readonly Slot[]; boss: Slot }>> = 
 }
 
 function raceName(world: WorldId, track: number, variant: Variant): string {
-  const base = WORLD_INFO[world].tracks[track - 1] ?? `Pist ${track}`
+  const base = WORLD_INFO[world].tracks[track - 1] ?? L(`Pist ${track}`, `Track ${track}`)
   return variant === 'normal' ? base : `${base} (${VARIANT_NAMES[variant]})`
 }
 
@@ -116,10 +132,10 @@ function buildCup(world: WorldId, tier: CupTier): CupDef {
     trackId: `${trackPrefix(world)}${slot[0]}`,
     variant: slot[1],
     boss,
-    name: boss ? `Boss: ${info.bossName}` : raceName(world, slot[0], slot[1]),
+    get name() { return boss ? `Boss: ${info.bossName}` : raceName(world, slot[0], slot[1]) },
   })
   const races = [...plan.races.map((slot, i) => race(slot, i, false)), race(plan.boss, plan.races.length, true)]
-  return { id, world, mode: info.mode, tier, name: `${TIER_NAMES[tier]} ${info.cupName}`, races }
+  return { id, world, mode: info.mode, tier, get name() { return `${TIER_NAMES[tier]} ${info.cupName}` }, races }
 }
 
 export const CUPS: readonly CupDef[] = WORLDS.flatMap((w) => TIERS.map((t) => buildCup(w, t)))
