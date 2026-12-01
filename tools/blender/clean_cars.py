@@ -15,6 +15,7 @@ import bpy, bmesh, colorsys, json, math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 from common import args, reset, import_glb, world_bbox
+import car_mesh
 
 NAMES = ['hero', 'car-buzul', 'car-cakal', 'car-firtina', 'car-kumbocegi', 'car-magma', 'car-nane',
          'car-pitircik', 'car-roket', 'car-simsek', 'car-tosbik']
@@ -22,10 +23,12 @@ NAMES = ['hero', 'car-buzul', 'car-cakal', 'car-firtina', 'car-kumbocegi', 'car-
 PBR = {
     'paint': (0.32, 0.0, 0.0), 'glass': (0.06, 0.0, 0.0), 'trim': (0.6, 0.0, 0.0), 'chrome': (0.22, 1.0, 0.0),
     'tyre': (0.88, 0.0, 0.0), 'rim': (0.3, 0.6, 0.0), 'lamp_front': (0.2, 0.0, 1.0), 'lamp_rear': (0.25, 0.0, 1.0),
+    'detail': (0.3, 0.0, 0.0),
 }
 CHECK = {
     'paint': (1, .78, .1, 1), 'glass': (.1, .55, 1, 1), 'trim': (.22, .22, .25, 1), 'chrome': (.8, .8, .9, 1),
     'tyre': (.03, .03, .03, 1), 'rim': (1, 0, 1, 1), 'lamp_front': (1, 1, .55, 1), 'lamp_rear': (1, 0, 0, 1),
+    'detail': (0, 1, .4, 1),
 }
 DEFAULT = {
     'dark_v': 0.24,         # darker texels are glass (high) or trim (low)
@@ -40,6 +43,7 @@ DEFAULT = {
     'glass_parts': False,   # also turn mostly-dark high parts into glass (separate window panes)
     'glass': True,          # open cars (jeep, buggy) have no glass
     'unglass': [],          # (x0, x1, h0, h1, l0, l1) boxes where glass becomes dark trim
+    'detail_white': False,  # white texels are painted details (engine, grille), not body paint
     'force': [],            # (role, x0, x1, h0, h1, l0, l1) boxes in bbox fractions (l: 0 = nose)
 }
 CARS = {
@@ -48,11 +52,12 @@ CARS = {
     'car-cakal': {'id': 'cakal', 'glass': False, 'force': [('tyre', 0, 1, 0.3, 1.0, 0.9, 1.0)]},
     'car-firtina': {'id': 'firtina', 'glass_min_h': 0.6},
     'car-kumbocegi': {'id': 'kumbocegi', 'glass': False},
-    'car-magma': {'id': 'magma', 'glass_min_h': 0.62, 'unglass': [(0, 1, 0, 0.8, 0.72, 1)]},
+    'car-magma': {'id': 'magma', 'glass_min_h': 0.62, 'unglass': [(0, 1, 0, 0.8, 0.72, 1)], 'detail_white': True},
     'car-nane': {'id': 'nane', 'dark_v': 0.34, 'glass_min_h': 0.4, 'grow_v': 0.85, 'glass_hue': (185, 250, 0.45, 0.25)},
     'car-pitircik': {'id': 'pitircik', 'glass_hue': (180, 240, 0.35, 0.35)},
     'car-roket': {'id': 'roket', 'dark_v': 0.42, 'glass_min_h': 0.62},
-    'car-simsek': {'id': 'simsek', 'white_body': True, 'chrome_v': (0.3, 0.62)},
+    'car-simsek': {'id': 'simsek', 'white_body': True, 'chrome_v': (0.3, 0.62),
+                   'force': [('detail', 0.36, 0.64, 0.5, 1.0, 0.36, 0.62)]},
     'car-tosbik': {'id': 'tosbik', 'dark_v': 0.36, 'glass_min_h': 0.55, 'glass_hue': (180, 250, 0.4, 0.3)},
 }
 
@@ -84,6 +89,14 @@ class Sampler:
         cv = sum(u[1] for u in uvs) / len(uvs)
         pts = [(cu, cv)] + [(u[0] * 0.65 + cu * 0.35, u[1] * 0.65 + cv * 0.35) for u in uvs]
         return tuple(float(c) for c in np.mean([self.at(p) for p in pts], axis=0))
+
+    def darkest(self, f, uv_layer):
+        """Lowest value among the face's corner and centre samples (catches painted outlines)."""
+        uvs = [l[uv_layer].uv for l in f.loops]
+        cu = sum(u[0] for u in uvs) / len(uvs)
+        cv = sum(u[1] for u in uvs) / len(uvs)
+        pts = [(cu, cv)] + [(u[0] * 0.8 + cu * 0.2, u[1] * 0.8 + cv * 0.2) for u in uvs]
+        return float(min(max(self.at(p)) for p in pts))
 
 
 def components(bm):
@@ -137,7 +150,7 @@ def body_colour(samples, cfg, hue_hint):
 
 
 def find_wheels(o, comps, mn, mx, fit_wheels):
-    """Ground-touching, round-in-side-view parts on either flank are wheels: (side, y, z, r, x_in).
+    """Ground-touching, round-in-side-view parts on either flank are wheels: (side, y, z, r, x_in, x_out).
     Quadrants without such a part fall back to the car-fit cylinder."""
     W, H = mx.x - mn.x, mx.z - mn.z
     cx = (mn.x + mx.x) / 2
@@ -155,10 +168,11 @@ def find_wheels(o, comps, mn, mx, fit_wheels):
         if not 0.72 < dy / dz < 1.38:
             continue
         x_in = min(abs(x0 - cx), abs(x1 - cx))
-        found.append((side, (y0 + y1) / 2, (z0 + z1) / 2, max(dy, dz) / 2, x_in))
+        x_out = max(abs(x0 - cx), abs(x1 - cx))
+        found.append((side, (y0 + y1) / 2, (z0 + z1) / 2, max(dy, dz) / 2, x_in, x_out))
     for side, wy, wz, r in fit_wheels:
         if not any(f[0] == side and math.hypot(f[1] - wy, f[2] - wz) < r for f in found):
-            found.append((side, wy, wz, r, 0.2 * W))
+            found.append((side, wy, wz, r, 0.2 * W, 0.5 * W))
     return found
 
 
@@ -177,17 +191,17 @@ def classify(o, bm, sampler, cfg, mn, mx, fit_wheels, hue_hint, uv):
     M = o.matrix_world
     comps = components(bm)
     wheels = find_wheels(o, comps, mn, mx, fit_wheels) if fit_wheels else []
-    print('  wheels', [(s, round(y, 3), round(z, 3), round(r, 3)) for s, y, z, r, _ in wheels])
+    print('  wheels', [(s, round(y, 3), round(z, 3), round(r, 3)) for s, y, z, r, *_ in wheels])
     wheel_of = {}
     for comp in comps:
         vs = [M @ v.co for f in comp for v in f.verts]
-        for wi, (side, wy, wz, r, x_in) in enumerate(wheels):
+        for wi, (side, wy, wz, r, x_in, _) in enumerate(wheels):
             inside = sum(1 for p in vs if (p.x - cx) * side > x_in - 0.04 * W and math.hypot(p.y - wy, p.z - wz) <= r * cfg['wheel_cover'])
             if inside >= 0.97 * len(vs):
                 for f in comp:
                     wheel_of[f.index] = wi
                 break
-    roles, samples, info = {}, [], {}
+    roles, samples, info, dark = {}, [], {}, {}
     for f in bm.faces:
         rgb = sampler.face(f, uv)
         h, s, v = hsv(rgb)
@@ -196,17 +210,18 @@ def classify(o, bm, sampler, cfg, mn, mx, fit_wheels, hue_hint, uv):
         hf = (c.z - mn.z) / H
         lf = (c.y - mn.y) / L  # 0 = nose (Blender -Y), 1 = tail
         info[f.index] = (h, s, v, hf)
+        dark[f.index] = sampler.darkest(f, uv)
         force = forced(cfg, c, mn, mx)
-        if force is not None:
+        if force is not None and force != 'detail':
             roles[f.index] = 'rim' if force == 'tyre' and v >= 0.5 else force
             continue
         if f.index in wheel_of:
-            _, wy, wz, r, _ = wheels[wheel_of[f.index]]
+            _, wy, wz, r, *_ = wheels[wheel_of[f.index]]
             outer = math.hypot(c.y - wy, c.z - wz) >= 0.7 * r
             roles[f.index] = 'tyre' if outer and v < 0.6 and not (s > 0.5 and v > 0.45) else 'rim'
             continue
         # tyre faces welded into a bigger part: dark, deep inside a wheel cylinder, outboard
-        in_wheel = any((c.x - cx) * side > x_in and math.hypot(c.y - wy, c.z - wz) < r * 0.95 for side, wy, wz, r, x_in in wheels)
+        in_wheel = any((c.x - cx) * side > x_in and math.hypot(c.y - wy, c.z - wz) < r * 0.95 for side, wy, wz, r, x_in, _ in wheels)
         if in_wheel and v < 0.35:
             roles[f.index] = 'tyre'
             continue
@@ -225,6 +240,10 @@ def classify(o, bm, sampler, cfg, mn, mx, fit_wheels, hue_hint, uv):
             role = 'trim'
         elif cfg['white_body'] and s < 0.12 and cfg['chrome_v'][0] <= v < cfg['chrome_v'][1]:
             role = 'chrome'
+        if force == 'detail' and role == 'paint':
+            role = 'detail'
+        if cfg['detail_white'] and role == 'paint' and s < 0.15 and v > 0.62:
+            role = 'detail'
         if cfg['lamps'] and role in ('paint', 'chrome'):
             if lf < 0.16 and -n.y > 0.45 and v > 0.8 and s < 0.4 and abs(c.x - cx) > 0.14 * W:
                 role = 'lamp_front'
@@ -242,7 +261,28 @@ def classify(o, bm, sampler, cfg, mn, mx, fit_wheels, hue_hint, uv):
         if roles[f.index] == 'glass' and forced({'force': [('x',) + b for b in cfg['unglass']]}, M @ f.calc_center_median(), mn, mx):
             roles[f.index] = 'trim'
     despeckle(bm, roles)
-    return roles, samples
+    if samples:
+        grow_lamps(bm, roles, info, dark, hsv(body_colour(samples, cfg, hue_hint)), cfg)
+    return roles, samples, wheels
+
+
+def grow_lamps(bm, roles, info, dark, body, cfg, rings=3):
+    """Lamps take in the dark rim painted around them, including faces that only partly hold it
+    (the lamp shader turns dark texels into a chrome bezel and body-coloured ones into paint), so
+    no black cartoon outline stays on the paint."""
+    for _ in range(rings):
+        add = {}
+        for f in bm.faces:
+            r = roles[f.index]
+            if r not in ('lamp_front', 'lamp_rear'):
+                continue
+            for e in f.edges:
+                for g in e.link_faces:
+                    h, s, v, _ = info[g.index]
+                    outline = dark[g.index] < 0.4 or ((v < 0.55 or s < 0.18) and not body_like(h, s, v, body, cfg['white_body']))
+                    if roles[g.index] in ('paint', 'chrome', 'trim') and outline:
+                        add[g.index] = r
+        roles.update(add)
 
 
 def body_like(h, s, v, body, white):
@@ -380,7 +420,12 @@ def process(name, src_dir, out_dir, fits, check_dir):
             o.name = 'body'
             o.data.name = 'body'
         bm = clean(o)
-        roles, samples = classify(o, bm, sampler, cfg, mn, mx, wheels, hue_hint, bm.loops.layers.uv.active)
+        hidden = car_mesh.remove_hidden(bm)
+        filled = car_mesh.fill_holes(bm)
+        print('  repair', o.name, 'hidden faces removed', hidden, 'hole faces added', filled)
+        uv = bm.loops.layers.uv.active
+        roles, samples, found = classify(o, bm, sampler, cfg, mn, mx, wheels, hue_hint, uv)
+        car_mesh.wheel_uv(bm, o.matrix_world, found, (mn.x + mx.x) / 2, roles)
         per_obj.append((o, bm, roles))
         all_samples += samples
     body = body_colour(all_samples, cfg, hue_hint)
@@ -400,6 +445,8 @@ def process(name, src_dir, out_dir, fits, check_dir):
             counts[roles[f.index]] = counts.get(roles[f.index], 0) + 1
         bm.to_mesh(o.data)
         bm.free()
+        o.data.uv_layers[0].active_render = True
+        o.data.uv_layers.active_index = 0
         bpy.context.view_layer.objects.active = o
         for x in bpy.context.view_layer.objects:
             x.select_set(x is o)
