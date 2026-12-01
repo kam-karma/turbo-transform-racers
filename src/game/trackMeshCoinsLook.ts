@@ -27,9 +27,9 @@ export function coinEnvironment(): THREE.CanvasTexture {
   sky.addColorStop(0, '#fff6e0')
   sky.addColorStop(0.3, '#ffe2a8')
   sky.addColorStop(0.47, '#fff8ea')
-  sky.addColorStop(0.53, '#7a4a1e')
-  sky.addColorStop(0.75, '#3a2210')
-  sky.addColorStop(1, '#1e120a')
+  sky.addColorStop(0.53, '#b07c40')
+  sky.addColorStop(0.75, '#6a4422')
+  sky.addColorStop(1, '#3a2614')
   g.fillStyle = sky
   g.fillRect(0, 0, W, H)
   // Soft boxes: long bright strips make the classic rolling highlight on a rim.
