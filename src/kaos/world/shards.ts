@@ -91,6 +91,14 @@ export class KaosFx {
     this.floor = new Float32Array(this.cap)
     this.size = new Float32Array(this.cap)
     this.glow = new ParticlePool(1400 * Math.max(0.3, particles), makeParticleAtlas(), true, camera)
+    // The chase camera flies through the sparks the player's car leaves behind: up close a
+    // point sprite hits the size cap, so this pool's sprites fade out before the lens; bright
+    // (HDR) glows would also show the atlas cell's faint border as a square, so every sprite
+    // falls off to nothing before its edge.
+    const pm = this.glow.points.material as THREE.ShaderMaterial
+    pm.vertexShader = pm.vertexShader.replace('vColor = aColor;', 'vColor = aColor; vColor.a *= smoothstep(1.5, 4.5, -mv.z);')
+    pm.fragmentShader = pm.fragmentShader.replace('float a = t.a * vColor.a;', 'float a = t.a * vColor.a * smoothstep(0.5, 0.36, length(gl_PointCoord - 0.5));')
+    pm.needsUpdate = true
     const mk = (wall: boolean): THREE.ShaderMaterial => new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Color(0.6, 1.6, 3.2) }, uFade: { value: 0 }, uWall: { value: wall ? 1 : 0 }, uTime: { value: 0 }, ...THREE.UniformsLib.fog },
       vertexShader: WAVE_VERT, fragmentShader: WAVE_FRAG, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -158,8 +166,9 @@ export class KaosFx {
   /** A soft flash of light at a point. */
   flash(at: THREE.Vector3, color: THREE.Color, size: number, life: number): void {
     const s = this.spec
-    // a flash right in front of the lens would fill the screen as a hard-edged square sprite
-    size = Math.min(size, this.camera.position.distanceTo(at) * 0.3)
+    // A point sprite is a flat card at one depth: a big one is cut by the deck in a hard
+    // horizontal line. Kept smaller than its height over the road, and small near the lens.
+    size = Math.min(size, 2.2, this.camera.position.distanceTo(at) * 0.3)
     if (size < 0.2) return
     s.x = at.x; s.y = at.y; s.z = at.z; s.vx = 0; s.vy = 0; s.vz = 0
     this.tint(color, 2.5)

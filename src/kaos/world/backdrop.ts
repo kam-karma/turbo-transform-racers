@@ -89,10 +89,12 @@ vec3 traffic(float along, float across, float seed) {
   float sp = 9.0 + h1(seed) * 8.0;
   float p = along / 7.0 + lane * uTime * sp / 7.0 + seed * 13.0;
   float id = floor(p);
-  float car = step(0.55, h1(id + seed * 3.0)) * smoothstep(0.5, 0.2, abs(fract(p) - 0.5) * 2.0);
-  float inLane = smoothstep(2.4, 1.2, abs(abs(across) - 2.0));
+  // a pair of small lamps per car: 0.4 m long, 0.3 m wide, 1.3 m apart
+  float car = step(0.55, h1(id + seed * 3.0)) * smoothstep(0.05, 0.02, abs(fract(p) - 0.5));
+  float pair = abs(abs(across) - 2.0);
+  float inLane = smoothstep(0.2, 0.1, abs(pair - 0.65));
   vec3 c = lane > 0.0 ? vec3(1.0, 0.85, 0.65) : vec3(1.0, 0.08, 0.06);
-  return c * car * inLane * 1.6;
+  return c * car * inLane * 2.4;
 }
 void main() {
   vec2 p = vW.xz;
