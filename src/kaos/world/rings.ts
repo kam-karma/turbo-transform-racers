@@ -53,9 +53,11 @@ class RingSet {
   readonly neon: THREE.InstancedMesh
   private n = 0
 
-  constructor(arc: number, cap: number, bodyMat: THREE.Material, neonMat: THREE.ShaderMaterial) {
-    this.body = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.05, 6, arc > 4 ? 72 : 40, arc), bodyMat, cap)
-    this.neon = new THREE.InstancedMesh(new THREE.TorusGeometry(0.93, 0.024, 4, arc > 4 ? 72 : 40, arc), neonMat, cap)
+  /** `lod` < 1 (low quality) thins the tubes' segment counts. */
+  constructor(arc: number, cap: number, bodyMat: THREE.Material, neonMat: THREE.ShaderMaterial, lod = 1) {
+    const seg = Math.round((arc > 4 ? 72 : 40) * lod)
+    this.body = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.05, lod < 1 ? 4 : 6, seg, arc), bodyMat, cap)
+    this.neon = new THREE.InstancedMesh(new THREE.TorusGeometry(0.93, 0.024, lod < 1 ? 3 : 4, seg, arc), neonMat, cap)
     for (const m of [this.body, this.neon]) {
       m.count = 0
       m.frustumCulled = false
@@ -110,8 +112,9 @@ export function buildRings(track: Track, c: KaosCircuit, field: RoadField, groun
   })
   const ringNeon = neonMat(28)
   const archNeon = neonMat(10)
-  const rings = new RingSet(Math.PI * 2, 40, bodyMat, ringNeon)
-  const arches = new RingSet(Math.PI, 60, bodyMat, archNeon)
+  const lod = decor < 0.75 ? 0.6 : 1
+  const rings = new RingSet(Math.PI * 2, 40, bodyMat, ringNeon, lod)
+  const arches = new RingSet(Math.PI, 60, bodyMat, archNeon, lod)
   const pal = [c.palette.a, c.palette.b, c.palette.c].map((h) => new THREE.Color(h))
   const spins: Spin[] = []
 

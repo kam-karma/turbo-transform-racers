@@ -161,7 +161,7 @@ export class PropField {
       })
       mesh.computeBoundingSphere()
       const bs = mesh.boundingSphere ?? new THREE.Sphere()
-      this.chunks.push({ mesh, centre: bs.center.clone(), radius: bs.radius, range: range * (this.decor < 0.75 ? 0.65 : 1) })
+      this.chunks.push({ mesh, centre: bs.center.clone(), radius: bs.radius, range: range * (this.decor < 0.75 ? 0.5 : 1) })
       this.group.add(mesh)
     }
   }
