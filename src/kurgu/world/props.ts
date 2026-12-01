@@ -5,7 +5,7 @@
  */
 import { BOX, CONE, CYL, HEX, Placer, RBOX, SPHERE, TORUS } from './batch'
 import type { ZoneId } from '../sim/kurguTrack'
-import { drawModel } from './models'
+import { drawModel, propModel } from './models'
 
 export interface PropDef {
   readonly r: number
@@ -32,6 +32,7 @@ const blockTower: PropDef = { r: 14, h: 36, build: (p, rnd) => {
   }
 } }
 const ball: PropDef = { r: 12, h: 22, build: (p, rnd) => {
+  if (drawModel(p, 'beach_ball', 0xffffff, 0, 0, 0, 1, rnd() * 6)) return
   const c = pick(rnd)
   p.part('plastic', SPHERE(24), c, 0, 11, 0, 22, 22, 22)
   p.part('plastic', TORUS(0.08), 0xffffff, 0, 11, 0, 22.3, 22.3, 22.3, Math.PI / 2 + 0.3, 0, 0.4)
@@ -45,6 +46,11 @@ const rings: PropDef = { r: 10, h: 34, build: (p, rnd) => {
   p.part('plastic', SPHERE(14), 0xff5a5a, 0, 31.5, 0, 4.5, 4.5, 4.5)
 } }
 const crayons: PropDef = { r: 12, h: 3, build: (p, rnd) => {
+  if (propModel('crayon') !== null) {
+    // Laid side by side in a loose fan (crayons never lie through one another).
+    for (let i = 0; i < 6; i++) drawModel(p, 'crayon', TOY[i], (i - 2.5) * 2.5, 0, (i % 2) * 2.2, 1.1, (i - 2.5) * 0.06)
+    return
+  }
   for (let i = 0; i < 6; i++) {
     const c = TOY[i]
     const x = (rnd() - 0.5) * 14
@@ -55,6 +61,7 @@ const crayons: PropDef = { r: 12, h: 3, build: (p, rnd) => {
   }
 } }
 const pencil: PropDef = { r: 18, h: 3, build: (p, rnd) => {
+  if (drawModel(p, 'pencil', pick(rnd), 0, 0, 0, 1, rnd() * 0.4)) return
   const c = pick(rnd)
   p.part('wood', HEX(), c, 0, 1.4, 0, 2.8, 30, 2.8, Math.PI / 2, 0, 0)
   p.part('wood', CONE(6), 0xf3d1a0, 0, 1.4, 17.2, 2.8, 4.4, 2.8, Math.PI / 2, 0, 0)
@@ -63,6 +70,7 @@ const pencil: PropDef = { r: 18, h: 3, build: (p, rnd) => {
   p.part('matte', CYL(10), 0xff9ec0, 0, 1.4, -17.6, 2.8, 2.2, 2.8, Math.PI / 2, 0, 0)
 } }
 const train: PropDef = { r: 20, h: 16, build: (p, rnd) => {
+  if (drawModel(p, 'train', 0xffffff, 0, 0, 0, 1, rnd() * 0.3)) return
   for (let k = 0; k < 3; k++) {
     const z = k * -13
     const c = k === 0 ? 0xff5a5a : pick(rnd)
@@ -116,6 +124,11 @@ const letterBlocks: PropDef = { r: 16, h: 22, build: (p, rnd) => {
   drawModel(p, 'letter_block', 0xffffff, 13, 0, 4, 0.85, rnd() * 3)
 } }
 
+/** A saucepan with its lid, put down on the kitchen floor. */
+const saucepan: PropDef = { r: 12, h: 14, build: (p, rnd) => {
+  drawModel(p, 'cooking_pot', 0xffffff, 0, 0, 0, 1.1, rnd() * 6)
+} }
+
 // --- kitchen ------------------------------------------------------------------------------
 const chair: PropDef = { r: 16, h: 40, build: (p, rnd) => {
   if (drawModel(p, 'chair', 0xffffff, 0, 0, 0, 1, (rnd() - 0.5) * 0.5)) return
@@ -134,7 +147,8 @@ const fruit: PropDef = { r: 12, h: 12, build: (p, rnd) => {
   p.part('matte', SPHERE(10), 0x4fd16a, 1.4, 11, 0, 3, 0.6, 1.6, 0, 0, 0.4)
   p.part('plastic', SPHERE(20), 0xff9a1f, 9 + rnd() * 2, 4.2, 4, 8.4, 8.4, 8.4)
 } }
-const cereal: PropDef = { r: 12, h: 28, build: (p) => {
+const cereal: PropDef = { r: 12, h: 28, build: (p, rnd) => {
+  if (drawModel(p, 'cereal_box', 0xffffff, 0, 0, 0, 1, (rnd() - 0.5) * 0.6)) return
   p.part('matte', BOX(), 0xffc93c, 0, 14, 0, 18, 28, 6)
   p.part('matte', BOX(), 0xff5a5a, 0, 20, 3.05, 14, 8, 0.2)
   p.part('matte', SPHERE(12), 0xffffff, 0, 10, 3.1, 8, 8, 0.3)
@@ -165,7 +179,8 @@ const duck: PropDef = { r: 9, h: 14, build: (p, rnd) => {
   p.part('plastic', CONE(12), 0xff8a1f, 0, 11, 9, 3, 4, 2.4, Math.PI / 2)
   for (const x of [-1.8, 1.8]) p.part('glow', SPHERE(8), 0x222222, x, 13, 7.2, 1.2, 1.2, 1.2)
 } }
-const soap: PropDef = { r: 10, h: 6, build: (p) => {
+const soap: PropDef = { r: 10, h: 6, build: (p, rnd) => {
+  if (drawModel(p, 'soap_bar', [0xff9ec0, 0xb8e6ff, 0xfff1a8][Math.floor(rnd() * 3)], 0, 0, 0, 4.6, rnd() * 6)) return
   p.part('plastic', RBOX(0.45), 0xff9ec0, 0, 2.8, 0, 16, 5.6, 10)
   for (let k = 0; k < 4; k++) p.part('plastic', SPHERE(10), 0xffffff, -6 + k * 4, 6 + (k % 2) * 1.6, 2, 3, 3, 3)
 } }
@@ -203,6 +218,10 @@ const mushroom: PropDef = { r: 10, h: 18, build: (p, rnd) => {
   for (const [x, z] of [[3, 2], [-4, 1], [0, -4], [2, -1]]) p.part('matte', SPHERE(8), 0xffffff, x, 15, z, 2.6, 1.2, 2.6)
 } }
 const stones: PropDef = { r: 12, h: 6, build: (p, rnd) => {
+  if (propModel('pebble') !== null) {
+    for (let k = 0; k < 3; k++) drawModel(p, 'pebble', 0xffffff, (rnd() - 0.5) * 14, 0, (rnd() - 0.5) * 14, 2.6 + rnd() * 1.6, rnd() * 6)
+    return
+  }
   for (let k = 0; k < 4; k++) p.part('matte', SPHERE(10), [0xa9a59c, 0x8f8a80, 0xc2beb4][k % 3], (rnd() - 0.5) * 16, 2, (rnd() - 0.5) * 16, 6 + rnd() * 5, 4 + rnd() * 2, 6 + rnd() * 4)
 } }
 const wateringCan: PropDef = { r: 16, h: 26, build: (p, rnd) => {
@@ -238,7 +257,8 @@ const paint: PropDef = { r: 10, h: 14, build: (p, rnd) => {
   p.part('matte', CYL(20), c, 0, 12.1, 0, 10.8, 0.4, 10.8)
   p.part('metal', TORUS(0.08), 0x9aa0aa, 0, 14, 0, 12, 12, 12, 0, 0, 0)
 } }
-const wrench: PropDef = { r: 18, h: 2, build: (p) => {
+const wrench: PropDef = { r: 18, h: 2, build: (p, rnd) => {
+  if (drawModel(p, 'wrench', 0xffffff, 0, 0, 0, 1, rnd() * 6)) return
   p.part('metal', RBOX(0.3), 0xc9ced6, 0, 0.9, 0, 3.4, 1.6, 26)
   p.part('metal', TORUS(0.3), 0xc9ced6, 0, 0.9, 15, 8, 8, 8, Math.PI / 2)
   p.part('metal', TORUS(0.3), 0xc9ced6, 0, 0.9, -15, 7, 7, 7, Math.PI / 2)
@@ -260,7 +280,7 @@ const workbench: PropDef = { r: 30, h: 60, build: (p) => {
 
 export const ZONE_PROPS: Readonly<Record<ZoneId, { readonly floor: readonly PropDef[]; readonly wall: readonly PropDef[] }>> = {
   cocuk: { floor: [blockTower, ball, rings, crayons, letterBlocks, train, top, pencil, letterBlocks], wall: [wardrobe, bookcase, bookcase] },
-  mutfak: { floor: [chair, fruit, cereal, chair, fruit], wall: [fridge, stove, stove] },
+  mutfak: { floor: [fruit, cereal, saucepan, fruit, cereal], wall: [fridge, stove, stove] },
   banyo: { floor: [duck, soap, duck, soap], wall: [toilet, towel, towel] },
   bahce: { floor: [flower, flower, mushroom, stones, wateringCan, flower, mushroom, ball], wall: [flower, flower] },
   garaj: { floor: [tires, paint, wrench, cone, clutter, tires, clutter], wall: [workbench, garageShelf, workbench, garageShelf] },
@@ -279,6 +299,7 @@ export const PROP_NAMES: ReadonlyMap<PropDef, string> = new Map<PropDef, string>
   [bookcase, 'bookcase'],
   [letterBlocks, 'letterBlocks'],
   [chair, 'chair'],
+  [saucepan, 'saucepan'],
   [fruit, 'fruit'],
   [cereal, 'cereal'],
   [fridge, 'fridge'],

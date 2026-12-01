@@ -138,7 +138,7 @@ export class Placer {
   private readonly local = new THREE.Matrix4()
   private readonly out = new THREE.Matrix4()
 
-  constructor(private readonly batches: BatchSink, x: number, y: number, z: number, yaw: number) {
+  constructor(readonly batches: BatchSink, x: number, y: number, z: number, yaw: number) {
     this.base.makeRotationY(yaw).setPosition(x, y, z)
   }
 

@@ -7,13 +7,32 @@
 import * as THREE from 'three'
 import type { GateKind, KurguTrack, ObstacleKind, ZoneId } from '../sim/kurguTrack'
 import { PART_DEFS } from '../sim/parts'
-import { propModel } from './models'
+import { propModel, type PropModelName } from './models'
 import { Batch, type BatchSink, BOX, CONE, CYL, HEX, Placer, RBOX, SPHERE, TORUS, trs } from './batch'
 import { L } from '../../i18n'
 
 function drawBlock(b: Batch, c: number): void {
   b.add(RBOX(0.15), trs(0, 1.1, 0, 0, 0, 0, 3, 2.2, 3), c)
   for (const [x, z] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) b.add(CYL(10), trs(x, 2.35, z, 0, 0, 0, 0.8, 0.3, 0.8), c)
+}
+
+/** Adds a Blender model's parts (scaled, turned) to a batch; false when it is not loaded. */
+function modelInto(b: Batch, name: PropModelName, tint: number, s: number, ry = 0, rx = 0): boolean {
+  const parts = propModel(name)
+  if (parts === null) return false
+  for (const m of parts) b.add(m.geo, trs(0, 0, 0, rx, ry, 0, s, s, s), m.tint ? tint : 0xffffff)
+  return true
+}
+
+const OB_MODEL: Readonly<Record<ObstacleKind, (b: Batch) => boolean>> = {
+  block: (b) => modelInto(b, 'letter_block', 0xffffff, 0.27, 0.3),
+  ball: (b) => modelInto(b, 'beach_ball', 0xffffff, 0.14),
+  domino: (b) => modelInto(b, 'domino', 0xffffff, 1),
+  soap: (b) => modelInto(b, 'soap_bar', 0xff9ec0, 1),
+  duck: (b) => modelInto(b, 'duck', 0xffffff, 0.24),
+  can: (b) => modelInto(b, 'soda_can', 0xe8352c, 0.92),
+  bolt: (b) => modelInto(b, 'bolt', 0xffffff, 1.3),
+  pebble: (b) => modelInto(b, 'pebble', 0xffffff, 1.1),
 }
 
 const OB_DRAW: Readonly<Record<ObstacleKind, (b: Batch) => void>> = {
@@ -144,7 +163,7 @@ export function buildItems(kt: KurguTrack, batches: BatchSink): ItemsView {
   const kinds = [...new Set(kt.def.obstacles.map((o) => o.kind))]
   for (const k of kinds) {
     const b = new Batch()
-    OB_DRAW[k](b)
+    if (!OB_MODEL[k](b)) OB_DRAW[k](b)
     const list = kt.def.obstacles.map((o, i) => ({ o, i })).filter((x) => x.o.kind === k)
     const mesh = new THREE.InstancedMesh(b.build(), obMat, list.length)
     owned.push(mesh.geometry)

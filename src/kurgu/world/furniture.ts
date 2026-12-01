@@ -7,7 +7,7 @@
 import * as THREE from 'three'
 import type { Anchor, AnchorKind, KurguTrack } from '../sim/kurguTrack'
 import { batchLabel, BOX, type BatchSink, CONE, CYL, Placer, RBOX, SPHERE, TORUS } from './batch'
-import { drawModel, drawModelS } from './models'
+import { drawModel, drawModelS, propModel } from './models'
 
 export interface Blob { x: number; z: number; w: number; l: number; yaw: number }
 
@@ -114,13 +114,16 @@ const table: Hero = (p, l, T, r) => {
     p.part('wood', RBOX(0.06), 0xd3a26a, 0, T - 1.3, 0, w, 2.6, l)
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.part('wood', CYL(14), 0xb8803f, x * (w / 2 - 4), (T - 2.6) / 2, z * (l / 2 - 4), 3.4, T - 2.6, 3.4)
   }
+  // Place settings either side of the road, a jug in the middle of one side.
   for (const z of [-l / 4, l / 4]) {
     for (const x of [-20, 20]) {
+      const c = [0xff8a65, 0x7cc6ff][Math.floor(r() * 2)]
+      if (drawModel(p, 'plate_set', c, x, T + 0.05, z, 0.8, x < 0 ? Math.PI / 2 : -Math.PI / 2)) continue
       p.part('plastic', CYL(24), 0xffffff, x, T + 0.4, z, 12, 0.8, 12)
-      p.part('plastic', CYL(24), [0xff8a65, 0x7cc6ff][Math.floor(r() * 2)], x, T + 0.9, z, 8, 0.4, 8)
+      p.part('plastic', CYL(24), c, x, T + 0.9, z, 8, 0.4, 8)
     }
   }
-  p.part('plastic', CYL(18), 0xffcc4d, -20, T + 4, 0, 5, 8, 5)
+  if (!drawModel(p, 'mug', 0xffcc4d, -20, T + 0.05, 0, 1.4)) p.part('plastic', CYL(18), 0xffcc4d, -20, T + 4, 0, 5, 8, 5)
   return { w: w + 6, l: l + 6 }
 }
 
@@ -141,6 +144,11 @@ const pot: Hero = (p, l, T) => {
     p.part('matte', g, 0xc8643c, 0, T / 2, 0, 1, T, 1)
     p.part('matte', TORUS(0.22), 0xd67450, 0, T - 0.5, 0, R * 2.1, R * 2.1, 6, Math.PI / 2)
     p.part('matte', CYL(28), 0x5a3a22, 0, T - 0.8, 0, R * 1.9, 0.6, R * 1.9)
+  }
+  // A fern each side of the road in the pot.
+  if (propModel('fern') !== null) {
+    for (const sx of [-1, 1]) drawModel(p, 'fern', 0xffffff, sx * R * 0.62, T - 1.4, 0, Math.max(0.8, R / 22), sx * 1.3)
+    return { w: R * 2.2, l: R * 2.2 }
   }
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2
@@ -182,8 +190,12 @@ const books: Module = (p, T0, r, i) => {
     const w = 23 + r() * 4
     const l = 14 + r() * 2
     const yaw = (r() - 0.5) * 0.14
-    p.part('wood', RBOX(0.1), BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)], (r() - 0.5) * 1.5, y + th / 2, 0, w, th, l, 0, yaw)
-    p.part('matte', BOX(), PAGES, (r() - 0.5) * 1.5 - 0.6, y + th / 2, 0.4, w - 1.4, th * 0.8, l - 0.2, 0, yaw)
+    const c = BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)]
+    // Hardcover books, spines out either side, each a hair narrower than the last few.
+    if (!drawModelS(p, 'book', c, (r() - 0.5) * 1.5, y, 0, w / 24, th / 2.6, l / 16, yaw + (r() < 0.5 ? 0 : Math.PI))) {
+      p.part('wood', RBOX(0.1), c, (r() - 0.5) * 1.5, y + th / 2, 0, w, th, l, 0, yaw)
+      p.part('matte', BOX(), PAGES, (r() - 0.5) * 1.5 - 0.6, y + th / 2, 0.4, w - 1.4, th * 0.8, l - 0.2, 0, yaw)
+    }
     y += th
   }
 }
@@ -217,8 +229,11 @@ const counter: Module = (p, T, r, i) => {
   }
   if (i % 3 === 1) {
     const side = r() < 0.5 ? -1 : 1
-    p.part('plastic', CYL(18), [0xff6b5a, 0x3fa9ff, 0xffd23f][i % 3], side * 13, T + 3.5, 0, 6, 7, 6)
-    p.part('plastic', TORUS(0.3), [0xff6b5a, 0x3fa9ff, 0xffd23f][i % 3], side * 16.6, T + 3.8, 0, 3.4, 3.4, 3.4, 0, Math.PI / 2)
+    const c = [0xff6b5a, 0x3fa9ff, 0xffd23f][Math.floor(r() * 3)]
+    if (!drawModel(p, i % 2 === 0 ? 'mug' : 'cooking_pot', c, side * 13.5, lifted(T, i) + 0.05, 0, i % 2 === 0 ? 1.15 : 0.6, r() * 6)) {
+      p.part('plastic', CYL(18), c, side * 13, T + 3.5, 0, 6, 7, 6)
+      p.part('plastic', TORUS(0.3), c, side * 16.6, T + 3.8, 0, 3.4, 3.4, 3.4, 0, Math.PI / 2)
+    }
   }
 }
 
@@ -231,6 +246,7 @@ const tub: Module = (p, T, r, i) => {
   for (let k = 0; k < 3; k++) p.part('plastic', SPHERE(12), 0xffffff, (r() < 0.5 ? -1 : 1) * (10 + r() * 2), T + 0.5 + r() * 2, (r() - 0.5) * 20, 3 + r() * 3, 2.4 + r() * 2, 3 + r() * 3)
   if (i % 4 === 2) {
     const x = r() < 0.5 ? -13.5 : 13.5
+    if (drawModel(p, 'duck', 0xffffff, x, lifted(T, i) + 2.2, 0, 0.5, r() * 6)) return
     p.part('plastic', SPHERE(14), 0xffd21f, x, T + 4.6, 0, 5, 4.2, 6)
     p.part('plastic', SPHERE(14), 0xffd21f, x, T + 8.4, 2, 3.6, 3.6, 3.6)
     p.part('plastic', CONE(10), 0xff8a1f, x, T + 8.2, 4.4, 1.6, 2.4, 1.6, Math.PI / 2)

@@ -70,7 +70,7 @@ function collect(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => string, minAr
         n.normalize()
         // Faces nobody can see: undersides lying on the floor, tops pressed against the ceiling.
         const y = (va.y + vb.y + vc.y) / 3
-        if ((n.y < -0.9 && y < 0.05) || (n.y > 0.9 && y > hidden.ceiling - 0.05)) continue
+        if ((n.y < -0.9 && y < 0.05) || (n.y > 0.9 && y > hidden.ceiling - 0.15)) continue
         // ...and backs turned to the house's side walls, right against them.
         const x = (va.x + vb.x + vc.x) / 3
         if (hidden.walls !== null && ((n.x < -0.9 && x < hidden.walls[0] + 0.6) || (n.x > 0.9 && x > hidden.walls[1] - 0.6))) continue
@@ -83,6 +83,17 @@ function collect(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => string, minAr
     }
   })
   return out
+}
+
+function boxesTouch(a: Float64Array, b: Float64Array): boolean {
+  for (let ax = 0; ax < 3; ax++) {
+    const amin = Math.min(a[ax], a[ax + 3], a[ax + 6])
+    const amax = Math.max(a[ax], a[ax + 3], a[ax + 6])
+    const bmin = Math.min(b[ax], b[ax + 3], b[ax + 6])
+    const bmax = Math.max(b[ax], b[ax + 3], b[ax + 6])
+    if (amax < bmin - 0.01 || bmax < amin - 0.01) return false
+  }
+  return true
 }
 
 /** Area of the overlap of two triangles projected on the plane with normal n. */
@@ -163,6 +174,28 @@ export function auditOverlaps(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => 
       buckets.set(key, list)
     }
   })
+  // Faces in contact with an opposite face (a book on a book, a cabinet on its plinth) are
+  // pressed together and never seen: drop them before pairing.
+  const hidden = new Set<number>()
+  tris.forEach((t, k) => {
+    const nk = `${q(-t.n.x)},${q(-t.n.y)},${q(-t.n.z)}`
+    const dk = Math.floor(-t.d / (tol * 2))
+    let covered = 0
+    const met = new Set<number>()
+    for (const dd of [dk, dk + 1]) {
+      for (const j of buckets.get(`${nk}|${dd}`) ?? []) {
+        if (met.has(j)) continue
+        met.add(j)
+        const o = tris[j]
+        if (Math.abs(o.d + t.d) > tol || o.n.dot(t.n) > -0.995) continue
+        if (!boxesTouch(t.p, o.p)) continue
+        covered += overlapArea(t.p, o.p, t.n)
+        if (covered > t.area * 0.6) break
+      }
+      if (covered > t.area * 0.6) break
+    }
+    if (covered > t.area * 0.6) hidden.add(k)
+  })
   const best = new Map<string, OverlapHit>()
   const seen = new Set<number>()
   const CELL = 12
@@ -195,6 +228,7 @@ export function auditOverlaps(root: THREE.Object3D, ownerOf: (m: THREE.Mesh) => 
           if (seen.has(pair)) continue
           seen.add(pair)
           if (A.n.dot(B.n) < 0.995 || Math.abs(A.d - B.d) > tol) continue
+          if (hidden.has(cell[i]) || hidden.has(cell[j])) continue
           const area = overlapArea(A.p, B.p, A.n)
           if (area < minOverlap) continue
           const [a, b] = A.owner < B.owner ? [A.owner, B.owner] : [B.owner, A.owner]

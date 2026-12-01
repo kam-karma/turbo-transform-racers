@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import type { ZoneId } from '../sim/kurguTrack'
 import type { HouseLayout, Room } from '../sim/layout'
 import { BOX, type BatchSink, CONE, CYL, Placer, RBOX, SPHERE, TORUS } from './batch'
+import { drawModel } from './models'
 
 const WAINSCOT: Partial<Record<ZoneId, number>> = { cocuk: 0x7fb6f0, garaj: 0x8a96a6 }
 /** Kitchen and bathroom walls are tiled up to here (house.ts); a rounded cap tops the tiles. */
@@ -60,6 +61,8 @@ function walls(p: Placer, lay: HouseLayout, room: Room, side: number): void {
     if (room.zone === 'garaj') continue
     const lz = z + 70
     if (lz > D / 2 - 30) continue
+    const sconce = new Placer(p.batches, local(0.12) + x, 0, room.z0 + D / 2 + lz, local(1) > 0 ? Math.PI / 2 : -Math.PI / 2)
+    if (drawModel(sconce, 'wall_lamp', 0xffffff, 0, 60, 0, 1.7)) continue
     p.part('metal', CYL(12), 0xd9b36a, local(0.45) + x, 62, lz, 3, 0.7, 3, 0, 0, Math.PI / 2)
     p.part('metal', CYL(8), 0xd9b36a, local(2.6) + x, 63.6, lz, 0.5, 4.6, 0.5, 0, 0, local(1) > 0 ? -1.1 : 1.1)
     p.part('glow', SPHERE(12), 0xfff0c8, local(4.6) + x, 64.5, lz, 2.6, 2.6, 2.6)
@@ -100,6 +103,7 @@ function ceiling(batches: BatchSink, lay: HouseLayout, room: Room): void {
     }
     case 'mutfak':
       for (const z of [-D * 0.25, 0, D * 0.25]) for (const x of [-W * 0.2, W * 0.2]) {
+        if (drawModel(p, 'pendant_lamp', 0xe86a5a, x, H - 0.1, z, 1.15)) continue
         p.part('matte', CYL(6), 0x333333, x, H - 10, z, 0.3, 20, 0.3)
         p.part('plastic', CONE(24), 0xe86a5a, x, H - 23, z, 14, 8, 14)
         p.part('glow', SPHERE(12), 0xfff0c8, x, H - 27.5, z, 4, 4, 4)
@@ -107,6 +111,7 @@ function ceiling(batches: BatchSink, lay: HouseLayout, room: Room): void {
       break
     case 'banyo':
       for (const z of [-D * 0.25, D * 0.25]) for (const x of [-W * 0.18, W * 0.18]) {
+        if (drawModel(p, 'ceiling_lamp', 0xffffff, x, H - 0.1, z, 0.75)) continue
         p.part('plastic', CYL(24), 0xffffff, x, H - 1, z, 18, 2, 18)
         p.part('glow', CYL(24), 0xf0fbff, x, H - 2.2, z, 14, 0.6, 14)
       }

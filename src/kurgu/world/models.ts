@@ -14,6 +14,8 @@ export const PROP_MODELS = ['brick', 'letter_block', 'rings', 'top', 'duck', 'mu
   'bed_head', 'bed_foot', 'bed_body', 'desk', 'desk_lamp', 'pencil_cup', 'table', 'toy_box', 'toolbox', 'pot', 'counter', 'tub', 'shelf', 'bench',
   'wardrobe', 'bookcase', 'chair', 'fridge', 'stove', 'toilet', 'towel_rail', 'vanity', 'workbench', 'garage_shelf', 'boxes', 'trunk', 'castle',
   'dining_set', 'bicycle',
+  'book', 'mug', 'plate_set', 'cooking_pot', 'beach_ball', 'domino', 'soap_bar', 'soda_can', 'bolt', 'pebble', 'train', 'crayon', 'pencil',
+  'cereal_box', 'wrench', 'window', 'curtain', 'ceiling_lamp', 'pendant_lamp', 'wall_lamp', 'fern',
 ] as const
 export type PropModelName = (typeof PROP_MODELS)[number]
 

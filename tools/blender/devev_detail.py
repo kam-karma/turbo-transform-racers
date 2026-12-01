@@ -23,7 +23,7 @@ def book():
     cyl(1.3, 16, (-11.9, 1.3, 0), 'matte.tint', 0xffffff, axis='z', verts=12)
     box((23.0, 2.0, 15.2), (0.4, 1.3, 0), 'matte', 0xfbf1dc, bevel=0.15)
     for k in range(3):
-        box((22.9, 0.04, 15.25), (0.45, 0.6 + k * 0.5, 0), 'matte', 0xe8dcc0)
+        box((22.4, 0.04, 15.25), (0.2, 0.6 + k * 0.5, 0), 'matte', 0xe8dcc0)
     box((0.6, 0.1, 5), (6, 2.65, 7.6), 'fabric', 0xd8342c)
 
 
@@ -89,7 +89,7 @@ def domino():
 def soap_bar():
     """Bar of soap with a pressed oval and a few bubbles, 3.2 x 1.6 x 2."""
     box((3.2, 1.4, 2.0), (0, 0.7, 0), 'plastic.tint', 0xffffff, bevel=0.45, segs=3)
-    o = cyl(0.8, 0.06, (0, 1.42, 0), 'plastic.tint', 0xffffff, verts=20)
+    o = cyl(0.8, 0.1, (0, 1.5, 0), 'plastic.tint', 0xffffff, verts=20)
     o.scale = (1.4, 1, 1)
     for (x, z, r) in ((-1.0, -0.5, 0.35), (-0.6, 0.4, 0.25), (1.1, 0.6, 0.3)):
         ball(r, (x, 1.45 + r * 0.6, z), 'glow', 0xe8f8ff, seg=10, rings=6)
@@ -98,7 +98,7 @@ def soap_bar():
 def soda_can():
     """Soda can, 3.4 tall: domed base, neck, rolled lid, pull tab, a printed band."""
     glathe([(0, 0.15), (0.9, 0), (1.3, 0.25), (1.45, 0.6), (1.45, 2.9), (1.2, 3.3), (1.18, 3.4), (1.05, 3.36), (0, 3.3)], (0, 0, 0), 'metal', 0xd9dde3, steps=24)
-    cyl(1.47, 1.8, (0, 1.75, 0), 'plastic.tint', 0xffffff, verts=24)
+    cyl(1.56, 1.8, (0, 1.75, 0), 'plastic.tint', 0xffffff, verts=24)
     box((0.5, 0.06, 0.9), (0, 3.36, 0.2), 'metal', 0xc9ced6, bevel=0.05)
 
 
@@ -160,9 +160,9 @@ def train():
 def crayon():
     """Crayon lying down, 11 long: wax body, paper wrapper with two stripes, sharpened tip."""
     cyl(0.9, 9, (0, 0.9, 0), 'matte.tint', 0xffffff, axis='z', verts=12)
-    cyl(0.95, 6.4, (0, 0.9, -0.6), 'matte', 0xf4ecd8, axis='z', verts=12)
+    cyl(0.99, 6.4, (0, 0.9, -0.6), 'matte', 0xf4ecd8, axis='z', verts=12)
     for z in (-3.2, 2.0):
-        cyl(0.97, 0.35, (0, 0.9, z), 'matte.tint', 0xffffff, axis='z', verts=12)
+        cyl(1.08, 0.35, (0, 0.9, z), 'matte.tint', 0xffffff, axis='z', verts=12)
     cyl(0.9, 2.2, (0, 0.9, 5.6), 'matte.tint', 0xffffff, axis='z', verts=12, r2=0.15)
 
 
@@ -190,7 +190,7 @@ def cereal_box():
     rnd = random.Random(9)
     for k in range(9):
         ball(0.8, (-3 + rnd.random() * 6, 12.2 + rnd.random() * 1.6, 3.25), 'matte', 0xf2b03c, scale=(1, 0.7, 0.25), seg=8, rings=5)
-    box((18.1, 1.2, 6.1), (0, 27.0, 0), 'matte', 0x3fa9ff)
+    box((18.3, 1.2, 6.3), (0, 27.0, 0), 'matte', 0x3fa9ff)
 
 
 def wrench():
@@ -211,7 +211,7 @@ def window():
     for x in (-W / 2 - 1.6, W / 2 + 1.6):
         box((3.2, H, 3.0), (x, 0, 1.7), 'wood', 0xfdfaf4, bevel=0.4)
     box((1.6, H, 1.2), (0, 0, 0.9), 'wood', 0xfdfaf4, bevel=0.3)
-    box((W, 1.6, 1.2), (0, 6, 0.95), 'wood', 0xfdfaf4, bevel=0.3)
+    box((W, 1.6, 1.0), (0, 6, 1.2), 'wood', 0xfdfaf4, bevel=0.3)
     box((W + 12, 2.0, 6.2), (0, -H / 2 - 4.2, 3.3), 'wood', 0xfdfaf4, bevel=0.5)
     box((W + 4, 3.2, 1.2), (0, -H / 2 - 6.6, 0.8), 'wood', 0xf2ece0, bevel=0.3)
 
@@ -246,7 +246,7 @@ def curtain():
     o.select_set(True)
     bpy.ops.object.modifier_apply(modifier=m.name)
     finish(o, 'fabric.tint', 0xffffff, smooth=1.2)
-    box((14.6, 1.6, 0.6), (0, -66, 2.4), 'fabric.tint', 0xffffff, bevel=0.3)
+    box((14.6, 1.6, 0.6), (0, -66, 3.2), 'fabric.tint', 0xffffff, bevel=0.3)
     for k in range(6):
         ring(0.9, 0.18, ((k - 2.5) * 2.6, 0.6, 0), 'metal', 0xd9b36a, axis='z', maj=12, mn=4)
 

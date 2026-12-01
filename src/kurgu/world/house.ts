@@ -216,9 +216,11 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
       ceil.rotation.x = Math.PI / 2
       ceil.position.set(cx, H, cz)
       group.add(ceil)
-      const lamp = new Placer(batches, cx, H, cz, 0)
-      lamp.part('glow', SPHERE(20), 0xfff2c8, 0, -6, 0, 26, 10, 26)
-      lamp.part('matte', CYL(24), 0xffffff, 0, -1.5, 0, 34, 3, 34)
+      const lamp = new Placer(batches, cx, H - 0.1, cz, 0)
+      if (!drawModel(lamp, 'ceiling_lamp', 0xffffff, 0, 0, 0, 1.5)) {
+        lamp.part('glow', SPHERE(20), 0xfff2c8, 0, -6, 0, 26, 10, 26)
+        lamp.part('matte', CYL(24), 0xffffff, 0, -1.5, 0, 34, 3, 34)
+      }
       const n = Math.max(1, windowsPerRoom)
       for (let k = 0; k < n; k++) {
         const z = room.z0 + ((k + 0.5) * D) / n
@@ -354,12 +356,18 @@ function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number
   const H = 56
   const y = 34 + H / 2
   const pane = plane(W, H, winMat, owned)
-  pane.position.set(wx + inward * 0.55, y, z)
+  pane.position.set(wx + inward * 0.25, y, z)
   pane.rotation.y = inward > 0 ? Math.PI / 2 : -Math.PI / 2
   group.add(pane)
   wins.push(pane)
   const p = new Placer(batches, wx + inward * 1.75, 0, z, inward > 0 ? Math.PI / 2 : -Math.PI / 2)
-  // Frame, cross bars, sill (local x along the wall, z out of the wall).
+  // The modelled window (frame, mullion, transom, sill, apron) and folded curtain panels.
+  if (propModel('window') !== null) {
+    const pw = new Placer(batches, wx, 0, z, inward > 0 ? Math.PI / 2 : -Math.PI / 2)
+    drawModel(pw, 'window', 0xffffff, 0, y, 0, 1)
+    pw.part('metal', CYL(10), 0xd9b36a, 0, y + H / 2 + 7, 5.2, 1.2, W + 44, 1.2, 0, 0, Math.PI / 2)
+    for (const sx of [-1, 1]) for (const k of [0, 1]) drawModel(pw, 'curtain', curtain, sx * (W / 2 + 8 + k * 10), y + H / 2 + 7.6 - k * 0.4, 5.2 + k * 3.6, 1, 0)
+  } else {
   p.part('wood', RBOX(0.25), 0xffffff, 0, y + H / 2 + 1.5, 0, W + 6, 3, 3)
   p.part('wood', RBOX(0.25), 0xffffff, 0, y - H / 2 - 1.5, 1.5, W + 10, 3, 6)
   for (const sx of [-1, 1]) p.part('wood', RBOX(0.25), 0xffffff, sx * (W / 2 + 1.5), y, -0.15, 3, H + 2.8, 2.7)
@@ -371,6 +379,7 @@ function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number
     for (let k = 0; k < 4; k++) {
       p.part('fabric', CYL(12), curtain, sx * (W / 2 + 6 + k * 3.2), y - 4 - k * 0.35, 4 + (k % 2) * 0.8, 4.2, H + 26, 3.4)
     }
+  }
   }
   // Two crossed soft shafts from the window down into the room.
   const dir = new THREE.Vector3(inward * 0.85, -0.62, 0.22).normalize()
