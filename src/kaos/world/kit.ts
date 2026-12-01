@@ -144,9 +144,11 @@ export class PropField {
   add(geo: THREE.BufferGeometry, mat: THREE.Material, items: readonly PropItem[], range = 600): void {
     const cells = new Map<string, PropItem[]>()
     const p = new THREE.Vector3()
+    // bigger chunks on low quality: fewer draw calls, coarser culling
+    const size = this.decor < 0.75 ? CHUNK * 1.8 : CHUNK
     for (const it of items) {
       p.setFromMatrixPosition(it.m)
-      const key = `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`
+      const key = `${Math.floor(p.x / size)},${Math.floor(p.z / size)}`
       const list = cells.get(key) ?? []
       list.push(it)
       cells.set(key, list)

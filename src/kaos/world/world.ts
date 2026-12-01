@@ -72,7 +72,7 @@ export async function buildNeonWorld(scene: THREE.Scene, renderer: THREE.WebGLRe
 
   const kit = await loadKit()
   const road = buildRoad(track, c, q.particles >= 1)
-  const structures = buildStructures(track, c, groundY)
+  const structures = buildStructures(track, c, groundY, q.decor < 0.75)
   const spot = landmarkSpot(field, c.spec.width / 2)
   const towers = placeTowers(field, c, q.decor, groundY, { ...spot, r: LANDMARK_CLEAR })
   const blocks = towerBlocks(towers, groundY)

@@ -64,7 +64,7 @@ export function buildStreet(track: Track, c: KaosCircuit, kit: Kit | null, decor
   }
   if (kit !== null) {
     field.add(kit.geo.lamp, mat, lampItems, 520)
-    field.add(kit.geo.vend, mat, kioskItems, 260)
+    if (decor >= 0.75) field.add(kit.geo.vend, mat, kioskItems, 260)
   }
   const sorted: { p: THREE.Vector3; dist: number }[] = heads.map((p) => ({ p, dist: 0 }))
   const out = Array.from({ length: MAX_LAMPS }, () => new THREE.Vector4())

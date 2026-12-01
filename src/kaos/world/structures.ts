@@ -125,7 +125,8 @@ export function pierSites(track: Track, c: KaosCircuit, groundY: number): number
   return out
 }
 
-export function buildStructures(track: Track, c: KaosCircuit, groundY: number): THREE.Mesh {
+/** `low`: rails swept in longer pieces (half the triangles). */
+export function buildStructures(track: Track, c: KaosCircuit, groundY: number, low = false): THREE.Mesh {
   const b = new Builder()
   const L = c.lapLen
   const hw = c.spec.width / 2
@@ -135,7 +136,7 @@ export function buildStructures(track: Track, c: KaosCircuit, groundY: number): 
   const gold = new THREE.Color(0xffb02e)
   const pa = new THREE.Color(c.palette.a)
   const pb = new THREE.Color(c.palette.b)
-  const n = Math.floor(L / RAIL_STEP)
+  const n = Math.floor(L / (RAIL_STEP * (low ? 1.6 : 1)))
   const step = L / n
   for (let i = 0; i < n; i++) {
     const fa = track.frameAt(L + i * step)
