@@ -56,8 +56,11 @@ function walls(p: Placer, lay: HouseLayout, room: Room, side: number, windowWall
     for (const dz of [-0.9, 0.9]) p.part('matte', CYL(8), 0x3a3a40, local(finish + 0.62) + x, 9, z + dz, 0.5, 0.2, 0.5, 0, 0, Math.PI / 2)
   }
   for (let z = -D / 2 + 75; z < D / 2 - 40; z += 140) {
-    p.part('plastic', RBOX(0.25), 0xfbf8f2, local(0.35) + x, 40, z, 0.5, 5.6, 3.6)
-    p.part('plastic', RBOX(0.3), 0xe8e2d6, local(0.7) + x, 40, z, 0.5, 2.2, 1.2)
+    const underWindow = windowWall && [-D / 4, D / 4].some((w) => Math.abs(z - w) < 42)
+    if (!underWindow) {
+      p.part('plastic', RBOX(0.25), 0xfbf8f2, local(0.35) + x, 40, z, 0.5, 5.6, 3.6)
+      p.part('plastic', RBOX(0.3), 0xe8e2d6, local(0.7) + x, 40, z, 0.5, 2.2, 1.2)
+    }
     if (room.zone === 'garaj') continue
     const lz = z + 70
     if (lz > D / 2 - 30) continue
