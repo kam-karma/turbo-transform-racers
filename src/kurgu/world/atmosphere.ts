@@ -107,6 +107,9 @@ export function buildAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRendere
   const fill = new THREE.DirectionalLight(night ? 0xffa860 : 0xdfe8ff, night ? 0.55 : 0.32)
   fill.position.set(-sunDir.x, 0.8, 0.4)
   group.add(hemi, sun, sun.target, fill)
+  // At night the room's ceiling lamp is on: a warm pool of light that travels with the player.
+  const lamp = night ? new THREE.PointLight(0xffc27a, 9000, 0, 2) : null
+  if (lamp !== null) group.add(lamp)
   group.add(skyDome(night))
 
   const dustGeo = new THREE.BufferGeometry()
@@ -132,6 +135,7 @@ export function buildAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRendere
       sun.position.copy(focus).addScaledVector(sunDir, 160)
       sun.target.position.copy(focus)
       sun.target.updateMatrixWorld()
+      if (lamp !== null) lamp.position.set(focus.x, Math.max(focus.y + 45, 78), focus.z + 20)
       // Motes live in a box that wraps around the camera, drifting slowly.
       const cp = camera.position
       const arr = dustGeo.getAttribute('position') as THREE.BufferAttribute
