@@ -12,9 +12,9 @@
  */
 import type * as THREE from 'three'
 import type { CarDef, ModCategory, ModDef } from '../meta/catalog'
-import { paintHueShift } from '../meta/catalog'
-import { applyPaint, ownMaterials } from './carPaint'
-import { buildDecal, buildNeon, buildTrailPreview, localBox, type Animated } from './carLookParts'
+import { applyPaint, dressCar, type CarDress } from './carPaint'
+import { decalColors, decalLayout, decalStyle, decalTextures, type DecalTextures } from './carLookDecals'
+import { buildNeon, buildTrailPreview, localBox, type Animated } from './carLookParts'
 import { fitSpoiler, fitWheels, type FittedPart } from './carParts'
 
 export type ModSet = Partial<Record<ModCategory, ModDef | undefined>>
@@ -38,20 +38,37 @@ const num = (v: number | string | undefined, fallback: number): number => (typeo
 const str = (v: number | string | undefined, fallback: string): string => (typeof v === 'string' ? v : fallback)
 
 /** The car colour a mod should use when its own colour is 0 ("body colour"). */
-function bodyColor(look: CarLook): number {
+function bodyColor(look: CarLook, factory: number): number {
   const p = look.mods.paint
-  if (p !== undefined && str(p.value.finish, 'factory') !== 'factory') return num(p.value.color, 0xffd21f)
-  const h = look.car.hue / 360
-  // HSL → hex for the factory hue (bright candy tone).
-  const f = (n: number): number => {
-    const k = (n + h * 12) % 12
-    return Math.round(255 * (0.55 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1))))
+  return p !== undefined && str(p.value.finish, 'factory') !== 'factory' ? num(p.value.color, factory) : factory
+}
+
+/** Puts the decal on the body paint (only the paint: never tyres, glass, lamps or the wing). */
+function setDecal(dress: CarDress, mod: ModDef | undefined, paint: number): DecalTextures | null {
+  const u = dress.body
+  if (u === null) return null
+  const part = str(mod?.value.part, 'none')
+  if (mod === undefined || part === 'none') {
+    u.uDecal.value.set(0, 0, 0, 0)
+    u.uSideMap.value = null
+    u.uTopMap.value = null
+    return null
   }
-  return (f(0) << 16) | (f(8) << 8) | f(4)
+  const style = decalStyle(part)
+  const layout = decalLayout(style, dress.band, dress.size)
+  const [c1, c2] = decalColors(num(mod.value.color, 0xffffff), num(mod.value.color2, 0), paint)
+  const tex = decalTextures(style, layout, c1, c2)
+  u.uSideMap.value = tex.side
+  u.uTopMap.value = tex.top
+  if (layout.side !== null) u.uSideRect.value.fromArray(layout.side.rect)
+  if (layout.top !== null) u.uTopRect.value.fromArray(layout.top.rect)
+  u.uDecal.value.set(tex.side === null ? 0 : 1, tex.top === null ? 0 : 1, layout.glow, layout.flip ? 1 : 0)
+  return tex
 }
 
 export function applyCarLook(root: THREE.Object3D, first: CarLook): CarLookHandle {
-  const owned = ownMaterials(root)
+  const dress = dressCar(root, first.car.hue)
+  let decalTex: DecalTextures | null = null
   const attachments: THREE.Object3D[] = []
   const fitted: FittedPart[] = []
   const animated: Animated[] = []
@@ -102,15 +119,8 @@ export function applyCarLook(root: THREE.Object3D, first: CarLook): CarLookHandl
     const gen = ++generation
     const { mods, car } = look
     const paint = mods.paint
-    applyPaint(root, {
-      shiftDeg: paint === undefined ? 0 : paintHueShift(car, paint),
-      baseHueDeg: car.hue,
-      color: num(paint?.value.color, 0xffffff),
-      finish: str(paint?.value.finish, 'factory'),
-      sat: num(paint?.value.sat, 1),
-      light: num(paint?.value.light, 1),
-    })
-    const body = bodyColor(look)
+    applyPaint(dress, { color: num(paint?.value.color, 0xffffff), finish: str(paint?.value.finish, 'factory') })
+    const body = bodyColor(look, dress.factory)
     const wheels = mods.wheels
     if (wheels !== undefined && str(wheels.value.part, 'wheel-standart') !== 'wheel-standart') {
       later(gen, fitWheels(car.id, box, str(wheels.value.part, ''), num(wheels.value.rim, 0xd8dde6), num(wheels.value.tire, 0x2a2c34), num(wheels.value.size, 1)))
@@ -126,14 +136,8 @@ export function applyCarLook(root: THREE.Object3D, first: CarLook): CarLookHandl
       add(n.obj)
       animated.push(n)
     }
-    const decal = mods.decal
-    if (decal !== undefined && str(decal.value.part, 'none') !== 'none') {
-      try {
-        add(buildDecal(str(decal.value.part, ''), box, root, num(decal.value.color, 0xffffff)))
-      } catch (error) {
-        console.error('Decal could not be projected:', error)
-      }
-    }
+    decalTex?.dispose()
+    decalTex = setDecal(dress, mods.decal, body)
     const trail = mods.trail
     if (look.trailPreview === true && trail !== undefined && str(trail.value.part, 'none') !== 'none') {
       const t = buildTrailPreview(num(trail.value.color, 0xffffff), box)
@@ -151,7 +155,8 @@ export function applyCarLook(root: THREE.Object3D, first: CarLook): CarLookHandl
     dispose() {
       disposed = true
       clear()
-      for (const m of owned) m.dispose()
+      decalTex?.dispose()
+      for (const m of dress.owned) m.dispose()
     },
   }
 }

@@ -1,143 +1,209 @@
 /**
- * Paint for cars. Tripo cars are one textured mesh, so a repaint is a hue/saturation shift in
- * the fragment shader, limited to texels near the car's own body hue: stripes, lights, tyres
- * and windows (other hues, greys) keep their colours and stay readable.
- * Legacy cars with a `body_paint` mesh simply get a new colour.
+ * Car materials. The car GLBs (tools/blender/clean_cars.py) split every Tripo car into role
+ * materials sharing one texture: paint, glass, trim, chrome, tyre, rim, lamp_front, lamp_rear,
+ * detail. dressCar() swaps them for game materials (carLookMaterials.ts; car-owned, so nothing
+ * leaks into the GLB cache).
+ *
+ * The paint shader flattens the texture's body-coloured texels (blotchy AI shading) to one clean
+ * colour — the measured factory colour (GLB extra `kupaBody`) or the paint mod's — keeps stripes
+ * and other details, and draws the decal by planar projection (carLookDecals.ts). Only the
+ * body's paint material carries decals, so they can never land on tyres, glass, lamps or the wing.
+ * Legacy models with a `body_paint` mesh simply get a new colour.
  */
 import * as THREE from 'three'
+import { hookPaint, paintUniforms, roleMaterial, roleOf, type CarColors, type PaintUniforms, type Role } from './carLookMaterials'
+
+export { ROLES, roleOf, type PaintUniforms, type Role } from './carLookMaterials'
 
 export type Finish = string
+export type CarQuality = 'high' | 'low'
 
 export interface PaintSpec {
-  /** Hue shift in degrees (−180..180), from meta paintHueShift(). */
-  readonly shiftDeg: number
-  /** The car's own body hue in degrees (CarDef.hue): only texels near it are shifted. */
-  readonly baseHueDeg: number
-  /** Target colour, used on legacy body_paint meshes. */
+  /** Target colour (0xRRGGBB) for every finish but 'factory'. */
   readonly color: number
   readonly finish: Finish
-  /** Saturation and lightness multipliers (ModDef.value.sat / light). */
-  readonly sat: number
-  readonly light: number
 }
 
-interface PaintUniforms {
-  uHue: { value: number }
-  uBase: { value: number }
-  uSat: { value: number }
-  uLight: { value: number }
-  uRainbow: { value: number }
+export interface FinishProps {
+  readonly roughness: number
+  readonly metalness: number
+  readonly clearcoat: number
+  readonly clearcoatRoughness: number
+  readonly iridescence: number
 }
 
-const PAINT_GLSL = /* glsl */ `
-{
-  vec3 c0 = diffuseColor.rgb;
-  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-  vec4 p = mix(vec4(c0.bg, K.wz), vec4(c0.gb, K.xy), step(c0.b, c0.g));
-  vec4 q = mix(vec4(p.xyw, c0.r), vec4(c0.r, p.yzx), step(p.x, c0.r));
-  float d = q.x - min(q.w, q.y);
-  vec3 hsv = vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
-  float dh = abs(fract(hsv.x - uBase + 0.5) - 0.5);
-  float band = uRainbow > 0.5 ? 1.0 : 1.0 - smoothstep(0.07, 0.13, dh);
-  float mask = band * smoothstep(0.16, 0.38, hsv.y) * smoothstep(0.06, 0.18, hsv.z);
-  float rb = uRainbow > 0.5 ? fract(gl_FragCoord.x / 520.0 + gl_FragCoord.y / 900.0) : 0.0;
-  hsv.x = fract(hsv.x + uHue + rb);
-  hsv.y = clamp(hsv.y * uSat, 0.0, 1.0);
-  hsv.z = clamp(hsv.z * uLight, 0.0, 1.0);
-  vec3 c1 = hsv.z * mix(vec3(1.0), clamp(abs(fract(hsv.x + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0), hsv.y);
-  diffuseColor.rgb = mix(c0, c1, mask);
-}
-`
-
-const painted = new WeakMap<THREE.Material, PaintUniforms>()
-
-function finishProps(finish: Finish): { roughness?: number; metalness?: number } {
+/** Physical look per paint finish: base layer under a clear coat (gloss, metal, pearl…). */
+export function finishProps(finish: Finish): FinishProps {
   switch (finish) {
-    case 'metal': return { roughness: 0.28, metalness: 0.45 }
-    case 'chrome': return { roughness: 0.12, metalness: 0.7 }
-    case 'pearl': return { roughness: 0.18, metalness: 0.2 }
-    case 'matte': return { roughness: 0.95, metalness: 0 }
-    case 'rainbow': return { roughness: 0.3, metalness: 0.15 }
-    case 'gloss': return { roughness: 0.22, metalness: 0.05 }
-    default: return {}
+    case 'metal': return { roughness: 0.34, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.07, iridescence: 0 }
+    case 'chrome': return { roughness: 0.12, metalness: 1, clearcoat: 0.3, clearcoatRoughness: 0.05, iridescence: 0 }
+    case 'pearl': return { roughness: 0.3, metalness: 0.18, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0.55 }
+    case 'matte': return { roughness: 0.78, metalness: 0.05, clearcoat: 0, clearcoatRoughness: 0.5, iridescence: 0 }
+    case 'rainbow': return { roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0.8 }
+    default: return { roughness: 0.4, metalness: 0.02, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0 }
   }
 }
 
-/** Makes `mat` shiftable (once) and returns its uniforms. The material must be car-owned. */
-function paintable(mat: THREE.MeshStandardMaterial): PaintUniforms {
-  const known = painted.get(mat)
-  if (known !== undefined) return known
-  const u: PaintUniforms = { uHue: { value: 0 }, uBase: { value: 0 }, uSat: { value: 1 }, uLight: { value: 1 }, uRainbow: { value: 0 } }
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, u)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uHue;\nuniform float uBase;\nuniform float uSat;\nuniform float uLight;\nuniform float uRainbow;\nvoid main() {')
-      .replace('#include <map_fragment>', `#include <map_fragment>\n${PAINT_GLSL}`)
+let quality: CarQuality = 'high'
+
+/** Low quality uses cheaper standard materials for new cars (the showroom sets this at start). */
+export function setCarQuality(q: CarQuality): void {
+  quality = q
+}
+
+/** sRGB 0xRRGGBB → HSV (h, s, v in 0..1) of the encoded values, as the shader compares them. */
+export function hexHsv(hex: number): THREE.Vector3 {
+  const r = ((hex >> 16) & 255) / 255
+  const g = ((hex >> 8) & 255) / 255
+  const b = (hex & 255) / 255
+  const max = Math.max(r, g, b)
+  const d = max - Math.min(r, g, b)
+  let h = 0
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d) % 6
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
   }
-  mat.customProgramCacheKey = () => 'kupa-paint'
-  mat.needsUpdate = true
-  painted.set(mat, u)
-  return u
+  return new THREE.Vector3((((h / 6) % 1) + 1) % 1, max === 0 ? 0 : d / max, max)
+}
+
+/** The car's paint parts and the measurements decals are placed with. */
+export interface CarDress {
+  /** Every paint material of the car (body and stock wing): repainted together. */
+  readonly paints: readonly { readonly mat: THREE.MeshStandardMaterial; readonly u: PaintUniforms }[]
+  /** The body's paint (decal target), or null. */
+  readonly body: PaintUniforms | null
+  /** Factory body colour (sRGB hex). */
+  readonly factory: number
+  /** Normalised heights (0 = lowest point, 1 = top): wheel tops, window line, lowest body panels. */
+  readonly band: { readonly wheelTop: number; readonly belt: number; readonly paintLow: number }
+  /** Body size in its own units (x width, y height, z length). */
+  readonly size: THREE.Vector3
+  /** All materials made here (dispose with the car look). */
+  readonly owned: readonly THREE.Material[]
+}
+
+const isAttachment = (o: THREE.Object3D): boolean => o.userData.kupaAttachment === true
+
+function underSpoiler(o: THREE.Object3D): boolean {
+  for (let p: THREE.Object3D | null = o; p !== null; p = p.parent) if (p.name === 'stock_spoiler') return true
+  return false
+}
+
+/** Box of the car (attachments excluded) in `space`-local coordinates. */
+function boxIn(root: THREE.Object3D, space: THREE.Object3D): THREE.Box3 {
+  const inv = new THREE.Matrix4().copy(space.matrixWorld).invert()
+  const box = new THREE.Box3()
+  const tmp = new THREE.Box3()
+  root.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.isMesh || isAttachment(m)) return
+    if (m.geometry.boundingBox === null) m.geometry.computeBoundingBox()
+    tmp.copy(m.geometry.boundingBox!).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld))
+    box.union(tmp)
+  })
+  return box
+}
+
+/** Heights (in `space`, normalised to `box`) of a role's vertices at the given quantile. */
+function roleHeight(meshes: readonly THREE.Mesh[], space: THREE.Object3D, box: THREE.Box3, q: number): number | null {
+  const inv = new THREE.Matrix4().copy(space.matrixWorld).invert()
+  const ys: number[] = []
+  const v = new THREE.Vector3()
+  for (const m of meshes) {
+    const pos = m.geometry.getAttribute('position')
+    const toSpace = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)
+    const step = Math.max(1, Math.floor(pos.count / 400))
+    for (let i = 0; i < pos.count; i += step) ys.push(v.fromBufferAttribute(pos, i).applyMatrix4(toSpace).y)
+  }
+  if (ys.length === 0) return null
+  ys.sort((a, b) => a - b)
+  const y = ys[Math.min(ys.length - 1, Math.floor(q * ys.length))]
+  return (y - box.min.y) / Math.max(1e-6, box.max.y - box.min.y)
 }
 
 /**
- * Gives every mesh under `root` its own material copies (so a repaint never leaks into the
- * shared GLB cache). Returns the originals → copies map for disposal.
+ * Gives the car its game materials (once per model instance; marks meshes `kupaOwned`).
+ * `hueHint` (catalog hue) colours untagged models without a measured body colour.
  */
-export function ownMaterials(root: THREE.Object3D): THREE.Material[] {
-  const made: THREE.Material[] = []
+export function dressCar(root: THREE.Object3D, hueHint: number): CarDress {
+  root.updateMatrixWorld(true)
+  const owned: THREE.Material[] = []
+  const paints: { mat: THREE.MeshStandardMaterial; u: PaintUniforms }[] = []
+  const byRole = new Map<Role, THREE.Mesh[]>()
+  let body: PaintUniforms | null = null
+  let bodyMesh: THREE.Mesh | null = null
+  let factory = new THREE.Color().setHSL(hueHint / 360, 0.85, 0.55).getHex()
   root.traverse((o) => {
-    const mesh = o as THREE.Mesh
-    if (!mesh.isMesh || mesh.userData.kupaOwned === true) return
-    mesh.userData.kupaOwned = true
-    const swap = (m: THREE.Material): THREE.Material => {
-      const c = m.clone()
-      made.push(c)
-      return c
-    }
-    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material)
+    const m = o as THREE.Mesh
+    const tag = m.isMesh && !Array.isArray(m.material) ? (m.material as THREE.Material).userData.kupaBody : undefined
+    if (typeof tag === 'string') factory = new THREE.Color(tag).getHex(THREE.SRGBColorSpace)
   })
-  return made
-}
-
-const factoryProps = new WeakMap<THREE.MeshStandardMaterial, { roughness: number; metalness: number; color: THREE.Color }>()
-
-/** Applies (or re-applies) paint to a car whose materials are already car-owned. */
-export function applyPaint(root: THREE.Object3D, spec: PaintSpec): void {
-  const legacy = root.getObjectByName('body_paint') as THREE.Mesh | undefined
-  const fin = finishProps(spec.finish)
-  if (legacy?.isMesh === true) {
-    for (const m of Array.isArray(legacy.material) ? legacy.material : [legacy.material]) {
-      const std = m as THREE.MeshStandardMaterial
-      if (!std.isMeshStandardMaterial) continue
-      remember(std)
-      const f = factoryProps.get(std)!
-      std.color.copy(spec.finish === 'factory' ? f.color : new THREE.Color(spec.color))
-      std.roughness = fin.roughness ?? f.roughness
-      std.metalness = fin.metalness ?? f.metalness
-    }
-    return
+  const colors: CarColors = {
+    uBodyHsv: { value: hexHsv(factory) },
+    uWhite: { value: hexHsv(factory).y < 0.2 ? 1 : 0 },
+    uPaint: { value: new THREE.Color(factory) },
   }
   root.traverse((o) => {
-    const mesh = o as THREE.Mesh
-    if (!mesh.isMesh || mesh.userData.kupaAttachment === true) return
-    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      const std = m as THREE.MeshStandardMaterial
-      if (!std.isMeshStandardMaterial || std.map === null) continue
-      remember(std)
-      const f = factoryProps.get(std)!
-      const u = paintable(std)
-      u.uHue.value = spec.finish === 'factory' ? 0 : ((spec.shiftDeg % 360) + 360) % 360 / 360
-      u.uBase.value = (((spec.baseHueDeg % 360) + 360) % 360) / 360
-      u.uSat.value = spec.finish === 'factory' ? 1 : spec.sat
-      u.uLight.value = spec.finish === 'factory' ? 1 : spec.light
-      u.uRainbow.value = spec.finish === 'rainbow' ? 1 : 0
-      std.roughness = fin.roughness ?? f.roughness
-      std.metalness = fin.metalness ?? f.metalness
-    }
+    const m = o as THREE.Mesh
+    if (!m.isMesh || isAttachment(m) || Array.isArray(m.material)) return
+    const src = m.material as THREE.MeshStandardMaterial
+    const tagged = typeof src.userData.kupaBody === 'string'
+    const legacy = m.name === 'body_paint'
+    const role: Role = legacy ? 'paint' : roleOf(src.name)
+    byRole.set(role, [...(byRole.get(role) ?? []), m])
+    if (m.userData.kupaOwned === true || (!legacy && src.map === null && role === 'paint' && !tagged)) return
+    m.userData.kupaOwned = true
+    const mat = legacy ? (src.clone() as THREE.MeshStandardMaterial) : roleMaterial(role, src, m.geometry, colors, quality === 'high')
+    owned.push(mat)
+    m.material = mat
   })
+  for (const m of byRole.get('paint') ?? []) {
+    if (m.userData.kupaOwned !== true) continue
+    const mat = m.material as THREE.MeshStandardMaterial
+    const u = paintUniforms(colors)
+    hookPaint(mat, u)
+    paints.push({ mat, u })
+    if (body === null && !underSpoiler(m)) {
+      body = u
+      bodyMesh = m
+    }
+  }
+  const size = new THREE.Vector3(1, 1, 1)
+  let band = { wheelTop: 0.45, belt: 0.72, paintLow: 0.1 }
+  if (bodyMesh !== null && body !== null) {
+    const space: THREE.Mesh = bodyMesh
+    const box = boxIn(root, space)
+    if (!box.isEmpty()) {
+      box.getSize(size)
+      ;(body as PaintUniforms).uBoxMin.value.copy(box.min)
+      ;(body as PaintUniforms).uBoxSize.value.copy(size).max(new THREE.Vector3(1e-4, 1e-4, 1e-4))
+      const wheelTop = roleHeight(byRole.get('tyre') ?? [], space, box, 0.985) ?? 0.45
+      const belt = roleHeight(byRole.get('glass') ?? [], space, box, 0.1) ?? 0.75
+      const paintLow = roleHeight([space], space, box, 0.06) ?? 0.1
+      band = { wheelTop: Math.min(0.6, wheelTop), belt: Math.max(Math.min(0.85, belt), Math.min(0.6, wheelTop) + 0.14), paintLow }
+      ;(body as PaintUniforms).uBelt.value = byRole.has('glass') ? belt - 0.04 : 2
+    }
+  }
+  return { paints, body, factory, band, size, owned }
 }
 
-function remember(m: THREE.MeshStandardMaterial): void {
-  if (!factoryProps.has(m)) factoryProps.set(m, { roughness: m.roughness, metalness: m.metalness, color: m.color.clone() })
+/** Applies (or re-applies) the paint finish and colour to a dressed car. */
+export function applyPaint(dress: CarDress, spec: PaintSpec): void {
+  const factory = spec.finish === 'factory'
+  const f = finishProps(spec.finish)
+  for (const { mat, u } of dress.paints) {
+    u.uPaint.value.setHex(factory ? dress.factory : spec.color)
+    u.uRainbow.value = spec.finish === 'rainbow' ? 1 : 0
+    mat.roughness = f.roughness
+    mat.metalness = f.metalness
+    const phys = mat as THREE.MeshPhysicalMaterial
+    if (phys.isMeshPhysicalMaterial === true) {
+      phys.clearcoat = f.clearcoat
+      phys.clearcoatRoughness = f.clearcoatRoughness
+      phys.iridescence = f.iridescence
+      phys.iridescenceIOR = 1.45
+    }
+    if (mat.map === null) mat.color.setHex(factory ? dress.factory : spec.color)
+  }
 }

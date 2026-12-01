@@ -1,10 +1,10 @@
 /**
- * Procedural attachments for car mods: neon underglow, side decals and a garage trail preview
- * (spoilers and rims are Blender models: carParts.ts). Everything is sized from the car's local bounding box (nose = +Z), so
- * it fits a 1 m Tripo export and a 3.3 m race car alike.
+ * Procedural attachments for car mods: neon underglow and a garage trail preview (spoilers and
+ * rims are Blender models: carParts.ts; decals are drawn by the paint shader: carLookDecals.ts).
+ * Everything is sized from the car's local bounding box (nose = +Z), so it fits a 1 m Tripo
+ * export and a 3.3 m race car alike.
  */
 import * as THREE from 'three'
-import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js'
 
 export interface CarBox {
   readonly min: THREE.Vector3
@@ -44,8 +44,6 @@ const PART_STYLE: Readonly<Record<string, string>> = {
   'spoiler-roket': 'rocket', 'spoiler-yarasa': 'swan', 'spoiler-jet': 'gt', 'spoiler-dev': 'gt',
   'wheel-yildiz': 'star', 'wheel-papatya': 'flower', 'wheel-disli': 'mesh', 'wheel-spor': 'spoke', 'wheel-tombul': 'disc',
   'wheel-sekerleme': 'flower', 'wheel-krom': 'spoke', 'wheel-neon': 'turbo', 'wheel-dev': 'disc', 'wheel-altin': 'star',
-  'decal-serit': 'stripes', 'decal-numara': 'number', 'decal-yildiz': 'stars', 'decal-alev': 'flame', 'decal-yildirim': 'bolt',
-  'decal-dama': 'checker', 'decal-balina': 'wave', 'decal-vida': 'cloud', 'decal-devre': 'bolt', 'decal-ejderha': 'tiger',
 }
 
 export function pickStyle<T extends string>(part: string, styles: readonly T[]): T {
@@ -105,116 +103,6 @@ export function buildNeon(color: number, anim: string, b: CarBox): Animated {
       else m.opacity = 0.95
     },
   }
-}
-
-const DECALS = ['flame', 'bolt', 'stars', 'stripes', 'number', 'heart', 'wave', 'checker', 'tiger', 'cloud'] as const
-
-function decalTexture(style: (typeof DECALS)[number], color: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = 256
-  c.height = 128
-  const x = c.getContext('2d')!
-  x.lineJoin = 'round'
-  x.lineWidth = 8
-  x.strokeStyle = '#2b1460'
-  x.fillStyle = color
-  const shape = (draw: () => void): void => {
-    x.beginPath()
-    draw()
-    x.fill()
-    x.stroke()
-  }
-  switch (style) {
-    case 'flame':
-      shape(() => {
-        x.moveTo(250, 64)
-        for (let i = 0; i < 5; i++) x.quadraticCurveTo(170 - i * 35, 10 + (i % 2) * 18, 140 - i * 30, 40 + (i % 2) * 6)
-        x.quadraticCurveTo(10, 64, 120, 92)
-        for (let i = 0; i < 4; i++) x.quadraticCurveTo(160 + i * 20, 118 - (i % 2) * 12, 190 + i * 15, 96)
-        x.closePath()
-      })
-      break
-    case 'bolt':
-      shape(() => {
-        x.moveTo(10, 40); x.lineTo(130, 30); x.lineTo(115, 60); x.lineTo(246, 50); x.lineTo(110, 105); x.lineTo(126, 74); x.lineTo(10, 86); x.closePath()
-      })
-      break
-    case 'stripes':
-    case 'checker':
-      for (let i = 0; i < (style === 'checker' ? 8 : 3); i++) {
-        x.fillStyle = i % 2 === 0 ? color : '#ffffff'
-        if (style === 'checker') shape(() => x.rect(i * 32, 32 + (i % 2) * 32, 32, 32))
-        else shape(() => x.rect(0, 28 + i * 26, 256, 16))
-      }
-      break
-    case 'number':
-      x.beginPath(); x.arc(128, 64, 54, 0, Math.PI * 2); x.fillStyle = '#ffffff'; x.fill(); x.stroke()
-      x.font = '900 76px Kupa, Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color
-      x.strokeText('7', 128, 68); x.fillText('7', 128, 68)
-      break
-    default: {
-      const n = style === 'stars' ? 3 : style === 'heart' ? 2 : 3
-      for (let i = 0; i < n; i++) {
-        const cx = 50 + i * 78
-        const cy = 64 + (i % 2 ? -10 : 10)
-        const r = 34 - i * 4
-        shape(() => {
-          if (style === 'heart') {
-            x.moveTo(cx, cy + r); x.bezierCurveTo(cx - r * 1.6, cy - r * 0.2, cx - r * 0.6, cy - r * 1.3, cx, cy - r * 0.4); x.bezierCurveTo(cx + r * 0.6, cy - r * 1.3, cx + r * 1.6, cy - r * 0.2, cx, cy + r)
-          } else if (style === 'stars') {
-            for (let k = 0; k < 10; k++) {
-              const a = -Math.PI / 2 + (k * Math.PI) / 5
-              const rr = k % 2 === 0 ? r : r * 0.45
-              x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr)
-            }
-          } else {
-            x.ellipse(cx, cy, r * 1.2, r * 0.6, 0.3 * i, 0, Math.PI * 2)
-          }
-          x.closePath()
-        })
-      }
-    }
-  }
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
-
-/** Side decals projected onto the car's biggest mesh (both flanks). */
-export function buildDecal(part: string, b: CarBox, root: THREE.Object3D, color: number): THREE.Object3D | null {
-  let target: THREE.Mesh | null = null
-  let most = 0
-  root.traverse((o) => {
-    const m = o as THREE.Mesh
-    if (!m.isMesh || m.userData.kupaAttachment === true) return
-    const n = m.geometry.getAttribute('position')?.count ?? 0
-    if (n > most) {
-      most = n
-      target = m
-    }
-  })
-  if (target === null) return null
-  const mesh = target as THREE.Mesh
-  const style = pickStyle(part, DECALS)
-  const tex = decalTexture(style, `#${color.toString(16).padStart(6, '0')}`)
-  const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.4 })
-  const g = new THREE.Group()
-  root.updateMatrixWorld(true)
-  const scale = new THREE.Vector3()
-  root.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale)
-  for (const sx of [-1, 1]) {
-    const local = new THREE.Vector3(b.center.x + sx * b.size.x * 0.5, b.min.y + b.size.y * 0.42, b.center.z - b.size.z * 0.04)
-    const world = local.clone().applyMatrix4(root.matrixWorld)
-    const rootQ = new THREE.Quaternion()
-    root.getWorldQuaternion(rootQ)
-    const orient = new THREE.Euler().setFromQuaternion(rootQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (sx * Math.PI) / 2, 0))))
-    const size = new THREE.Vector3(b.size.z * 0.62 * scale.z, b.size.y * 0.34 * scale.y, b.size.x * 0.9 * scale.x)
-    const geo = new DecalGeometry(mesh, world, orient, size)
-    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert()
-    geo.applyMatrix4(inv)
-    g.add(new THREE.Mesh(geo, m))
-  }
-  return tag(g)
 }
 
 /** A short glowing ribbon behind the car so the garage can show the trail effect. */
