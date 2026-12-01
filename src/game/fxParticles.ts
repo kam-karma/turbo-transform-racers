@@ -135,6 +135,7 @@ interface SceneLights {
 
 const drawSize = new THREE.Vector2()
 const scratch = new THREE.Vector3()
+const WHITE = new THREE.Color(1, 1, 1)
 
 export class ParticlePool {
   readonly points: THREE.Points
@@ -232,13 +233,14 @@ export class ParticlePool {
       sun.getWorldPosition(this.lightDir)
       this.lightDir.sub(sun.target.getWorldPosition(scratch)).normalize().transformDirection(cam.matrixWorldInverse)
       // Three's Lambert scale (colour × intensity / π), toned down so white smoke keeps its shading.
-      this.sunColor.copy(sun.color).multiplyScalar((sun.intensity / Math.PI) * 0.78)
+      // Half-neutral: a warm golden-hour sun must not turn white smoke into brown dust.
+      this.sunColor.copy(sun.color).lerp(WHITE, 0.5).multiplyScalar((sun.intensity / Math.PI) * 0.78)
     }
     const hemi = L.hemi
     if (hemi !== null) {
       const k = (hemi.intensity / Math.PI) * 0.95
       this.skyColor.copy(hemi.color).multiplyScalar(k)
-      this.groundColor.copy(hemi.groundColor).multiplyScalar(k * 0.85)
+      this.groundColor.copy(hemi.groundColor).lerp(hemi.color, 0.5).multiplyScalar(k * 0.85)
     }
   }
 

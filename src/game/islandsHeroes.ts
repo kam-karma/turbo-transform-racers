@@ -15,6 +15,8 @@ export interface HeroParts extends DecorSink {
   readonly lava: THREE.BufferGeometry[]
   readonly rainbow: THREE.BufferGeometry[]
   readonly vents: { p: THREE.Vector3; size: number }[]
+  /** Island bodies (rock material on High). */
+  readonly rock: THREE.BufferGeometry[]
   /** Footprint radius, height above the rim and depth below it (for clearance). */
   r: number
   top: number
@@ -25,7 +27,7 @@ const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(
 const tmp = new THREE.Color()
 
 function empty(): HeroParts {
-  return { solid: [], glow: [], water: [], lava: [], rainbow: [], vents: [], r: 0, top: 0, depth: 0 }
+  return { solid: [], glow: [], water: [], lava: [], rainbow: [], vents: [], rock: [], r: 0, top: 0, depth: 0 }
 }
 
 /** Scatters themed props on a ring between rMin and rMax of a body's top. */
@@ -40,7 +42,7 @@ function ring(h: HeroParts, theme: ThemeId, rnd: Rng, n: number, rMin: number, r
 function candyHero(rnd: Rng): HeroParts {
   const h = empty()
   const body = islandBody(30, 34, islandStyle('candy', rnd), rnd, 34)
-  h.solid.push(body.geo)
+  h.rock.push(body.geo)
   const y0 = body.topY(0)
   h.solid.push(...lollipop(34, 13, '#ff3d7f', '#ffffff', 48).map((g) => place(g, v(0, y0, 0), rnd() * 6)))
   h.solid.push(...lollipop(16, 6, '#ffd23f', '#ff7a2a', 32).map((g) => place(g, v(13, body.topY(13), 6), 1.2)))
@@ -64,7 +66,7 @@ function icicle(len: number, r: number): THREE.BufferGeometry {
 function iceHero(rnd: Rng): HeroParts {
   const h = empty()
   const body = islandBody(30, 40, islandStyle('ice', rnd), rnd, 34)
-  h.solid.push(body.geo)
+  h.rock.push(body.geo)
   h.solid.push(...crystalCluster(62, rnd).map((g) => place(g, v(0, body.topY(0) - 0.5, 0))))
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + rnd() * 0.4
@@ -86,7 +88,7 @@ function iceHero(rnd: Rng): HeroParts {
 function volcanoHero(rnd: Rng): HeroParts {
   const h = empty()
   const body = islandBody(40, 38, islandStyle('volcano', rnd), rnd, 34)
-  h.solid.push(body.geo)
+  h.rock.push(body.geo)
   const y0 = body.topY(0) - 1
   const prof: [number, number][] = [[38, 0], [33, 7], [26, 17], [19, 28], [13, 38], [10.5, 43], [9, 44], [7, 40], [4, 37], [0, 37]]
   const cone = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 30)
@@ -160,7 +162,7 @@ function volcanoHero(rnd: Rng): HeroParts {
 function waterHero(rnd: Rng): HeroParts {
   const h = empty()
   const body = islandBody(34, 30, islandStyle('water', rnd), rnd, 34)
-  h.solid.push(body.geo)
+  h.rock.push(body.geo)
   const y0 = body.topY(0) - 0.5
   const grass = col('#7fd85a')
   const cliff = col('#e2bc8e')

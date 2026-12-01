@@ -11,7 +11,7 @@ import { planDecor, type DecorSink } from './islandsDecor'
 import { fallGeo, flowMaterial, rainbowMaterial, smokeMesh } from './islandsFlow'
 import { makeRng, mergeKeep, place, range, type Rng } from './islandsGeo'
 import { buildHero } from './islandsHeroes'
-import { glowMaterial, toonMaterial } from './islandsMaterial'
+import { glowMaterial, rockMaterial, toonMaterial } from './islandsMaterial'
 import { islandBody, islandStyle, lavaVeins } from './islandsShapes'
 
 const CELL = 360
@@ -43,6 +43,25 @@ const sinkAt = (c: Ctx, x: number, z: number): DecorSink => {
     c.chunks.set(k, sink)
   }
   return sink
+}
+
+/**
+ * Island bodies go in with the props, tagged (aRock = 1) so the High rock material textures
+ * only them: one draw call per cell either way.
+ */
+const rockAt = (c: Ctx, x: number, z: number): { push(g: THREE.BufferGeometry): void } => {
+  const sink = sinkAt(c, x, z)
+  return {
+    push(g) {
+      if (c.q.decor >= 1) tagRock(g, 1)
+      sink.solid.push(g)
+    },
+  }
+}
+
+function tagRock(g: THREE.BufferGeometry, v: number): void {
+  const n = g.getAttribute('position').count
+  g.setAttribute('aRock', new THREE.BufferAttribute(new Float32Array(n).fill(v), 1))
 }
 
 /** Horizontal unit vector to the left of the track at s. */
@@ -78,11 +97,18 @@ function placeIsland(c: Ctx, o: IslandOpts): boolean {
     const fp: Footprint = { x, z, r: r * 1.15, yMin: y - depth - r * 0.2, yMax: y + r * 0.08 + 0.5 }
     if (!cor.clearOfRoad(fp) || !cor.clearOfIslands(fp)) continue
     // Low quality: coarser bodies (the silhouette survives, the triangle count halves).
-    const seg = o.segments ?? Math.max(12, Math.min(26, Math.round(r * 0.9)))
-    const body = islandBody(r, depth, islandStyle(theme, rnd), rnd, Math.max(10, Math.round(seg * (c.q.decor < 1 ? 0.65 : 0.85))))
+    // Full sculpt (lip rings, drips, stalactites) for islands near the road; the big
+    // background ones keep the smooth low-ring body (their silhouette is what reads).
+    const hi = c.q.decor >= 1 && o.dist[1] < 150
+    const seg = hi
+      ? Math.max(12, Math.min(22, Math.round(r * 0.95)))
+      : c.q.decor >= 1
+        ? (o.segments ?? 16)
+        : Math.max(10, Math.round((o.segments ?? Math.max(12, Math.min(26, Math.round(r * 0.9)))) * 0.65))
+    const body = islandBody(r, depth, islandStyle(theme, rnd), rnd, seg, hi ? 1 : 0)
     const sink = sinkAt(c, x, z)
     const at = new THREE.Vector3(x, y, z)
-    sink.solid.push(place(body.geo, at))
+    rockAt(c, x, z).push(place(body.geo, at))
     if (theme === 'volcano') sink.glow.push(...lavaVeins(body, rnd).map((g) => g.translate(x, y, z)))
     let yMax = fp.yMax
     const n = Math.round(o.decor)
@@ -119,8 +145,8 @@ function satellites(c: Ctx, theme: ThemeId, at: THREE.Vector3, r: number, sink: 
     const y = at.y + range(rnd, -r * 0.45, r * 0.12)
     const fp: Footprint = { x, z, r: sr * 1.1, yMin: y - sr * 1.8, yMax: y + sr * 0.8 }
     if (!cor.clearOfRoad(fp)) continue
-    const body = islandBody(sr, sr * range(rnd, 1.1, 1.7), islandStyle(theme, rnd), rnd, 10)
-    sink.solid.push(place(body.geo, new THREE.Vector3(x, y, z)))
+    const body = islandBody(sr, sr * range(rnd, 1.1, 1.7), islandStyle(theme, rnd), rnd, 10, 0)
+    rockAt(c, x, z).push(place(body.geo, new THREE.Vector3(x, y, z)))
     if (sr > 2.2 && rnd() < 0.75) {
       const plan = planDecor(theme, rnd, Math.min(0.8, sr * 0.22))
       plan.build(sink, new THREE.Vector3(x, y + body.topY(0) - 0.1, z))
@@ -167,6 +193,7 @@ function placeHero(c: Ctx, s: number, side: 1 | -1): void {
     const at = new THREE.Vector3(x, y, z)
     const sink = sinkAt(c, x, z)
     for (const g of hero.solid) sink.solid.push(g.translate(x, y, z))
+    for (const g of hero.rock) rockAt(c, x, z).push(g.translate(x, y, z))
     for (const g of hero.glow) sink.glow.push(g.translate(x, y, z))
     for (const g of hero.water) c.extras.water.push(g.translate(x, y, z))
     for (const g of hero.lava) c.extras.lava.push(g.translate(x, y, z))
@@ -174,7 +201,7 @@ function placeHero(c: Ctx, s: number, side: 1 | -1): void {
     for (const v of hero.vents) c.extras.vents.push({ p: v.p.clone().add(at), size: v.size })
     return
   }
-  for (const g of [...hero.solid, ...hero.glow, ...hero.water, ...hero.lava, ...hero.rainbow]) g.dispose()
+  for (const g of [...hero.solid, ...hero.rock, ...hero.glow, ...hero.water, ...hero.lava, ...hero.rainbow]) g.dispose()
 }
 
 export function buildIslands(track: Track, q: QualityProfile, seed: number): THREE.Group {
@@ -202,16 +229,18 @@ export function buildIslands(track: Track, q: QualityProfile, seed: number): THR
     if (dec >= 1 && rnd() < 0.25) placeIsland(c, { s: s + 10, side: sd, dist: [0, 6], r: [12, 20], top: [-24, -14], decor: 3 * dec, decorSize: 0.9 })
     // Big background islands give the world depth.
     if (rnd() < 0.5 * (0.4 + 0.6 * dec)) {
-      placeIsland(c, { s: s + 30, side: rnd() < 0.5 ? 1 : -1, dist: [160, 420], r: [24, 48], top: [-50, 25], decor: 2 * dec, decorSize: 2.4, segments: 14 })
+      placeIsland(c, { s: s + 30, side: rnd() < 0.5 ? 1 : -1, dist: [160, 420], r: [24, 48], top: [-50, 25], decor: 2 * dec, decorSize: 2.4, segments: dec >= 1 ? 18 : 14 })
     }
   }
 
   const group = new THREE.Group()
   group.name = 'islands'
-  const solidMat = toonMaterial({ roughness: 0.75, rim: 0.42 })
+  const hiRock = q.decor >= 1
+  const solidMat = hiRock ? rockMaterial() : toonMaterial({ roughness: 0.75, rim: 0.42 })
   const glowMat = glowMaterial(2.8, 0.3)
   for (const [k, sink] of [...c.chunks.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const solid = mergeKeep(sink.solid, ['position', 'normal', 'color'])
+    if (hiRock) for (const g of sink.solid) if (g.getAttribute('aRock') === undefined) tagRock(g, 0)
+    const solid = mergeKeep(sink.solid, hiRock ? ['position', 'normal', 'color', 'aRock'] : ['position', 'normal', 'color'])
     if (solid !== null) {
       const m = new THREE.Mesh(solid, solidMat)
       m.name = `islands-${k}`

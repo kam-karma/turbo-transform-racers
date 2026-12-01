@@ -180,7 +180,7 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
   group.add(dome)
 
   const seaMat = new THREE.ShaderMaterial({
-    uniforms: { uTop: { value: live.seaTop }, uShade: { value: live.seaShade }, uHaze: { value: live.horizon }, uTime: WORLD_TIME },
+    uniforms: { uTop: { value: live.seaTop }, uShade: { value: live.seaShade }, uHaze: { value: live.horizon }, uSunDir: { value: night ? MOON_DIR : SUN_DIR }, uTime: WORLD_TIME },
     vertexShader: SEA_VERT,
     fragmentShader: SEA_FRAG,
   })
@@ -210,7 +210,7 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
     s.background = background
     s.fog = fog
     s.environment = env
-    s.environmentIntensity = night ? 0.4 : 0.65
+    s.environmentIntensity = night ? 0.4 : 0.5
     // High quality's post chain: bloom on glossy highlights, a touch of saturation, vignette.
     const look: PostLook = night
       ? { bloomThreshold: 1.1, bloomStrength: 0.5, bloomRadius: 0.4, saturation: 1.08, vignette: 0.25 }

@@ -23,7 +23,7 @@ import { FxTrails } from './fxTrails'
 import { ModTrail, type TrailMod } from './fxModTrail'
 
 /** Pool sizes at particles = 1 (High). Low (0.5) halves them, and every burst with them. */
-export const FX_BUDGET = { glow: 1400, puff: 1000, speedLines: 72, rings: 6 } as const
+export const FX_BUDGET = { glow: 1400, puff: 1000, speedLines: 44, rings: 6 } as const
 
 const QUEUE = 32
 const WORLD_UP = new THREE.Vector3(0, 1, 0)
@@ -147,20 +147,21 @@ export class Fx {
   }
 
   private speedLines(dt: number, st: RacerState): void {
-    let level = Math.min(1, Math.max(0, (st.speed - 28) / 14))
-    let r = 1.5
-    let g = 1.55
-    let b = 1.7
+    // Subtle: only near top speed, stronger on boost / turbo, never at cruising speed.
+    let level = Math.min(1, Math.max(0, (st.speed - 37) / 9)) * 0.55
+    let r = 1.2
+    let g = 1.25
+    let b = 1.4
     if (st.boost > 0) {
-      level = Math.max(level, 0.9)
-      r = 0.9; g = 1.8; b = 2.6
+      level = Math.max(level, 0.75)
+      r = 0.8; g = 1.5; b = 2.2
     }
     if (st.turbo > 0) {
-      level = 1
-      r = 2.4; g = 1.5; b = 1.9
+      level = Math.max(level, 0.9)
+      r = 2; g = 1.3; b = 1.7
     }
     if (st.combo >= 3 && level > 0) {
-      r = 2.6; g = 1.6; b = 0.8
+      r = 2.2; g = 1.4; b = 0.7
     }
     if (st.finished || st.respawnT > 0) level = 0
     this.lines.update(dt, st.speed, level, r, g, b)

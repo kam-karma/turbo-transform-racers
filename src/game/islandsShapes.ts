@@ -1,7 +1,7 @@
 /**
- * The floating island body: a softly domed top whose frosting / snow / grass drips over the
- * rim, a layered side band, and a faceted rocky cone hanging underneath (the classic
- * "floating island" silhouette of the concept art).
+ * The floating island body: a softly domed top whose frosting / snow / grass has a thick
+ * rounded lip and drips over the rim, a soil band, and a sculpted, strata-banded rock
+ * underside with stalactites (the classic "floating island" silhouette of the concept art).
  */
 import * as THREE from 'three'
 import type { ThemeId } from '../sim/track'
@@ -59,55 +59,106 @@ export interface IslandBody {
 }
 
 const tmp = new THREE.Color()
+const tmp2 = new THREE.Color()
+
+/** Smooth 2D value noise: periodic over the angle `a` (freq cells), open along `t`. */
+function ringNoise(a: number, t: number, freq: number, tCells: number, seed: number): number {
+  const ti = t * tCells
+  const i = Math.floor(ti)
+  const f = ti - i
+  const u = f * f * (3 - 2 * f)
+  return angleNoise(a, freq, seed + i * 13.37) * (1 - u) + angleNoise(a, freq, seed + (i + 1) * 13.37) * u
+}
 
 /**
- * Builds a body of rim radius r with the top centre at y = dome, rim at y = 0, and the cone
- * tip at y = −depth. Centred on the origin.
+ * Builds a body of rim radius r with the top centre at y = dome, rim at y = 0, and the rock
+ * tip at y = −depth − band. Centred on the origin.
+ *
+ * One smooth, seamless surface (shared vertices, smooth normals): a domed top whose coat
+ * (frosting, grass, snow) has real thickness and a rounded, overhanging lip with a shadowed
+ * tuck under it, a soil band, then a sculpted rock underside narrowing to a tip, its silhouette
+ * pushed in and out by 2D noise and painted in wobbly sediment strata that darken with depth.
+ * Coat drips and hanging stalactites are separate smooth pieces. `detail` 0 (Low) keeps
+ * roughly the old triangle count; 1 adds rings and the extra pieces.
  */
-export function islandBody(r: number, depth: number, style: IslandStyle, rnd: Rng, segments?: number): IslandBody {
+export function islandBody(r: number, depth: number, style: IslandStyle, rnd: Rng, segments?: number, detail = 1): IslandBody {
+  const hi = detail >= 1
   const seg = segments ?? Math.max(12, Math.min(26, Math.round(r * 0.9)))
   const seed = rnd() * 1000
   const dome = r * 0.07
   const band = Math.max(1.4, r * 0.16)
-  const topRings: [number, number][] = [
-    [0, dome],
-    [0.4, dome * 0.9],
-    [0.7, dome * 0.62],
-    [0.9, dome * 0.28],
-    [1.0, 0],
-  ]
-  const sideRings: [number, number][] = [
-    [1.04, -band * 0.3],
-    [1.03, -band * 0.65],
-    [1.0, -band],
-  ]
-  const underRings: [number, number][] = [
-    [0.86, -band - depth * 0.16],
-    [0.62, -band - depth * 0.42],
-    [0.34, -band - depth * 0.7],
-    [0.12, -band - depth * 0.9],
-    [0.02, -band - depth],
-  ]
-  const outline = (j: number): number => 0.86 + 0.24 * angleNoise((j / seg) * Math.PI * 2, 7, seed)
-  const dripFor = (j: number): number => style.dripLen * (0.35 + 0.65 * angleNoise((j / seg) * Math.PI * 2, 11, seed + 3) ** 1.5)
+  const topRings: [number, number][] = hi
+    ? [[0, dome], [0.45, dome * 0.88], [0.72, dome * 0.62], [0.88, dome * 0.36], [0.96, dome * 0.14]]
+    : [[0, dome], [0.45, dome * 0.88], [0.8, dome * 0.5], [0.95, dome * 0.15]]
+  // The coat's rounded lip: over the edge, bulging out, then tucked back in.
+  const lipRings: [number, number][] = hi
+    ? [[1.01, -band * 0.05], [1.045, -band * 0.18], [1.035, -band * 0.34], [0.985, -band * 0.42]]
+    : [[1.04, -band * 0.18], [0.985, -band * 0.42]]
+  const soilRings: [number, number][] = hi ? [[1.0, -band * 0.6], [1.015, -band * 0.82], [1.0, -band]] : [[1.0, -band * 0.6], [1.0, -band]]
+  const nUnder = hi ? 8 : 5
+  const underRings: [number, number][] = []
+  for (let i = 1; i <= nUnder; i++) {
+    const t = i / nUnder
+    // Full shoulders, then a long taper to a point: the classic floating-rock silhouette.
+    const f = i === nUnder ? 0.015 : 0.98 * Math.pow(1 - t, 0.75) * (1 - 0.12 * Math.sin(t * Math.PI))
+    underRings.push([f, -band - depth * t])
+  }
+  const rings = [...topRings, ...lipRings, ...soilRings, ...underRings]
+  const nTop = topRings.length
+  const nLip = lipRings.length
+  const nSoil = soilRings.length
+  const outline = (a: number): number => 0.86 + 0.24 * angleNoise(a, 7, seed)
+  const dripFor = (a: number): number => style.dripLen * (0.35 + 0.65 * angleNoise(a, 11, seed + 3) ** 1.5)
 
-  // Smooth top + side band (shared vertices, modular columns so there is no seam).
-  const rings = [...topRings, ...sideRings]
-  const pos: number[] = []
-  const colArr: number[] = []
   const cTopC = col(style.topCentre)
   const cTop = col(style.top)
   const cDrip = col(style.drip)
   const cSide = col(style.side)
+  const cUnder = col(style.under)
+  const cTip = col(style.tip)
+  const pos: number[] = []
+  const colArr: number[] = []
+  const totalDepth = depth + band
   rings.forEach(([f, y], i) => {
+    const under = i >= nTop + nLip + nSoil
+    const t = under ? (-y - band) / depth : 0
     for (let j = 0; j < seg; j++) {
       const a = (j / seg) * Math.PI * 2
-      const rr = r * f * outline(j)
-      pos.push(Math.cos(a) * rr, y, Math.sin(a) * rr)
-      if (i < topRings.length) tmp.copy(cTopC).lerp(cTop, Math.min(1, f * 1.1))
-      else {
+      let rr = r * f * outline(a)
+      let yy = y
+      if (under) {
+        // Sculpt: big lumps and smaller knobs, strongest mid-way down, none at the tip.
+        const k = Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.9 + 0.1
+        const n1 = ringNoise(a, t, 6, 4, seed + 5) - 0.5
+        const n2 = ringNoise(a, t, 15, 9, seed + 9) - 0.5
+        // Vertical ridges (columnar rock) on top of the lumps.
+        const ridge = 1 - Math.abs(angleNoise(a, 23, seed + 41) * 2 - 1)
+        rr *= 1 + (n1 * 0.5 + n2 * 0.22 + (ridge - 0.5) * 0.12) * k
+        yy += (ringNoise(a, t, 9, 5, seed + 17) - 0.5) * band * 0.6 * k
+      }
+      pos.push(Math.cos(a) * rr, yy, Math.sin(a) * rr)
+      if (i < nTop) tmp.copy(cTopC).lerp(cTop, Math.min(1, f * 1.1))
+      else if (i < nTop + nLip) {
+        // The coat's edge: its own colour, a touch darker in the tuck underneath.
+        tmp.copy(cDrip)
+        if (i === nTop + nLip - 1) tmp.multiplyScalar(0.78)
+      } else if (!under) {
         const depthIn = -y / band
-        tmp.copy(depthIn < dripFor(j) ? cDrip : cSide)
+        tmp.copy(depthIn < dripFor(a) ? cDrip : cSide)
+        // Shadowed crevice right under the lip.
+        if (i === nTop + nLip) tmp.multiplyScalar(0.72)
+      } else {
+        // Sediment strata: wobbly bands alternating tones, darkening towards the tip.
+        const wob = (angleNoise(a, 5, seed + 21) - 0.5) * band * 0.9
+        const layer = Math.floor((-yy + wob) / (band * 0.85))
+        const shade = layer % 3 === 0 ? 1.08 : layer % 3 === 1 ? 0.9 : 1
+        tmp.copy(cSide).lerp(cUnder, Math.min(1, t * 2.2))
+        tmp2.copy(cUnder).lerp(cTip, Math.pow(Math.max(0, (t - 0.35) / 0.65), 1.2))
+        if (t > 0.45) tmp.copy(tmp2)
+        else tmp.lerp(tmp2, (t / 0.45) * 0.5)
+        tmp.multiplyScalar(shade * (0.94 + 0.12 * ringNoise(a, t, 11, 6, seed + 33)))
+        // Just under the soil band the rock sits in the island's own shade.
+        if (t < 0.12) tmp.multiplyScalar(0.8 + t * 1.6)
       }
       colArr.push(tmp.r, tmp.g, tmp.b)
     }
@@ -122,56 +173,53 @@ export function islandBody(r: number, depth: number, style: IslandStyle, rnd: Rn
       idx.push(a, c, b, c, d, b)
     }
   }
-  const top = new THREE.BufferGeometry()
-  top.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  top.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3))
-  top.setIndex(idx)
-  top.computeVertexNormals()
-  const topFlat = top.toNonIndexed()
-  top.dispose()
+  const body = new THREE.BufferGeometry()
+  body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  body.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3))
+  body.setIndex(idx)
+  body.computeVertexNormals()
+  const parts: THREE.BufferGeometry[] = [body]
 
-  // Faceted rocky cone underneath, coloured per face so facets read.
-  const under = [sideRings[sideRings.length - 1], ...underRings]
-  const up: number[] = []
-  const jag = (i: number, j: number): number => 1 + (angleNoise((j / seg) * Math.PI * 2, 13, seed + i * 7.1) - 0.5) * 0.35
-  const ringPt = (i: number, j: number): THREE.Vector3 => {
-    const [f, y] = under[i]
-    const a = (j / seg) * Math.PI * 2
-    const rr = r * f * outline(j) * (i === 0 ? 1 : jag(i, j))
-    return new THREE.Vector3(Math.cos(a) * rr, y + (i > 0 ? (rnd() - 0.5) * band * 0.4 : 0), Math.sin(a) * rr)
-  }
-  const grid: THREE.Vector3[][] = under.map((_, i) => Array.from({ length: seg }, (_, j) => ringPt(i, j)))
-  const uc: number[] = []
-  const cUnder = col(style.under)
-  const cTip = col(style.tip)
-  const tri = (p: THREE.Vector3, q: THREE.Vector3, s: THREE.Vector3, k: number): void => {
-    up.push(p.x, p.y, p.z, q.x, q.y, q.z, s.x, s.y, s.z)
-    tmp.copy(k < 0.15 ? cSide : cUnder).lerp(cTip, Math.max(0, (k - 0.15) / 0.85) ** 1.3)
-    tmp.multiplyScalar(0.9 + rnd() * 0.18)
-    for (let n = 0; n < 3; n++) uc.push(tmp.r, tmp.g, tmp.b)
-  }
-  for (let i = 0; i < under.length - 1; i++) {
-    const k = i / (under.length - 1)
-    for (let j = 0; j < seg; j++) {
-      const j1 = (j + 1) % seg
-      tri(grid[i][j], grid[i][j1], grid[i + 1][j], k)
-      tri(grid[i][j1], grid[i + 1][j1], grid[i + 1][j], k)
+  if (hi) {
+    // Coat drips: rounded tongues running down over the lip and the soil band.
+    const nd = Math.round(1 + r * 0.12 + rnd() * 2)
+    for (let k = 0; k < nd; k++) {
+      const a = rnd() * Math.PI * 2
+      const R = r * outline(a)
+      const len = band * (0.45 + style.dripLen * 0.6) * (0.6 + rnd() * 0.6)
+      const w = Math.max(0.35, band * 0.16) * (0.7 + rnd() * 0.6)
+      const g = new THREE.SphereGeometry(1, 6, 4)
+      g.scale(w * 0.7, len * 0.5, w)
+      g.translate(R * 1.02, -band * 0.3 - len * 0.42, 0)
+      g.rotateY(-a)
+      parts.push(paintSolid(g, cDrip))
+    }
+    // Stalactites hanging off the underside.
+    const ns = Math.round(1 + rnd() * (r > 10 ? 3 : 1.5))
+    for (let k = 0; k < ns; k++) {
+      const a = rnd() * Math.PI * 2
+      const t = 0.15 + rnd() * 0.45
+      const ui = Math.min(nUnder - 1, Math.floor(t * nUnder))
+      const [f, y] = underRings[ui]
+      const R = r * f * outline(a) * 0.8
+      const h = totalDepth * (0.18 + rnd() * 0.22)
+      const w = Math.max(0.4, h * 0.16)
+      const prof: [number, number][] = [[w, 0.6], [w * 0.9, -h * 0.1], [w * 0.45, -h * 0.55], [0.02, -h]]
+      const g = new THREE.LatheGeometry(prof.map(([x, yy]) => new THREE.Vector2(x, yy)), 6)
+      const pc = g.getAttribute('position')
+      const cc = new Float32Array(pc.count * 3)
+      for (let v = 0; v < pc.count; v++) {
+        const kk = Math.min(1, Math.max(0, -pc.getY(v) / h))
+        tmp.copy(cUnder).lerp(cTip, kk * 0.9)
+        cc.set([tmp.r, tmp.g, tmp.b], v * 3)
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cc, 3))
+      g.deleteAttribute('uv')
+      g.translate(Math.cos(a) * R, y, Math.sin(a) * R)
+      parts.push(g)
     }
   }
-  const cone = new THREE.BufferGeometry()
-  cone.setAttribute('position', new THREE.Float32BufferAttribute(up, 3))
-  cone.setAttribute('color', new THREE.Float32BufferAttribute(uc, 3))
-  cone.computeVertexNormals()
-
-  const merged = new THREE.BufferGeometry()
-  const P = [...(topFlat.getAttribute('position').array as Float32Array), ...up]
-  const N = [...(topFlat.getAttribute('normal').array as Float32Array), ...(cone.getAttribute('normal').array as Float32Array)]
-  const C = [...(topFlat.getAttribute('color').array as Float32Array), ...uc]
-  merged.setAttribute('position', new THREE.Float32BufferAttribute(P, 3))
-  merged.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3))
-  merged.setAttribute('color', new THREE.Float32BufferAttribute(C, 3))
-  topFlat.dispose()
-  cone.dispose()
+  const merged = mergeParts(parts)
 
   const topY = (dist: number): number => {
     const f = dist / r
@@ -180,9 +228,42 @@ export function islandBody(r: number, depth: number, style: IslandStyle, rnd: Rn
       const [f1, y1] = topRings[i + 1]
       if (f <= f1) return y0 + ((y1 - y0) * (f - f0)) / (f1 - f0)
     }
-    return 0
+    const [fl, yl] = topRings[topRings.length - 1]
+    return yl * Math.max(0, (1 - f) / (1 - fl))
   }
-  return { geo: merged, topY, r: r * 0.86, depth: depth + band, band, rimAt: (a) => r * (0.86 + 0.24 * angleNoise(a, 7, seed)) }
+  return { geo: merged, topY, r: r * 0.86, depth: totalDepth, band, rimAt: (a) => r * (0.86 + 0.24 * angleNoise(a, 7, seed)) }
+}
+
+function paintSolid(g: THREE.BufferGeometry, c: THREE.Color): THREE.BufferGeometry {
+  const n = g.getAttribute('position').count
+  const cc = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) cc.set([c.r, c.g, c.b], i * 3)
+  g.setAttribute('color', new THREE.BufferAttribute(cc, 3))
+  g.deleteAttribute('uv')
+  return g
+}
+
+/** Non-indexed merge of position / normal / colour parts. */
+function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const flat = parts.map((g) => (g.index !== null ? g.toNonIndexed() : g))
+  let n = 0
+  for (const g of flat) n += g.getAttribute('position').count
+  const P = new Float32Array(n * 3)
+  const N = new Float32Array(n * 3)
+  const C = new Float32Array(n * 3)
+  let o = 0
+  for (const g of flat) {
+    P.set(g.getAttribute('position').array as Float32Array, o * 3)
+    N.set(g.getAttribute('normal').array as Float32Array, o * 3)
+    C.set(g.getAttribute('color').array as Float32Array, o * 3)
+    o += g.getAttribute('position').count
+  }
+  for (const g of new Set([...parts, ...flat])) g.dispose()
+  const out = new THREE.BufferGeometry()
+  out.setAttribute('position', new THREE.BufferAttribute(P, 3))
+  out.setAttribute('normal', new THREE.BufferAttribute(N, 3))
+  out.setAttribute('color', new THREE.BufferAttribute(C, 3))
+  return out
 }
 
 /** Glowing lava veins running from the rim down the rocky cone of a volcano island. */

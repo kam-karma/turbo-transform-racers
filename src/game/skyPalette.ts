@@ -32,10 +32,11 @@ const make = (r: Raw): SkyPalette => ({
   hemiSky: c(r.hemiSky), hemiGround: c(r.hemiGround), sun: c(r.sun), hemiI: r.hemiI, sunI: r.sunI, fogNear: r.fogNear, fogFar: r.fogFar,
 })
 
-// Golden hour: a low warm sun, a deep blue zenith and a peach horizon (the key art's light).
+// Golden hour (the key art's light): a deep saturated zenith, a warm golden horizon, a low
+// warm sun with a clear light / shadow ratio, and fog only far away, tinted warm blue.
 const DAY_BASE: Raw = {
-  zenith: '#1757d2', mid: '#4ea4f2', horizon: '#fde9dc', seaTop: '#fff6ec', seaShade: '#9fb2e6', fog: '#eee6e2',
-  hemiSky: '#b4d2ff', hemiGround: '#e8b48e', sun: '#ffd093', hemiI: 0.85, sunI: 2.9, fogNear: 1100, fogFar: 5200,
+  zenith: '#0d47c2', mid: '#3a8ff0', horizon: '#ffd6aa', seaTop: '#fbe8d2', seaShade: '#6079ba', fog: '#c6d2ec',
+  hemiSky: '#a9c8ff', hemiGround: '#d9a27c', sun: '#ffcf8c', hemiI: 0.72, sunI: 3.2, fogNear: 1500, fogFar: 6500,
 }
 
 const NIGHT_BASE: Raw = {
@@ -44,10 +45,10 @@ const NIGHT_BASE: Raw = {
 }
 
 const DAY: Readonly<Record<ThemeId, SkyPalette>> = {
-  candy: make({ ...DAY_BASE, horizon: '#fde3ee', fog: '#f1e2ec', hemiGround: '#ffc9d8', mid: '#55aaf6' }),
-  ice: make({ ...DAY_BASE, horizon: '#d9efff', fog: '#d6e9fa', hemiSky: '#c4e2ff', hemiGround: '#d2e4f6', sun: '#ffe4bf', mid: '#5cb6f6', sunI: 2.7 }),
-  volcano: make({ ...DAY_BASE, zenith: '#2350b0', mid: '#6f9de0', horizon: '#ffc79a', fog: '#eed2c2', hemiSky: '#ffd9bc', hemiGround: '#ff9f70', sun: '#ffc27e', sunI: 2.8 }),
-  water: make({ ...DAY_BASE, mid: '#45b6f0', horizon: '#f0f0e4', fog: '#e6ebe6', hemiSky: '#bfe6ff', hemiGround: '#d8f0dc', sun: '#ffdcaa' }),
+  candy: make({ ...DAY_BASE, horizon: '#ffcfc4', fog: '#d2cbe8', hemiGround: '#f0a8bc', mid: '#3f93f2' }),
+  ice: make({ ...DAY_BASE, horizon: '#ffe2c4', fog: '#c4d6f0', hemiSky: '#b4d6ff', hemiGround: '#c8d8ee', sun: '#ffdcae', mid: '#44a0f4', sunI: 3 }),
+  volcano: make({ ...DAY_BASE, zenith: '#1c47a8', mid: '#5b8fdc', horizon: '#ffb47e', fog: '#dcc2bc', hemiSky: '#ffd2b4', hemiGround: '#f0906a', sun: '#ffbc78', sunI: 3.1 }),
+  water: make({ ...DAY_BASE, mid: '#3a9cf0', horizon: '#ffdcb4', fog: '#c2d8ea', hemiSky: '#b0dcff', hemiGround: '#c8e4cc', sun: '#ffd49c' }),
 }
 
 const NIGHT: Readonly<Record<ThemeId, SkyPalette>> = {

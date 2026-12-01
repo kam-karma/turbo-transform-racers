@@ -12,6 +12,11 @@ const R_MIN = 2.6
 const R_MAX = 7.5
 /** Extra radius per metre of distance. */
 const SPREAD = 0.035
+/**
+ * Minimum screen-space distance from the centre as tan(angle) per unit of the
+ * screen's half-height direction: streaks stay in the outer band of the frame.
+ */
+const EDGE_K = 0.5
 
 export class SpeedLines {
   readonly group = new THREE.Group()
@@ -88,7 +93,7 @@ export class SpeedLines {
     const on = this.level > 0.02
     this.mesh.visible = on
     if (!on) return
-    this.mat.opacity = Math.min(1, this.level) * 0.8
+    this.mat.opacity = Math.min(1, this.level) * 0.5
     this.mat.color.setRGB(r, g, b)
     // Streaks travel faster than the car so they read as motion even at modest speed.
     const flow = 30 + speed * 2.2
@@ -111,9 +116,11 @@ export class SpeedLines {
     const tail = z - len
     // Radius grows with distance so far streaks stay near the screen edge and every streak
     // points away from the vanishing point, like a classic speed-line burst.
-    const rh = this.rad[i] * (1 - z * SPREAD)
-    const rt = this.rad[i] * (1 - tail * SPREAD)
-    const w = 0.0045 * rh
+    // Never closer to the screen centre than the edge band (wider sideways: 16:9 frame).
+    const ellipse = EDGE_K * (1 + 0.75 * Math.abs(c))
+    const rh = Math.max(this.rad[i] * (1 - z * SPREAD), -z * ellipse)
+    const rt = Math.max(this.rad[i] * (1 - tail * SPREAD), -tail * ellipse * 1.08)
+    const w = 0.0035 * rh
     const tx = -s * w
     const ty = c * w
     const o = i * 12
