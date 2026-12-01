@@ -176,14 +176,14 @@ function decideGate(m: Mut, kt: KurguTrack, ev: KurguEvent[]): void {
   if (m.route !== null) {
     const cur = kt.def.gates[m.route.gate]
     // The detour lane is back on the main one: forget the gate.
-    if (r.s >= cur.s1 + kt.blendM(cur)) m.route = null
+    if (r.s >= kt.altSpan(cur).b) m.route = null
     else if (!m.route.on && r.s < cur.s1 && r.s >= cur.s0 - engageAt(r.speed)) m.route = { ...m.route, on: true }
     else if (m.route.on && r.s >= cur.s1) m.route = { ...m.route, on: false }
   }
   if (m.nextGate >= kt.def.gates.length) return
   const g = kt.def.gates[m.nextGate]
   // Decided before its detour lane starts to swing out, and never while inside another gate.
-  if (r.s < g.s0 - Math.max(kt.blendM(g) + 2, engageAt(r.speed))) return
+  if (r.s < Math.min(kt.altSpan(g).a - 2, g.s0 - engageAt(r.speed))) return
   if (m.route !== null && r.s < kt.def.gates[m.route.gate].s1) return
   const ok = canPass(g, m.lo, m.flightT)
   m.route = { gate: g.index, alt: !ok, on: r.s >= g.s0 - engageAt(r.speed) }

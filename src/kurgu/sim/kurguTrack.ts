@@ -129,7 +129,12 @@ export function kurguTrack(id: string, name: string, pieces: readonly KPiece[], 
     for (const [at, d, k] of p.obs ?? []) obstacles.push({ s: s0 + at, d, kind: k, ...OBSTACLE_SIZE[k] })
     if (p.hidden !== undefined) hidden = { s: s0 + p.hidden.at, d: p.hidden.d, part: p.hidden.part }
     if (p.ramp === true) ramps.push(s0 + p.len)
-    if (p.under !== undefined) anchors.push({ s0, s1: s0 + p.len, kind: p.under })
+    if (p.under !== undefined) {
+      // Consecutive pieces over the same furniture are one piece of furniture.
+      const last = anchors[anchors.length - 1]
+      if (last !== undefined && last.kind === p.under && Math.abs(last.s1 - s0) < 1e-6) anchors[anchors.length - 1] = { ...last, s1: s0 + p.len }
+      else anchors.push({ s0, s1: s0 + p.len, kind: p.under })
+    }
     s0 += p.len
   }
   if (hidden === null) throw new Error(`Track ${id} has no hidden part`)
@@ -165,13 +170,18 @@ export interface KurguTrack {
   gateAt(s: number): GateDef | null
   /** 0..1 how far the detour lane has swung away from the main lane at s (eased in and out). */
   altBlend(gate: GateDef, s: number): number
-  /** Metres over which the detour lane swings out before the gate (and back in after it). */
-  blendM(gate: GateDef): number
+  /**
+   * Where a gate's detour lane is apart from the main lane: from `a` to `b`, easing over `e`
+   * metres at both ends. Side lanes swing out before the gate and back after it; the lane
+   * under a gap dips only inside the gap, where no road or furniture is above it.
+   */
+  altSpan(gate: GateDef): { readonly a: number; readonly b: number; readonly e: number }
   /** First pickup row at or after s. */
   rowIndexAfter(s: number): number
 }
 
 const EASE_M = 22
+const GAP_EASE_M = 26
 /** Metres from the start kept free of coins. */
 export const COIN_FREE_START = 45
 
@@ -182,7 +192,11 @@ export function buildKurguTrack(def: KurguTrackDef): KurguTrack {
     sections: def.sections.map((sec) => (sec.surface === 'gap' || sec.surface === 'water' ? { ...sec, surface: 'road' as const } : sec)),
   }
   const alt = buildTrack(altDef)
-  const blendM = (g: GateDef): number => Math.min(EASE_M, (g.s1 - g.s0) / 2 + 8)
+  const altSpan = (g: GateDef): { a: number; b: number; e: number } => {
+    if (g.kind === 'gap') return { a: g.s0, b: g.s1, e: Math.max(4, Math.min(GAP_EASE_M, (g.s1 - g.s0) / 2 - 2)) }
+    const e = Math.min(EASE_M, (g.s1 - g.s0) / 2 + 8)
+    return { a: g.s0 - e, b: g.s1 + e, e }
+  }
   const smooth = (u: number): number => {
     const c = Math.max(0, Math.min(1, u))
     return c * c * (3 - 2 * c)
@@ -199,11 +213,10 @@ export function buildKurguTrack(def: KurguTrackDef): KurguTrack {
     },
     gateAt: (s) => def.gates.find((g) => s >= g.s0 && s < g.s1) ?? null,
     altBlend: (g, s) => {
-      // The detour leaves before the gate and comes back after it.
-      const e = blendM(g)
-      return Math.min(smooth((s - (g.s0 - e)) / e), smooth((g.s1 + e - s) / e))
+      const { a, b, e } = altSpan(g)
+      return Math.min(smooth((s - a) / e), smooth((b - s) / e))
     },
-    blendM,
+    altSpan,
     rowIndexAfter: (s) => {
       const i = def.rows.findIndex((r) => r.s >= s)
       return i < 0 ? def.rows.length : i

@@ -10,6 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { GateDef, KurguTrack } from '../sim/kurguTrack'
 import { altPoint } from '../sim/layout'
 import { Batch, BOX, trs } from './batch'
+import { furnitureCover } from './furniture'
 import type { Materials } from './materials'
 import { mergeIndexed, samplesBetween, sweepFrames, type FrameFn, type PStrip } from './sweep'
 import { chevronTexture, climbTexture, deckTexture, waterTexture } from './textures'
@@ -78,8 +79,8 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
   const main: FrameFn = (s) => kt.main.frameAt(s)
   const sections = kt.main.def.sections
   const piers: Pier[] = []
-  const anchors = kt.def.anchors
-  const onFurniture = (s: number): boolean => anchors.some((a) => s > a.s0 - 6 && s < a.s1 + 6)
+  const cover = furnitureCover(kt)
+  const onFurniture = (s: number): boolean => cover.some(([a, b]) => s > a - 6 && s < b + 6)
 
   // Main road, in chunks for frustum culling.
   let start = 0
@@ -166,8 +167,10 @@ function buildDetour(kt: KurguTrack, g: GateDef, group: THREE.Group, deckMat: TH
     const f = kt.main.frameAt(s)
     return { pos: altPoint(kt, g, s, 0, -0.06), left: f.left, up: f.up }
   }
-  const e = 22
-  const ss = samplesBetween(g.s0 - e, g.s1 + e, 2).filter((s) => kt.altBlend(g, s) > 0.12)
+  const span = kt.altSpan(g)
+  // A side lane is hidden while it still overlaps the main deck; the lane under a gap is drawn
+  // all the way (no main deck above it there).
+  const ss = samplesBetween(span.a, span.b, 2).filter((s) => g.kind === 'gap' || kt.altBlend(g, s) > 0.12)
   if (ss.length < 2) return
   const h = kt.main.frameAt((g.s0 + g.s1) / 2).width / 2
   group.add(new THREE.Mesh(sweepFrames(lane, ss, [deckStrip(h)], PIECE_M), deckMat))
