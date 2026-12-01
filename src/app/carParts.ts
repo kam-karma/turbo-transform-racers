@@ -132,29 +132,85 @@ export async function fitSpoiler(root: THREE.Object3D, carId: string, box: Box3L
   }
 }
 
-/** Rims (and a fat tyre for size > 1.1) on every measured wheel. */
-export async function fitWheels(carId: string, box: Box3Like, part: string, rim: number, tire: number, size: number): Promise<THREE.Object3D | null> {
+const WHEEL_NODES = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'] as const
+
+/** The car's own wheel nodes (kit cars), with their position in root-local space. */
+function wheelNodes(root: THREE.Object3D): { node: THREE.Object3D; at: THREE.Vector3 }[] {
+  root.updateMatrixWorld(true)
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert()
+  const out: { node: THREE.Object3D; at: THREE.Vector3 }[] = []
+  for (const name of WHEEL_NODES) {
+    const node = root.getObjectByName(name)
+    if (node !== undefined) out.push({ node, at: node.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv) })
+  }
+  return out
+}
+
+/** The stock rim meshes of a wheel node (material role 'rim'). */
+function stockRims(node: THREE.Object3D): THREE.Mesh[] {
+  const out: THREE.Mesh[] = []
+  node.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (m.isMesh && !Array.isArray(m.material) && m.material.name.replace(/\.\d+$/, '') === 'rim') out.push(m)
+  })
+  return out
+}
+
+/**
+ * Rims (and a fat tyre for size > 1.1) on every measured wheel. On cars with wheel nodes the
+ * parts are hung on those nodes (they spin and steer with the wheel) and the stock rims hide.
+ */
+export async function fitWheels(root: THREE.Object3D, carId: string, box: Box3Like, part: string, rim: number, tire: number, size: number): Promise<FittedPart | null> {
   const style = part.replace(/^wheel-/, '')
   const [fits, src, tyre] = await Promise.all([loadFits(), loadPart(`rim-${style}`), size > 1.1 ? loadPart('tyre-fat') : Promise.resolve(null)])
   const fit = fitFor(fits, carId)
   if (src === null || fit === null) return null
   const g = new THREE.Group()
+  g.userData.kupaAttachment = true
+  const placed: { obj: THREE.Object3D; at: THREE.Vector3 }[] = []
   for (const p of rimPlacements(fit, box)) {
     const r = instance(src, { paint: rim, rim, tire, glow: rim })
     r.scale.setScalar(p.radius * (size > 1.1 ? 1.08 : 1))
     r.position.set(p.x, p.y, p.z)
     if (p.side < 0) r.rotation.y = Math.PI
     g.add(r)
+    placed.push({ obj: r, at: new THREE.Vector3(p.x, p.y, p.z) })
     if (tyre !== null) {
       const t = instance(tyre, { paint: tire, rim, tire })
       // tyre-fat's outer radius is ~1.04 model units; it wraps the stock tyre a bit bigger.
       t.scale.setScalar((p.wheelRadius * size) / 1.04)
       t.position.set(p.x - p.side * p.wheelRadius * 0.28, p.y, p.z)
       g.add(t)
+      placed.push({ obj: t, at: new THREE.Vector3(p.x, p.y, p.z) })
     }
   }
-  g.userData.kupaAttachment = true
-  return g
+  const wheels = wheelNodes(root)
+  const hidden: THREE.Mesh[] = []
+  if (wheels.length > 0) {
+    root.add(g)
+    g.updateMatrixWorld(true)
+    for (const { obj, at } of placed) {
+      let best = wheels[0]
+      for (const w of wheels) if (w.at.distanceToSquared(at) < best.at.distanceToSquared(at)) best = w
+      best.node.attach(obj)
+    }
+    for (const w of wheels) {
+      for (const m of stockRims(w.node)) {
+        if (!m.visible) continue
+        m.visible = false
+        hidden.push(m)
+      }
+    }
+  }
+  return {
+    obj: g,
+    restore: () => {
+      // back into the group, so the car look disposes them with it
+      for (const { obj } of placed) if (obj.parent !== g) g.attach(obj)
+      for (const m of hidden) m.visible = true
+      g.removeFromParent()
+    },
+  }
 }
 
 /** Warm the part cache (garage open): first previews then appear without a pop-in. */

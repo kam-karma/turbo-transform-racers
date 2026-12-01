@@ -7,6 +7,13 @@ describe('roleOf', () => {
     expect(roleOf('glass.001')).toBe('glass')
     expect(roleOf('detail')).toBe('detail')
   })
+  it('reads kit names: role, a dash and a free label', () => {
+    expect(roleOf('detail-stripe')).toBe('detail')
+    expect(roleOf('detail-pinstripe.002')).toBe('detail')
+    expect(roleOf('trim-dark')).toBe('trim')
+    expect(roleOf('lamp_front')).toBe('lamp_front')
+    expect(roleOf('pink-thing')).toBe('paint')
+  })
   it('treats untagged Tripo materials as paint', () => {
     expect(roleOf('tripo_mat_1234')).toBe('paint')
   })

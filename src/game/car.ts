@@ -80,6 +80,8 @@ export class CarView {
   private readonly body = new THREE.Group()
   private readonly rig: FormRig
   private readonly paint: THREE.MeshStandardMaterial
+  /** Rolling radius for the wheel spin (the model's own wheels, else the procedural size). */
+  private readonly wheelR: number
   private readonly label: THREE.Sprite | null
   private form: FormId = 'car'
   private readonly open: Openness = { boat: 0, glider: 0, climber: 0 }
@@ -109,6 +111,7 @@ export class CarView {
     const shadows = opts.shadows ?? false
     const built = buildBody(model, color, shadows)
     this.paint = built.paint
+    this.wheelR = built.wheelR !== null && built.wheelR > 0.05 ? built.wheelR : WHEEL_R
     this.rig = new FormRig(built.wheels, built.fit, shadows)
     this.bodyModel = built.model
     this.body.add(built.model, this.rig.group)
@@ -171,7 +174,7 @@ export class CarView {
     this.animate(h)
     this.attitude(pose, h)
     this.rig.apply(this.open, this.steer)
-    this.rig.spin(h, pose.speed, this.open, WHEEL_R, partsKit().cleatPeriod)
+    this.rig.spin(h, pose.speed, this.open, this.wheelR, partsKit().cleatPeriod)
     this.glow(pose)
   }
 

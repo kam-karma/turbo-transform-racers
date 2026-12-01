@@ -97,6 +97,8 @@ export class Showroom {
   /** Footprint shadow under the car, sized in setCar. */
   private readonly contact: THREE.Mesh
   private car: THREE.Object3D | null = null
+  /** Front wheel nodes of the car on show (kit cars), steered slowly for a bit of life. */
+  private steerWheels: THREE.Object3D[] = []
   private view: ShowroomView = 'home'
   private world: WorldId | null = null
   private bgTex: THREE.Texture | null = null
@@ -212,43 +214,12 @@ export class Showroom {
         }
         for (const o of [...deckParts, ...baseParts]) o.visible = false
         this.scene.add(base.scene)
-        this.addBeams(base.scene)
         this.turntable.add(deck.scene)
         if (this.world !== null) this.tint(worldTheme(this.world).accent)
       })
       .catch((error: unknown) => console.warn('Podium models could not load, keeping the simple one:', error))
   }
 
-  /** Soft additive light beams from the podium spotlights up to the car. */
-  private addBeams(base: THREE.Object3D): void {
-    const c = document.createElement('canvas')
-    c.width = 4
-    c.height = 128
-    const x = c.getContext('2d')!
-    const g = x.createLinearGradient(0, 0, 0, 128)
-    g.addColorStop(0, 'rgba(255,255,255,0)')
-    g.addColorStop(0.7, 'rgba(255,255,255,.35)')
-    g.addColorStop(1, 'rgba(255,255,255,.75)')
-    x.fillStyle = g
-    x.fillRect(0, 0, 4, 128)
-    const tex = new THREE.CanvasTexture(c)
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xfff4dc, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
-    this.beamMat = mat
-    base.updateMatrixWorld(true)
-    const target = new THREE.Vector3(0, 1.4, 0)
-    base.traverse((o) => {
-      if (!/^lens\d/.test(o.name)) return
-      const from = o.getWorldPosition(new THREE.Vector3())
-      const len = from.distanceTo(target)
-      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.12, len, 24, 1, true), mat)
-      cone.position.copy(from).lerp(target, 0.5)
-      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), target.clone().sub(from).normalize())
-      cone.renderOrder = 3
-      this.scene.add(cone)
-    })
-  }
-
-  private beamMat: THREE.MeshBasicMaterial | null = null
 
   private tint(accent: string): void {
     for (const m of this.tinted) m.color.set(accent)
@@ -277,8 +248,14 @@ export class Showroom {
   /** Puts a car on the turntable (normalised to CAR_LEN, wheels on the deck). */
   setCar(model: THREE.Object3D | null): void {
     if (this.car !== null) this.carHolder.remove(this.car)
+    for (const w of this.steerWheels) w.rotation.y = 0
+    this.steerWheels = []
     this.car = model
     if (model === null) return
+    for (const name of ['wheel_FL', 'wheel_FR']) {
+      const w = model.getObjectByName(name)
+      if (w !== undefined) this.steerWheels.push(w)
+    }
     const wrap = new THREE.Group()
     wrap.add(model)
     model.position.set(0, 0, 0)
@@ -365,7 +342,9 @@ export class Showroom {
     this.carHolder.position.y = hop
     this.ringMat.emissiveIntensity = 1 + 0.35 * Math.sin(this.t * 2.2)
     for (const g of this.glows) g.emissiveIntensity = 1.6 + 0.6 * Math.sin(this.t * 2.2)
-    if (this.beamMat !== null) this.beamMat.opacity = 0.16 + 0.06 * Math.sin(this.t * 1.3)
+    // Kit cars have real wheel nodes: the front pair turns slowly from lock to lock.
+    const steer = 0.32 * Math.sin(this.t * 0.6)
+    for (const w of this.steerWheels) w.rotation.y = steer
     this.sparkles.rotation.y = this.t * 0.04
     ;(this.sparkles.material as THREE.PointsMaterial).opacity = 0.55 + 0.25 * Math.sin(this.t * 1.7)
   }

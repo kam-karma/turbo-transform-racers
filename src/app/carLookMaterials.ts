@@ -13,10 +13,16 @@ import {
 export const ROLES = ['paint', 'glass', 'trim', 'chrome', 'tyre', 'rim', 'lamp_front', 'lamp_rear', 'detail'] as const
 export type Role = (typeof ROLES)[number]
 
-/** Role of a GLB material by name ('paint', 'glass.001', …); unknown names count as paint. */
+/**
+ * Role of a GLB material by name ('paint', 'glass.001', 'detail-stripe', …): the name, or the
+ * part before the first '-' (kit cars: docs/cars/ARAC-KITI.md); unknown names count as paint.
+ */
 export function roleOf(name: string): Role {
   const key = name.replace(/\.\d+$/, '')
-  return (ROLES as readonly string[]).includes(key) ? (key as Role) : 'paint'
+  const roles = ROLES as readonly string[]
+  if (roles.includes(key)) return key as Role
+  const head = key.split('-')[0]
+  return roles.includes(head) ? (head as Role) : 'paint'
 }
 
 /** Body colour inputs shared by every paint and glass material of one car (repainted together). */
@@ -126,6 +132,7 @@ function hookWheel(mat: THREE.MeshStandardMaterial, geo: THREE.BufferGeometry): 
  * `high` picks physical materials (clear coats); paint gets its shader from the caller.
  */
 export function roleMaterial(role: Role, src: THREE.MeshStandardMaterial, geo: THREE.BufferGeometry, colors: CarColors, high: boolean): THREE.MeshStandardMaterial {
+  if (src.map === null) return cleanMaterial(role, src, colors, high)
   const map = src.map
   const base = { map, side: THREE.DoubleSide, name: role }
   const phys = (p: THREE.MeshPhysicalMaterialParameters): THREE.MeshStandardMaterial => {
@@ -163,5 +170,59 @@ export function roleMaterial(role: Role, src: THREE.MeshStandardMaterial, geo: T
       return new THREE.MeshStandardMaterial({ ...base, roughness: 0.55, metalness: 0.05 })
     case 'detail':
       return phys({ ...base, roughness: 0.32, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.08 })
+  }
+}
+
+/** A domed lens glow for untextured kit lamps (every texel is lens). */
+function hookCleanLamp(mat: THREE.MeshStandardMaterial): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+float kCore = 1.0;
+${LAMP_FRAG_EMISSIVE}`,
+    )
+  }
+  mat.customProgramCacheKey = () => 'kupa-lamp-clean-v1'
+}
+
+/**
+ * Materials for kit cars (docs/cars/ARAC-KITI.md): untextured, one material per role, the GLB
+ * colour is the design colour. Paint gets the paint shader from the caller (solid colour,
+ * decals); glass keeps its sheen; lamps glow.
+ */
+function cleanMaterial(role: Role, src: THREE.MeshStandardMaterial, colors: CarColors, high: boolean): THREE.MeshStandardMaterial {
+  const color = src.color.clone()
+  const base = { color, name: src.name }
+  const phys = (p: THREE.MeshPhysicalMaterialParameters): THREE.MeshStandardMaterial => {
+    if (high) return new THREE.MeshPhysicalMaterial(p)
+    const { clearcoat: _c, clearcoatRoughness: _r, ior: _i, ...standard } = p
+    return new THREE.MeshStandardMaterial(standard)
+  }
+  switch (role) {
+    case 'paint':
+      return high ? new THREE.MeshPhysicalMaterial({ name: src.name }) : new THREE.MeshStandardMaterial({ name: src.name, roughness: 0.32, metalness: 0.05 })
+    case 'detail':
+      return phys({ ...base, roughness: 0.34, metalness: 0.02, clearcoat: 1, clearcoatRoughness: 0.06 })
+    case 'glass': {
+      const m = phys({ ...base, roughness: 0.04, metalness: 0.15, ior: 2.0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 3 })
+      hookGlass(m, colors)
+      return m
+    }
+    case 'lamp_front':
+    case 'lamp_rear': {
+      const front = role === 'lamp_front'
+      const m = phys({ ...base, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, emissive: color.clone(), emissiveIntensity: front ? 1.15 : 1.5 })
+      hookCleanLamp(m)
+      return m
+    }
+    case 'tyre':
+      return new THREE.MeshStandardMaterial({ ...base, roughness: 0.86, metalness: 0, envMapIntensity: 0.7 })
+    case 'rim':
+      return phys({ ...base, roughness: 0.28, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.08 })
+    case 'chrome':
+      return new THREE.MeshStandardMaterial({ ...base, roughness: 0.14, metalness: 1, envMapIntensity: 1.5 })
+    case 'trim':
+      return new THREE.MeshStandardMaterial({ ...base, roughness: 0.62, metalness: 0.02 })
   }
 }
