@@ -29,6 +29,7 @@ function safely(what: string, call: () => void): void {
 /** Wraps the Poki SDK in the shape the game expects. Every call is crash-proof. */
 export function createPokiAds(sdk: PokiSdk): AdsPlatform {
   return {
+    portal: 'poki',
     init: (): Promise<void> =>
       Promise.resolve()
         .then(() => sdk.init())

@@ -5,6 +5,7 @@
  */
 import { defaultSave, type SaveData } from './saveData'
 import { repairSave } from './saveRepair'
+import { gameStorage } from '../platform/storage'
 
 export { SAVE_VERSION, defaultLook, defaultPerf, defaultSave } from './saveData'
 export type { DailyTask, SaveData, SaveOffers, StarSet } from './saveData'
@@ -23,14 +24,12 @@ export interface StorageLike {
 
 export type SaveListener = (save: SaveData) => void
 
+/**
+ * The portal's store (CrazyGames Data module, set at boot by main.ts) when there is one,
+ * otherwise localStorage; null where even touching localStorage throws (sandboxed iframes).
+ */
 function browserStorage(): StorageLike | null {
-  try {
-    const ls = (globalThis as { localStorage?: StorageLike }).localStorage
-    return ls ?? null
-  } catch {
-    // Some sandboxed iframes throw on mere access.
-    return null
-  }
+  return gameStorage()
 }
 
 export class SaveStore {
@@ -38,7 +37,7 @@ export class SaveStore {
   private readonly listeners = new Set<SaveListener>()
   private current: SaveData
 
-  /** `undefined` → browser localStorage when available; `null` → memory only. */
+  /** `undefined` → the portal store or browser localStorage when available; `null` → memory only. */
   constructor(storage?: StorageLike | null) {
     this.storage = storage === undefined ? browserStorage() : storage
     this.current = this.load()
