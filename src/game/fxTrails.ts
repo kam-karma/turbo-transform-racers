@@ -5,7 +5,7 @@
  */
 import type { RacerState } from '../sim/racer'
 import { burstWall } from './fxBursts'
-import { FOAM, FORM_RGB, ROCK, SMOKE, SNOW, rnd, type FxKit } from './fxKit'
+import { FOAM, FORM_RGB, ROCK, SNOW, rnd, type FxKit } from './fxKit'
 import { SHAPE_CHIP, SHAPE_FLAME, SHAPE_GLOW, SHAPE_PUFF, SHAPE_STAR } from './fxTextures'
 
 /** Exhaust pipe placement relative to the car origin (metres): behind, up, either side. */
@@ -67,7 +67,7 @@ export class FxTrails {
       if (fire) k.col(0.5, 0.45, 0.42, 0.78, 0.76, 0.74)
       else if (turbo) k.col(1.05, 0.78, 1.1, 0.95, 0.92, 1)
       else if (st.boost > 0) k.col(0.78, 0.95, 1.1, 0.92, 0.96, 1)
-      else k.col(SMOKE[0] * 0.88, SMOKE[1] * 0.88, SMOKE[2] * 0.9, SMOKE[0], SMOKE[1], SMOKE[2])
+      else k.col(0.93, 0.95, 1.02, 1.05, 1.06, 1.1)
       k.look(life, rnd(0.28, 0.4), grow, alpha, SHAPE_PUFF, -0.9, 1.7).spin(0.7)
       k.puffOut()
     }
