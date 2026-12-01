@@ -255,7 +255,7 @@ def mushroom():
     """Toadstool: tapered stem with a skirt, red cap with white spots."""
     lathe([(0, 0), (3.0, 0), (3.4, 0.6), (2.6, 3.0), (2.3, 8.0), (2.5, 10.5), (0, 10.5)], 'matte', 0xf6ecd8, steps=32)
     torus(2.6, 0.5, (0, 0, 7.6), 'matte', 0xf6ecd8, maj=28, mn=8, scale=(1, 1, 0.6))
-    lathe([(0, 15.6), (3.0, 15.3), (6.0, 14.2), (8.2, 12.2), (9.0, 10.6), (8.4, 9.9), (2.4, 10.4), (0, 10.4)], 'plastic', 0xe23a32, steps=40)
+    lathe([(0, 15.6), (3.0, 15.3), (6.0, 14.2), (8.2, 12.2), (9.0, 10.6), (8.4, 9.9), (2.4, 10.4), (0, 10.4)], 'plastic', 0xe23a32, steps=30)
     import random
     rnd = random.Random(5)
     for k in range(12):
@@ -263,7 +263,7 @@ def mushroom():
         t = 0.25 + rnd.random() * 0.6
         R = 9.0 * math.sin(t * 1.35)
         z = 15.6 - 5.0 * t * t
-        sphere(0.9 + rnd.random() * 0.6, (R * math.cos(a), R * math.sin(a), z), 'matte', 0xffffff, scale=(1, 1, 0.35), seg=12, rings=6,
+        sphere(0.9 + rnd.random() * 0.6, (R * math.cos(a), R * math.sin(a), z), 'matte', 0xffffff, scale=(1, 1, 0.35), seg=8, rings=5,
                rot=(0, -math.atan2(R, 6) * math.cos(a) * 0.0, 0))
 
 
@@ -306,11 +306,11 @@ def cone():
 
 def tire():
     """Car tyre lying flat: rounded rubber, tread blocks, a steel rim with holes and a hub."""
-    torus(7.6, 3.0, (0, 0, 3.0), 'matte', 0x1d1d22, maj=40, mn=14)
-    for k in range(36):
-        a = 2 * math.pi * k / 36
-        cube((1.6, 1.0, 4.4), (math.cos(a) * 10.45, math.sin(a) * 10.45, 3.0), 'matte', 0x16161a, rot=(0, 0, a + (0.25 if k % 2 else -0.25)), bevel=0.25, segs=2)
-    lathe([(3.0, 0.8), (5.4, 0.8), (5.6, 1.6), (5.0, 3.0), (5.6, 4.4), (5.4, 5.2), (3.0, 5.2)], 'metal', 0xc9ced6, steps=40)
+    torus(7.6, 3.0, (0, 0, 3.0), 'matte', 0x1d1d22, maj=32, mn=12)
+    for k in range(28):
+        a = 2 * math.pi * k / 28
+        cube((1.8, 1.0, 4.4), (math.cos(a) * 10.45, math.sin(a) * 10.45, 3.0), 'matte', 0x16161a, rot=(0, 0, a + (0.25 if k % 2 else -0.25)))
+    lathe([(3.0, 0.8), (5.4, 0.8), (5.6, 1.6), (5.0, 3.0), (5.6, 4.4), (5.4, 5.2), (3.0, 5.2)], 'metal', 0xc9ced6, steps=28)
     cyl(1.6, 4.6, (0, 0, 3.0), 'metal', 0xb8bec8, verts=20, bevel=0.3)
     for k in range(5):
         a = 2 * math.pi * k / 5

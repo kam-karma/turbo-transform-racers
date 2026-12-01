@@ -94,11 +94,8 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
   const group = new THREE.Group()
   const deck = deckSurface(decor >= 1 ? 1024 : 512)
   const deckTex = deck.map
-  // Moulded glossy plastic; a clear coat on High catches the window light.
-  const deckOpts = { map: deck.map, normalMap: deck.normalMap, roughnessMap: deck.roughnessMap, roughness: 1, envMapIntensity: 0.9, normalScale: new THREE.Vector2(0.8, 0.8) }
-  const deckMat = decor >= 1
-    ? new THREE.MeshPhysicalMaterial({ ...deckOpts, clearcoat: 0.55, clearcoatRoughness: 0.18 })
-    : new THREE.MeshStandardMaterial(deckOpts)
+  // Satin moulded plastic (a clear coat glared white against the garden sky).
+  const deckMat = new THREE.MeshStandardMaterial({ map: deck.map, normalMap: deck.normalMap, roughnessMap: deck.roughnessMap, roughness: 1, envMapIntensity: 0.7, normalScale: new THREE.Vector2(0.8, 0.8) })
   const climbTex = climbTexture()
   const climbMat = new THREE.MeshStandardMaterial({ map: climbTex, roughness: 0.45 })
   const wTex = waterTexture()

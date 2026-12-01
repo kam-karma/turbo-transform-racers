@@ -326,7 +326,7 @@ function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number
 function addHedge(batches: BatchSink, x: number, room: Room): void {
   const p = new Placer(batches, x, 0, 0, 0)
   if (propModel('bush') !== null) {
-    for (let z = room.z0 + 12; z < room.z1 - 10; z += 24) drawModel(p, 'bush', 0xffffff, 0, 22, z, 1.25 + ((z * 13) % 7) / 40, (z * 0.37) % 6)
+    for (let z = room.z0 + 14; z < room.z1 - 10; z += 30) drawModel(p, 'bush', 0xffffff, 0, 22, z, 1.45 + ((z * 13) % 7) / 40, (z * 0.37) % 6)
     return
   }
   for (let z = room.z0 + 10; z < room.z1 - 10; z += 14) {

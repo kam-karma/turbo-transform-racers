@@ -54,7 +54,7 @@ function houseEnvironment(night: boolean, sunFromLeft: boolean): THREE.Scene {
   const glowMat = (c: THREE.ColorRepresentation, k: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })
   const side = sunFromLeft ? -1 : 1
   for (const z of [-4.5, 4.5]) {
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 4), glowMat(night ? 0x3a4c9a : 0xfff1d6, night ? 0.6 : 9))
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 4), glowMat(night ? 0x3a4c9a : 0xfff1d6, night ? 0.6 : 6))
     win.position.set(side * 9.9, 3.5, z)
     win.rotation.y = Math.PI / 2
     scene.add(win)

@@ -419,7 +419,7 @@ export const deckSurface = (n: number): SurfaceSet => surface('deck', n, (px) =>
       const t = clamp01(edgeT / 0.14)
       let c = [deep[0] + (violet[0] - deep[0]) * t, deep[1] + (violet[1] - deep[1]) * t, deep[2] + (violet[2] - deep[2]) * t]
       let height = 0.5
-      let rough = 0.22
+      let rough = 0.42
       const grain = fbm(u, v, 24, 3, 7)
       // Edge lines.
       if (Math.abs(u - 0.05) < 0.012 || Math.abs(u - 0.95) < 0.012) c = white.map((w, i) => w * 0.92 + c[i] * 0.08)
