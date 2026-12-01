@@ -62,8 +62,8 @@ function laneOffset(kt: KurguTrack, g: GateDef, s: number): number {
 const SEPARATE = 2 * 7 + 2 * RAIL_W - 0.05
 
 /** The deck, split in eight across so its texture stays straight on banked curves (no kinks along the quad diagonals). */
-const DECK_COLS = 8
-const deckStrip = (h: number, y = 0): PStrip => ({ pts: Array.from({ length: DECK_COLS + 1 }, (_, i) => ({ d: h - (2 * h * i) / DECK_COLS, y, u: i / DECK_COLS })) })
+let deckCols = 8
+const deckStrip = (h: number, y = 0): PStrip => ({ pts: Array.from({ length: deckCols + 1 }, (_, i) => ({ d: h - (2 * h * i) / deckCols, y, u: i / deckCols })) })
 
 export interface RoadView {
   readonly group: THREE.Group
@@ -91,11 +91,14 @@ function pierGeometry(): THREE.BufferGeometry {
 }
 
 export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadView {
+  // Low: half the deck columns and longer sample steps (the road is a big share of the triangles).
+  deckCols = decor >= 1 ? 8 : 4
+  const coarse = decor >= 1 ? 1 : 1.6
   const group = new THREE.Group()
   const deck = deckSurface(decor >= 1 ? 1024 : 512)
   const deckTex = deck.map
   // Satin moulded plastic (a clear coat glared white against the garden sky).
-  const deckMat = new THREE.MeshStandardMaterial({ map: deck.map, normalMap: deck.normalMap, roughnessMap: deck.roughnessMap, roughness: 1, envMapIntensity: 0.7, normalScale: new THREE.Vector2(0.8, 0.8) })
+  const deckMat = new THREE.MeshStandardMaterial({ map: deck.map, normalMap: deck.normalMap, roughnessMap: deck.roughnessMap, roughness: 1, envMapIntensity: 0.35, normalScale: new THREE.Vector2(0.8, 0.8) })
   const climbTex = climbTexture()
   const climbMat = new THREE.MeshStandardMaterial({ map: climbTex, roughness: 0.45 })
   const wTex = waterTexture()
@@ -128,7 +131,7 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
     const h = (sec.width ?? 14) / 2
     let bend = 0
     for (let s = s0; s <= s1; s += 8) bend = Math.max(bend, Math.abs(kt.main.frameAt(s).curvH), Math.abs(kt.main.frameAt(s).curvV))
-    const ss = samplesBetween(s0, s1, bend > 0.004 ? 2.5 : 5)
+    const ss = samplesBetween(s0, s1, (bend > 0.004 ? 2.5 : 5) * coarse)
     if (sec.surface === 'gap') {
       // Lips on both edges of the gap.
       for (const [a, b] of [[s0 - 5, s0], [s1, s1 + 5]]) group.add(new THREE.Mesh(sweepFrames(main, samplesBetween(a, b, 1), [deckStrip(h, 0.04)], 5), lipMat))
@@ -163,6 +166,10 @@ export function buildRoad(kt: KurguTrack, mats: Materials, decor: number): RoadV
 
   // Detour lanes.
   for (const g of kt.def.gates) buildDetour(kt, g, group, deckMat, mats, piers)
+
+  // Fewer draw calls: everything swept so far (chunks, detour lanes, lips, climbs, water) is
+  // merged per material within cells of the floor plan, small enough to cull (bigger on Low).
+  mergeInCells(group, decor >= 1 ? 420 : 1100)
 
   // Joint clips on the rails, every piece.
   const clips = new Batch()
@@ -206,7 +213,7 @@ function buildDetour(kt: KurguTrack, g: GateDef, group: THREE.Group, deckMat: TH
   // A side lane starts where its deck meets the main deck's edge (never lying on it: no
   // z-fighting, no rail across the main road) and gets its inner rail once the two are apart;
   // the lane under a gap is drawn all the way (no main deck above it there).
-  const all = samplesBetween(span.a, span.b, 1)
+  const all = samplesBetween(span.a, span.b, 2)
   const ss = all.filter((s) => g.kind === 'gap' || laneOffset(kt, g, s) >= 2 * h - 0.3)
   if (ss.length < 2) return
   const outer = (g.kind === 'gap' ? 1 : Math.sign(g.alt.side)) as 1 | -1
@@ -216,7 +223,7 @@ function buildDetour(kt: KurguTrack, g: GateDef, group: THREE.Group, deckMat: TH
   if (g.kind !== 'gap') {
     for (const run of runs(ss, (s) => laneOffset(kt, g, s) >= SEPARATE)) group.add(new THREE.Mesh(sweepFrames(lane, run, [railStrip(h, DETOUR, -outer as 1 | -1)]), mats.plastic))
   }
-  for (let i = 0; i < ss.length; i += 20) {
+  for (let i = 0; i < ss.length; i += 10) {
     const s = ss[i]
     for (const side of [1, -1]) {
       const p = altPoint(kt, g, s, side * (h - 1), BASE_Y - 0.06)
@@ -263,4 +270,24 @@ function buildPiers(piers: readonly Pier[], decor: number, owned: { dispose(): v
   im.receiveShadow = true
   im.computeBoundingSphere()
   return im
+}
+
+/** Merges the indexed meshes of `group` that share a material and a cell of the floor plan. */
+function mergeInCells(group: THREE.Group, cell: number): void {
+  const bins = new Map<string, THREE.Mesh[]>()
+  for (const o of [...group.children]) {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || o.geometry.getIndex() === null) continue
+    const g = o.geometry as THREE.BufferGeometry
+    if (g.boundingSphere === null) g.computeBoundingSphere()
+    const c = (g.boundingSphere as THREE.Sphere).center
+    const key = `${(o.material as THREE.Material).uuid}|${Math.floor(c.x / cell)}|${Math.floor(c.z / cell)}`
+    const list = bins.get(key) ?? []
+    list.push(o)
+    bins.set(key, list)
+  }
+  for (const list of bins.values()) {
+    if (list.length < 2) continue
+    for (const m of list) group.remove(m)
+    group.add(new THREE.Mesh(mergeIndexed(list.map((m) => m.geometry as THREE.BufferGeometry)), list[0].material))
+  }
 }

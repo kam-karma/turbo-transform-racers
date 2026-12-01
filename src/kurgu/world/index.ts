@@ -20,6 +20,11 @@ import { buildPickups, type PickupsView } from './pickups'
 import { buildRoad, type RoadView } from './road'
 import { buildRoomDetail } from './roomDetail'
 
+/** Metres into a room during which the room behind is still drawn. */
+const BEHIND_M = 120
+/** On Low, metres of road before a room's end from which the next room is drawn. */
+const AHEAD_LOW_M = 700
+
 export interface DevEvWorld {
   readonly group: THREE.Group
   readonly road: RoadView
@@ -86,7 +91,11 @@ export async function buildDevEvWorld(kt: KurguTrack, scene: THREE.Scene, render
     update(t, dt, camera, focus, playerS) {
       // Walls hide everything but this room and its neighbours (seen through the doors).
       const here = Math.max(0, lay.rooms.findIndex((r) => playerS >= r.s0 && playerS < r.s1))
-      roomSets.forEach((set, i) => { for (const m of set) m.visible = Math.abs(i - here) <= 1 })
+      // The room behind stays drawn only just after its door (the chase camera still sees it).
+      const behind = playerS < lay.rooms[here].s0 + BEHIND_M
+      // On Low the next room appears only once its door is near (the triangle budget).
+      const ahead = q.bloom || playerS > lay.rooms[here].s1 - AHEAD_LOW_M
+      roomSets.forEach((set, i) => { for (const m of set) m.visible = i === here || (i === here + 1 && ahead) || (i === here - 1 && behind) })
       road.update(t)
       pickups.update(t, dt, playerS)
       items.update(t, dt, focus)

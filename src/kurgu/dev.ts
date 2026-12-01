@@ -21,6 +21,13 @@ import type { KurguState } from './sim/kurguRacer'
 import type { KurguTrack } from './sim/kurguTrack'
 
 const qs = new URLSearchParams(location.search)
+/** Local asset relay that saves snapshots (tools/relay/relay.mjs); ?relay=<port> to pick another. */
+const RELAY = qs.get('relay') ?? '5199'
+interface DevK {
+  tick(seconds: number): number
+  snap(name: string): Promise<string>
+  view(x: number, y: number, z: number, lx: number, ly: number, lz: number): void
+}
 const quality = qs.get('q') === 'low' ? 'low' : 'high'
 const q = profileFor(quality, window.devicePixelRatio)
 const canvas = document.getElementById('c') as HTMLCanvasElement
@@ -152,10 +159,59 @@ async function boot(): Promise<void> {
       render()
       const blob = await new Promise<Blob | null>((res) => renderer.domElement.toBlob(res, 'image/jpeg', 0.86))
       if (blob === null) return 'no blob'
-      const r = await fetch(`http://127.0.0.1:5199/?name=${encodeURIComponent(name)}.jpg`, { method: 'POST', body: blob })
+      const r = await fetch(`http://127.0.0.1:${RELAY}/?name=${encodeURIComponent(name)}.jpg`, { method: 'POST', body: blob })
       return r.text()
     },
   }
+  const k = (window as unknown as { __k: DevK }).__k
+  /** Draw calls and triangles of one rendered frame. */
+  const frameInfo = (): { calls: number; tris: number; s: number } => {
+    renderer.info.autoReset = false
+    renderer.info.reset()
+    render()
+    return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, s: Math.round(dev.kurgu.r.s) }
+  }
+  Object.assign(k, {
+    info: frameInfo,
+    /** Average and worst calls / triangles at five points along the track. */
+    measure() {
+      const res = [0.02, 0.25, 0.5, 0.75, 0.95].map((f) => {
+        dev.teleport(dev.kt.length * f)
+        k.tick(0.6)
+        return frameInfo()
+      })
+      const avg = (key: 'calls' | 'tris'): number => Math.round(res.reduce((a, b) => a + b[key], 0) / res.length)
+      return { calls: avg('calls'), tris: avg('tris'), maxCalls: Math.max(...res.map((r) => r.calls)), maxTris: Math.max(...res.map((r) => r.tris)) }
+    },
+    /** Chase-camera shots at the given s values. */
+    async tour(prefix: string, ss: number[]) {
+      const out: string[] = []
+      for (const s of ss) {
+        dev.teleport(s)
+        k.tick(1.2)
+        out.push(`${await k.snap(`${prefix}-${Math.round(s)}`)} ${JSON.stringify(frameInfo())}`)
+      }
+      return out
+    },
+    /** Start, each zone and just before each gate. */
+    keyS(): number[] {
+      return [60, ...dev.kt.def.zones.slice(1).map((z) => z.from + 80), ...dev.kt.def.gates.map((g) => g.s0 - 12)]
+    },
+    /** One wide shot per room from inside, under the ceiling. */
+    async rooms(prefix: string, y = 82) {
+      const kt = dev.kt
+      const out: string[] = []
+      for (const [i, z] of kt.def.zones.entries()) {
+        const a = kt.main.toWorld(z.from + 10, 0, 0)
+        const b = kt.main.toWorld((kt.def.zones[i + 1]?.from ?? kt.length) - 10, 0, 0)
+        dev.teleport(z.from + 40)
+        k.tick(0.3)
+        k.view(a.x - 30, y, a.z + 12, (a.x + b.x) / 2, 0, (a.z + b.z) / 2)
+        out.push(await k.snap(`${prefix}-room${i}-${z.zone}`))
+      }
+      return out
+    },
+  })
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
