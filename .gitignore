@@ -17,3 +17,5 @@ assets/ref/cdn-urls.json
 .env.*
 dist-crazygames/
 release/*.zip
+art/covers/raw/
+release/crazygames/key-art/
