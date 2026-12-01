@@ -5,16 +5,20 @@
  */
 import * as THREE from 'three'
 import { WORLD_TIME } from './islandsMaterial'
+import { SUN_DIR } from './sky'
 
 const VERT = /* glsl */ `
 #include <common>
 #include <fog_pars_vertex>
 uniform float uTime;
+uniform vec3 uSunDir;
 varying vec2 vUv;
 varying float vSlope;
 varying vec3 vViewDir;
 varying vec3 vNormalV;
+varying vec3 vSunV;
 void main() {
+  vSunV = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
   vUv = uv;
   float s = uv.y;
   float u = uv.x;
@@ -40,10 +44,12 @@ uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uSky;
 uniform vec3 uFoam;
+uniform vec3 uSunCol;
 varying vec2 vUv;
 varying float vSlope;
 varying vec3 vViewDir;
 varying vec3 vNormalV;
+varying vec3 vSunV;
 
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -60,6 +66,13 @@ void main() {
   vec3 c = mix(uShallow, uDeep, smoothstep(0.0, 0.8, centre));
   // Wave faces catch light, troughs go a touch deeper.
   c += vec3(0.22, 0.28, 0.3) * clamp(vSlope * 6.0, -0.4, 1.0);
+  // Ripple normal from two scrolling noise octaves, for reflections and the sun path.
+  float rx = vnoise(vec2(u * 22.0, s * 0.6 - uTime * 1.6)) - vnoise(vec2(u * 22.0 + 0.7, s * 0.6 - uTime * 1.6));
+  float rz = vnoise(vec2(u * 9.0 + 5.0, s * 0.9 - uTime * 2.4)) - vnoise(vec2(u * 9.0 + 5.0, s * 0.9 + 0.4 - uTime * 2.4));
+  vec3 wn = normalize(vNormalV + vec3(rx, 0.0, rz) * 0.35 + vec3(0.0, 0.0, vSlope * 2.0));
+  // Sky reflection at grazing angles.
+  float fres = pow(1.0 - clamp(dot(wn, vViewDir), 0.0, 1.0), 3.0);
+  c = mix(c, uSky, fres * 0.3);
   // Foam streaks carried by the current.
   float n = vnoise(vec2(u * 16.0, s * 0.07 - uTime * 0.55));
   n = n * 0.7 + vnoise(vec2(u * 34.0 + 3.0, s * 0.18 - uTime * 1.3)) * 0.3;
@@ -67,10 +80,12 @@ void main() {
   // Lively foam where the water licks the banks.
   float wob = vnoise(vec2(s * 0.8 - uTime * 2.0, 1.0)) * 0.05;
   float bank = smoothstep(0.1 + wob, 0.02, u) + smoothstep(0.9 - wob, 0.98, u);
-  c = mix(c, uFoam, clamp(streak + bank, 0.0, 1.0));
-  // Sky reflection at grazing angles.
-  float fres = pow(1.0 - clamp(dot(vNormalV, vViewDir), 0.0, 1.0), 4.0);
-  c = mix(c, uSky, fres * 0.3);
+  float foam = clamp(streak + bank, 0.0, 1.0);
+  c = mix(c, uFoam, foam);
+  // The low sun's glitter path on the ripples.
+  vec3 r = reflect(-vViewDir, wn);
+  float sp = pow(max(dot(r, vSunV), 0.0), 90.0);
+  c += uSunCol * sp * 2.4 * (1.0 - foam);
   // Sun glints: rare, very bright, they bloom on High.
   float g = vnoise(vec2(u * 60.0, s * 3.0 - uTime * 6.0));
   c += vec3(2.5) * smoothstep(0.93, 0.98, g) * clamp(vSlope * 12.0, 0.0, 1.0);
@@ -84,10 +99,12 @@ export function waterMaterial(): THREE.ShaderMaterial {
   const uniforms = THREE.UniformsUtils.merge([
     THREE.UniformsLib.fog,
     {
-      uDeep: { value: new THREE.Color('#0a8fd0') },
+      uDeep: { value: new THREE.Color('#0679c6') },
       uShallow: { value: new THREE.Color('#38d4e6') },
-      uSky: { value: new THREE.Color('#a6dcff') },
+      uSky: { value: new THREE.Color('#c4e4ff') },
       uFoam: { value: new THREE.Color('#f4fdff') },
+      uSunCol: { value: new THREE.Color('#ffdca8') },
+      uSunDir: { value: SUN_DIR },
     },
   ])
   uniforms.uTime = WORLD_TIME

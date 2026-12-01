@@ -9,6 +9,7 @@ import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 export interface PostFx {
@@ -35,19 +36,67 @@ const NIGHT_STRENGTH = 0.45
 /** Small radius: a tight glow round each lamp, not a haze over the frame. */
 const RADIUS = 0.3
 
+/**
+ * A world may ask for its own look by putting this on `scene.userData.postLook`; scenes
+ * without one keep the defaults above and no grade.
+ */
+export interface PostLook {
+  readonly bloomThreshold?: number
+  readonly bloomStrength?: number
+  readonly bloomRadius?: number
+  /** Saturation multiplier (1 = none). */
+  readonly saturation?: number
+  /** Vignette darkening at the corners (0 = none). */
+  readonly vignette?: number
+}
+
+/**
+ * Light grade before tone mapping (linear HDR): a little more saturation so candy colours
+ * hold up under ACES, and a soft vignette that frames the road.
+ */
+const GRADE = {
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.12 }, uVignette: { value: 0.22 } },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uSat;
+    uniform float uVignette;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = max(vec3(0.0), mix(vec3(l), c.rgb, uSat));
+      vec2 d = vUv - 0.5;
+      c.rgb *= 1.0 - uVignette * smoothstep(0.25, 0.85, dot(d, d) * 2.2);
+      gl_FragColor = c;
+    }`,
+}
+
 export function createPostFx(renderer: THREE.WebGLRenderer, scene0: THREE.Scene, camera0: THREE.Camera): PostFx {
   let scene = scene0
   let camera = camera0
   let pass: RenderPass | null = null
   let composer: EffectComposer | null = null
   let bloom: UnrealBloomPass | null = null
+  let grade: ShaderPass | null = null
   let enabled = false
   let night = 0
+  let look: PostLook | undefined
 
   const tune = (): void => {
     if (bloom === null) return
-    bloom.strength = DAY_STRENGTH + (NIGHT_STRENGTH - DAY_STRENGTH) * night
-    bloom.threshold = DAY_THRESHOLD + (NIGHT_THRESHOLD - DAY_THRESHOLD) * night
+    bloom.strength = look?.bloomStrength ?? DAY_STRENGTH + (NIGHT_STRENGTH - DAY_STRENGTH) * night
+    bloom.threshold = look?.bloomThreshold ?? DAY_THRESHOLD + (NIGHT_THRESHOLD - DAY_THRESHOLD) * night
+    bloom.radius = look?.bloomRadius ?? RADIUS
+    if (grade !== null) {
+      const sat = look?.saturation ?? 1
+      const vig = look?.vignette ?? 0
+      grade.uniforms.uSat.value = sat
+      grade.uniforms.uVignette.value = vig
+      grade.enabled = sat !== 1 || vig !== 0
+    }
   }
 
   const build = (): EffectComposer => {
@@ -60,6 +109,9 @@ export function createPostFx(renderer: THREE.WebGLRenderer, scene0: THREE.Scene,
     bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), DAY_STRENGTH, RADIUS, DAY_THRESHOLD)
     tune()
     c.addPass(bloom)
+    grade = new ShaderPass(GRADE)
+    c.addPass(grade)
+    tune()
     c.addPass(new OutputPass())
     return c
   }
@@ -92,6 +144,11 @@ export function createPostFx(renderer: THREE.WebGLRenderer, scene0: THREE.Scene,
       else renderer.render(scene, camera)
     },
     renderScene(sc, cam) {
+      const want = sc.userData.postLook as PostLook | undefined
+      if (want !== look) {
+        look = want
+        tune()
+      }
       scene = sc
       camera = cam
       if (pass !== null) {
@@ -105,6 +162,7 @@ export function createPostFx(renderer: THREE.WebGLRenderer, scene0: THREE.Scene,
       bloom?.dispose()
       composer = null
       bloom = null
+      grade = null
       enabled = false
     },
   }

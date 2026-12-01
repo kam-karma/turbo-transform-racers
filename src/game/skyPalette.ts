@@ -32,9 +32,10 @@ const make = (r: Raw): SkyPalette => ({
   hemiSky: c(r.hemiSky), hemiGround: c(r.hemiGround), sun: c(r.sun), hemiI: r.hemiI, sunI: r.sunI, fogNear: r.fogNear, fogFar: r.fogFar,
 })
 
+// Golden hour: a low warm sun, a deep blue zenith and a peach horizon (the key art's light).
 const DAY_BASE: Raw = {
-  zenith: '#1560dc', mid: '#4fb0ff', horizon: '#c4e8ff', seaTop: '#fbfcff', seaShade: '#a2b8ea', fog: '#c8e6ff',
-  hemiSky: '#d4eaff', hemiGround: '#ffe8da', sun: '#fff0d4', hemiI: 1.3, sunI: 2.7, fogNear: 900, fogFar: 4400,
+  zenith: '#1757d2', mid: '#4ea4f2', horizon: '#fde9dc', seaTop: '#fff6ec', seaShade: '#9fb2e6', fog: '#eee6e2',
+  hemiSky: '#b4d2ff', hemiGround: '#e8b48e', sun: '#ffd093', hemiI: 0.85, sunI: 2.9, fogNear: 1100, fogFar: 5200,
 }
 
 const NIGHT_BASE: Raw = {
@@ -43,10 +44,10 @@ const NIGHT_BASE: Raw = {
 }
 
 const DAY: Readonly<Record<ThemeId, SkyPalette>> = {
-  candy: make({ ...DAY_BASE, horizon: '#f6dcf2', fog: '#e8ddf6', hemiGround: '#ffd9ea', mid: '#5ab4ff' }),
-  ice: make({ ...DAY_BASE, horizon: '#d2f2ff', fog: '#d2eeff', hemiSky: '#d8f2ff', hemiGround: '#d6ecff', sun: '#f6fbff', mid: '#62c2ff' }),
-  volcano: make({ ...DAY_BASE, zenith: '#2a58b8', mid: '#7aa6e4', horizon: '#ffd6b4', fog: '#ecd0c4', hemiSky: '#ffe4cc', hemiGround: '#ffb88e', sun: '#ffd8a4', sunI: 2.5 }),
-  water: make({ ...DAY_BASE, mid: '#48c0f2', horizon: '#c6f5ee', fog: '#c8eef0', hemiSky: '#d0f4ff', hemiGround: '#d6ffe6', sun: '#fff6dc' }),
+  candy: make({ ...DAY_BASE, horizon: '#fde3ee', fog: '#f1e2ec', hemiGround: '#ffc9d8', mid: '#55aaf6' }),
+  ice: make({ ...DAY_BASE, horizon: '#d9efff', fog: '#d6e9fa', hemiSky: '#c4e2ff', hemiGround: '#d2e4f6', sun: '#ffe4bf', mid: '#5cb6f6', sunI: 2.7 }),
+  volcano: make({ ...DAY_BASE, zenith: '#2350b0', mid: '#6f9de0', horizon: '#ffc79a', fog: '#eed2c2', hemiSky: '#ffd9bc', hemiGround: '#ff9f70', sun: '#ffc27e', sunI: 2.8 }),
+  water: make({ ...DAY_BASE, mid: '#45b6f0', horizon: '#f0f0e4', fog: '#e6ebe6', hemiSky: '#bfe6ff', hemiGround: '#d8f0dc', sun: '#ffdcaa' }),
 }
 
 const NIGHT: Readonly<Record<ThemeId, SkyPalette>> = {

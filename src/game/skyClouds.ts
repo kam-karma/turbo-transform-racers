@@ -36,9 +36,11 @@ function drawCloud(ctx: CanvasRenderingContext2D, ox: number, oy: number, r: Rng
   ctx.clip()
   ctx.filter = 'blur(2.5px)'
   // Cool shadowed body, then the sunlit white on top, then a warm rim of highlight.
-  circles(0, 0.1, 1, '#a9bde6')
-  circles(-0.06, -0.12, 0.84, '#f4f8ff')
-  circles(-0.14, -0.26, 0.55, '#ffffff')
+  // Golden hour: blue-lilac shade underneath, warm cream where the low sun hits.
+  circles(0, 0.1, 1, '#93a6d8')
+  circles(-0.05, -0.1, 0.86, '#e9e6f0')
+  circles(-0.12, -0.22, 0.62, '#fff4e4')
+  circles(-0.18, -0.3, 0.36, '#ffffff')
   ctx.filter = 'none'
   // Flat-ish cloud base: fade the lowest part out.
   ctx.globalCompositeOperation = 'destination-out'

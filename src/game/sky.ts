@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three'
 import type { ThemeId } from '../sim/track'
+import type { PostLook } from './postFx'
 import type { QualityProfile } from './quality'
 import { makeRng, range } from './islandsGeo'
 import { WORLD_TIME } from './islandsMaterial'
@@ -41,30 +42,61 @@ export interface SkyOptions {
 
 /** Height of the cloud sea (the track's lowest point is about −60 m). */
 export const SEA_Y = -175
-const SUN_DIR = new THREE.Vector3(-0.45, 0.72, -0.53).normalize()
+/** Golden-hour sun about 24° up: long soft shadows and warm rim light on the slabs. */
+export const SUN_DIR = new THREE.Vector3(-0.55, 0.44, -0.71).normalize()
 const MOON_DIR = new THREE.Vector3(0.35, 0.5, -0.79).normalize()
 const DOME_R = 3600
 
-/** Six painted gradients as a cube map; three PMREM-filters it for the standard materials. */
-function skyEnvironment(p: LivePalette): THREE.CubeTexture {
-  const face = (top: THREE.Color, bottom: THREE.Color): HTMLCanvasElement => {
-    const c = document.createElement('canvas')
-    c.width = 32
-    c.height = 32
-    const ctx = c.getContext('2d')
-    if (ctx !== null) {
-      const g = ctx.createLinearGradient(0, 0, 0, 32)
-      g.addColorStop(0, `#${top.getHexString(THREE.SRGBColorSpace)}`)
-      g.addColorStop(1, `#${bottom.getHexString(THREE.SRGBColorSpace)}`)
-      ctx.fillStyle = g
-      ctx.fillRect(0, 0, 32, 32)
+/**
+ * The sky painted as an equirectangular image (dome gradient, the sun's warm glow, a band of
+ * bright clouds at the horizon, the cloud sea below); three PMREM-filters it, so glossy paint,
+ * gold and ice reflect a sky that matches the one on screen.
+ */
+function skyEnvironment(p: LivePalette, sunDir: THREE.Vector3, night: boolean): THREE.CanvasTexture {
+  const W = 256
+  const H = 128
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const ctx = c.getContext('2d')
+  if (ctx !== null) {
+    const hex = (col: THREE.Color): string => `#${col.getHexString(THREE.SRGBColorSpace)}`
+    const g = ctx.createLinearGradient(0, 0, 0, H)
+    g.addColorStop(0, hex(p.zenith))
+    g.addColorStop(0.3, hex(p.mid))
+    g.addColorStop(0.48, hex(p.horizon))
+    g.addColorStop(0.52, hex(p.seaTop))
+    g.addColorStop(0.7, hex(p.seaShade))
+    g.addColorStop(1, hex(p.seaShade))
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H)
+    // Puffy horizon band: bright cloud tops catching the light all around.
+    for (let i = 0; i < 26; i++) {
+      const x = (i / 26) * W + Math.sin(i * 7.1) * 6
+      const r = 7 + Math.abs(Math.sin(i * 3.3)) * 9
+      const cg = ctx.createRadialGradient(x, H * 0.47, 0, x, H * 0.47, r)
+      cg.addColorStop(0, night ? 'rgba(150,160,230,0.5)' : 'rgba(255,255,255,0.85)')
+      cg.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.fillStyle = cg
+      ctx.fillRect(x - r, H * 0.47 - r, r * 2, r * 2)
     }
-    return c
+    // The sun (moon): equirect position from its direction (three's equirect convention).
+    const u = 0.5 + Math.atan2(sunDir.z, sunDir.x) / (2 * Math.PI)
+    const v = 0.5 - Math.asin(sunDir.y) / Math.PI
+    const sx = u * W
+    const sy = v * H
+    for (const dx of [-W, 0, W]) {
+      const sg = ctx.createRadialGradient(sx + dx, sy, 0, sx + dx, sy, 40)
+      sg.addColorStop(0, night ? 'rgba(220,230,255,0.9)' : 'rgba(255,250,235,1)')
+      sg.addColorStop(0.15, night ? 'rgba(190,200,255,0.4)' : 'rgba(255,214,150,0.85)')
+      sg.addColorStop(1, 'rgba(255,200,140,0)')
+      ctx.fillStyle = sg
+      ctx.fillRect(sx + dx - 40, sy - 40, 80, 80)
+    }
   }
-  const side = face(p.mid, p.seaTop)
-  const tex = new THREE.CubeTexture([side, side, face(p.zenith, p.zenith), face(p.seaTop, p.seaShade), side, side])
+  const tex = new THREE.CanvasTexture(c)
+  tex.mapping = THREE.EquirectangularReflectionMapping
   tex.colorSpace = THREE.SRGBColorSpace
-  tex.needsUpdate = true
   return tex
 }
 
@@ -89,7 +121,9 @@ function cloudSpecs(q: QualityProfile): { sky: CloudSpec[]; high: CloudSpec[]; s
   const mounds = Math.round(120 * (0.5 + 0.5 * q.decor))
   for (let i = 0; i < mounds; i++) {
     const w = range(r, 220, 440)
-    sea.push({ x: range(r, -2600, 2600), y: SEA_Y + w * 0.04, z: range(r, -2600, 2600), w, h: w * 0.34, tile: Math.floor(r() * 4) })
+    // Centre high enough that the billboard never dips through the sea plane (that cut a hard
+    // line across the mound when seen from above); the faded base still meets the sea.
+    sea.push({ x: range(r, -2600, 2600), y: SEA_Y + w * 0.34 * 0.42, z: range(r, -2600, 2600), w, h: w * 0.34, tile: Math.floor(r() * 4) })
   }
   return { sky, high, sea }
 }
@@ -102,7 +136,7 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
   group.name = 'sky'
   const background = live.horizon.clone()
   const fog = new THREE.Fog(live.fog, live.fogNear, live.fogFar)
-  const env = skyEnvironment(live)
+  const env = skyEnvironment(live, night ? MOON_DIR : SUN_DIR, night)
 
   const hemi = new THREE.HemisphereLight(live.hemiSky, live.hemiGround, live.hemiI)
   hemi.color = live.hemiSky
@@ -117,14 +151,16 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
     const c = sun.shadow.camera
-    c.left = -55
-    c.right = 55
-    c.top = 55
-    c.bottom = -55
+    c.left = -48
+    c.right = 48
+    c.top = 48
+    c.bottom = -48
     c.near = 10
     c.far = 700
-    sun.shadow.bias = -0.0005
-    sun.shadow.normalBias = 0.04
+    sun.shadow.bias = -0.0004
+    sun.shadow.normalBias = 0.05
+    // Soft penumbra (PCFSoft) instead of a hard cut-out.
+    sun.shadow.radius = 2
   }
 
   const domeMat = new THREE.ShaderMaterial({
@@ -156,7 +192,8 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
 
   const atlas = cloudAtlas()
   const specs = cloudSpecs(q)
-  const tint = night ? new THREE.Color('#6f78c8') : new THREE.Color(1, 1, 1)
+  // Clouds take a touch of the warm low sun by day.
+  const tint = night ? new THREE.Color('#6f78c8') : new THREE.Color('#fff1e2')
   const skyClouds = cloudLayer(specs.sky, atlas, live.horizon, WORLD_TIME, { hazeFar: 4200, wrap: 0, follow: true, tint })
   const highClouds = cloudLayer(specs.high, atlas, live.horizon, WORLD_TIME, { hazeFar: 3000, wrap: 3400, follow: false, tint })
   highClouds.mesh.name = 'highClouds'
@@ -173,7 +210,12 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
     s.background = background
     s.fog = fog
     s.environment = env
-    s.environmentIntensity = night ? 0.35 : 0.55
+    s.environmentIntensity = night ? 0.4 : 0.65
+    // High quality's post chain: bloom on glossy highlights, a touch of saturation, vignette.
+    const look: PostLook = night
+      ? { bloomThreshold: 1.1, bloomStrength: 0.5, bloomRadius: 0.4, saturation: 1.08, vignette: 0.25 }
+      : { bloomThreshold: 1.3, bloomStrength: 0.4, bloomRadius: 0.45, saturation: 1.12, vignette: 0.2 }
+    s.userData.postLook = look
   }
   if (scene !== null) attach(scene)
 
@@ -245,6 +287,7 @@ export function buildSky(scene: THREE.Scene | null, q: QualityProfile, o: SkyOpt
         attached.fog = null
         attached.environment = null
         attached.background = null
+        delete attached.userData.postLook
       }
     },
   }

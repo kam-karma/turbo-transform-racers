@@ -27,8 +27,11 @@ void main() {
     : mix(uHorizon, uBelow, smoothstep(0.0, -0.2, y));
   float sd = max(dot(d, uSunDir), 0.0);
   if (uNight < 0.5) {
-    // Warm glow around the sun, a soft halo and a hot disc (bloom catches it on High).
-    c += vec3(1.0, 0.82, 0.55) * (pow(sd, 5.0) * 0.22 + pow(sd, 60.0) * 0.55);
+    // Golden-hour glow: the horizon warms towards the sun, a wide halo and a hot disc
+    // (bloom catches it on High).
+    float low = pow(1.0 - clamp(abs(y), 0.0, 1.0), 6.0);
+    c = mix(c, vec3(1.0, 0.78, 0.52), pow(sd, 3.0) * low * 0.55);
+    c += vec3(1.0, 0.8, 0.5) * (pow(sd, 6.0) * 0.28 + pow(sd, 48.0) * 0.7);
     c = mix(c, vec3(7.0, 6.2, 4.6), smoothstep(0.9991, 0.9995, sd));
   } else {
     // Stars: a few cells of a direction grid light up and twinkle; the moon is a pale disc.
