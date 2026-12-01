@@ -28,125 +28,72 @@ function toTexture(c: HTMLCanvasElement, srgb = true): THREE.CanvasTexture {
   return t
 }
 
-/** Speckles + soft blotches so large flat areas never look like plain plastic. */
-function grain(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number, light: string, dark: string, n: number): void {
+/** Rounded paint bar with slightly ragged edges (hand-laid road paint). */
+function paintBar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string, seed: number): void {
   const r = makeRng(seed)
-  for (let i = 0; i < n; i++) {
-    ctx.fillStyle = r() < 0.5 ? light : dark
-    const s = 1 + r() * 2.5
-    ctx.fillRect(r() * w, r() * h, s, s)
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.35)
+  ctx.fill()
+  // Chipped edges: small bites taken out along both long sides.
+  ctx.save()
+  ctx.globalCompositeOperation = 'destination-out'
+  for (let i = 0; i < h / 6; i++) {
+    const yy = y + r() * h
+    const side = r() < 0.5 ? x : x + w
+    ctx.beginPath()
+    ctx.arc(side, yy, 0.6 + r() * 1.6, 0, Math.PI * 2)
+    ctx.fill()
   }
+  ctx.restore()
 }
 
-function blotches(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number, color: string, n: number, size: number): void {
-  const r = makeRng(seed)
-  for (let i = 0; i < n; i++) {
-    const x = r() * w
-    const y = r() * h
-    const rad = size * (0.4 + r())
-    const g = ctx.createRadialGradient(x, y, 0, x, y, rad)
-    g.addColorStop(0, color)
-    g.addColorStop(1, 'rgba(0,0,0,0)')
-    ctx.fillStyle = g
-    // Draw wrapped copies so the texture tiles along v without a seam.
-    for (const dy of [-h, 0, h]) ctx.fillRect(x - rad, y - rad + dy, rad * 2, rad * 2)
-  }
-}
-
-/** Warm asphalt, white edge lines, yellow dashed centre line (4 m on, 4 m off). */
+/**
+ * Road paint on transparent: white edge lines, thin pink pin-stripes, a yellow centre dash
+ * (4 m on, 4 m off) and faint darker tyre lanes. The asphalt itself is the surface shader's.
+ */
 export function roadTexture(): THREE.CanvasTexture {
   const W = 512
   const H = 512
   const [c, ctx] = canvas(W, H)
-  ctx.fillStyle = '#4a4655'
-  ctx.fillRect(0, 0, W, H)
-  blotches(ctx, W, H, 7, 'rgba(130,118,140,0.18)', 40, 60)
-  blotches(ctx, W, H, 8, 'rgba(24,18,36,0.2)', 30, 50)
-  grain(ctx, W, H, 9, 'rgba(255,240,250,0.12)', 'rgba(0,0,0,0.18)', 11000)
-  // A few bright flecks catch the sun like the sugar-glazed asphalt of the concept art.
-  grain(ctx, W, H, 10, 'rgba(255,255,255,0.35)', 'rgba(255,214,120,0.25)', 500)
-  // Soft darker tyre lanes give the surface direction at speed.
-  for (const u of [0.3, 0.7]) {
-    const g = ctx.createLinearGradient(W * (u - 0.08), 0, W * (u + 0.08), 0)
-    g.addColorStop(0, 'rgba(0,0,0,0)')
-    g.addColorStop(0.5, 'rgba(30,20,35,0.16)')
-    g.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.clearRect(0, 0, W, H)
+  // Tyre lanes: rubber laid down by every racer, a little darker and smoother.
+  for (const u of [0.27, 0.38, 0.62, 0.73]) {
+    const g = ctx.createLinearGradient(W * (u - 0.05), 0, W * (u + 0.05), 0)
+    g.addColorStop(0, 'rgba(14,12,18,0)')
+    g.addColorStop(0.5, 'rgba(14,12,18,0.22)')
+    g.addColorStop(1, 'rgba(14,12,18,0)')
     ctx.fillStyle = g
-    ctx.fillRect(W * (u - 0.08), 0, W * 0.16, H)
+    ctx.fillRect(W * (u - 0.05), 0, W * 0.1, H)
   }
-  ctx.fillStyle = '#fbf7f2'
-  ctx.fillRect(W * 0.03, 0, W * 0.034, H)
-  ctx.fillRect(W * 0.936, 0, W * 0.034, H)
-  // Thin coloured pin-stripes inside the edge lines.
-  ctx.fillStyle = 'rgba(255,95,162,0.85)'
-  ctx.fillRect(W * 0.078, 0, W * 0.008, H)
-  ctx.fillRect(W * 0.914, 0, W * 0.008, H)
-  ctx.fillStyle = '#ffd23f'
-  const r = 14
-  ctx.beginPath()
-  ctx.roundRect(W * 0.5 - 9, H * 0.04, 18, H * 0.42, r)
-  ctx.fill()
+  paintBar(ctx, W * 0.03, -20, W * 0.034, H + 40, '#f7f4ee', 1)
+  paintBar(ctx, W * 0.936, -20, W * 0.034, H + 40, '#f7f4ee', 2)
+  ctx.fillStyle = 'rgba(255,79,150,0.95)'
+  ctx.fillRect(W * 0.078, 0, W * 0.009, H)
+  ctx.fillRect(W * 0.913, 0, W * 0.009, H)
+  paintBar(ctx, W * 0.5 - 9, H * 0.04, 18, H * 0.42, '#ffcc2e', 3)
   return toTexture(c)
 }
 
-/** Pale glossy ice with frosty streaks and faint cracks. */
+/** Ice: frosty white edge lines and a faint blue centre guide. */
 export function iceTexture(): THREE.CanvasTexture {
   const W = 512
   const H = 512
   const [c, ctx] = canvas(W, H)
-  const g = ctx.createLinearGradient(0, 0, W, 0)
-  g.addColorStop(0, '#a8defb')
-  g.addColorStop(0.5, '#6cc4f2')
-  g.addColorStop(1, '#a8defb')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, W, H)
-  blotches(ctx, W, H, 21, 'rgba(235,250,255,0.4)', 30, 70)
-  blotches(ctx, W, H, 22, 'rgba(90,170,230,0.20)', 20, 60)
-  const r = makeRng(23)
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)'
-  ctx.lineCap = 'round'
-  for (let i = 0; i < 14; i++) {
-    const x = r() * W
-    const y = r() * H
-    const l = 40 + r() * 120
-    ctx.lineWidth = 2 + r() * 6
-    ctx.beginPath()
-    ctx.moveTo(x, y)
-    ctx.lineTo(x + l * 0.35, y + l)
-    ctx.stroke()
-  }
-  ctx.strokeStyle = 'rgba(70,140,200,0.35)'
-  ctx.lineWidth = 1.5
-  for (let i = 0; i < 10; i++) {
-    let x = r() * W
-    let y = r() * H
-    ctx.beginPath()
-    ctx.moveTo(x, y)
-    for (let k = 0; k < 5; k++) {
-      x += (r() - 0.5) * 50
-      y += r() * 40
-      ctx.lineTo(x, y)
-    }
-    ctx.stroke()
-  }
-  ctx.fillStyle = 'rgba(255,255,255,0.9)'
-  ctx.fillRect(W * 0.035, 0, W * 0.03, H)
-  ctx.fillRect(W * 0.935, 0, W * 0.03, H)
+  ctx.clearRect(0, 0, W, H)
+  paintBar(ctx, W * 0.035, -20, W * 0.03, H + 40, 'rgba(255,255,255,0.95)', 4)
+  paintBar(ctx, W * 0.935, -20, W * 0.03, H + 40, 'rgba(255,255,255,0.95)', 5)
+  paintBar(ctx, W * 0.5 - 5, H * 0.1, 10, H * 0.3, 'rgba(120,200,255,0.55)', 6)
   return toTexture(c)
 }
 
-/** Orange volcanic rock; the grip ribs themselves are geometry, this adds the rock grain. */
+/** Climbing wall: yellow chevrons that say "climb here" before the ribs are seen. */
 export function climbTexture(): THREE.CanvasTexture {
   const W = 512
   const H = 512
   const [c, ctx] = canvas(W, H)
-  ctx.fillStyle = '#e07a35'
-  ctx.fillRect(0, 0, W, H)
-  blotches(ctx, W, H, 31, 'rgba(255,170,90,0.35)', 40, 55)
-  blotches(ctx, W, H, 32, 'rgba(120,40,20,0.28)', 35, 45)
-  grain(ctx, W, H, 33, 'rgba(255,220,170,0.18)', 'rgba(60,20,10,0.22)', 7000)
-  // Yellow-black chevrons down the middle say "climb here" even before the ribs are seen.
-  ctx.fillStyle = 'rgba(255,214,64,0.9)'
+  ctx.clearRect(0, 0, W, H)
+  ctx.fillStyle = 'rgba(255,206,54,0.95)'
   for (let k = 0; k < 4; k++) {
     const y = k * (H / 4) + 20
     ctx.beginPath()

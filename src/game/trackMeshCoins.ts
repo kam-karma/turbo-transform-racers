@@ -13,6 +13,9 @@ import { coinEnvironment, coinSparkleTexture } from './trackMeshCoinsLook'
 import { trackMatrix } from './trackMeshSweep'
 
 const HOVER = 1.1
+/** Coins farther along the track than this (metres) are not drawn. */
+const VIEW_AHEAD = 380
+const VIEW_BACK = 25
 /** Seconds a collected coin takes to fly into the car. */
 const POP_S = 0.42
 const R = 0.74
@@ -28,8 +31,7 @@ const lin = (hex: string): THREE.Color => new THREE.Color(hex)
 function profile(): THREE.Vector2[] {
   const face = T * 0.5
   const half: [number, number][] = [
-    [0, face], [R * 0.7, face], [R * 0.735, face + T * 0.04], [R * 0.765, T * 0.86], [R * 0.8, T * 0.98],
-    [R * 0.84, T], [R * 0.9, T], [R * 0.95, T * 0.94], [R * 0.985, T * 0.78], [R, T * 0.55], [R, T * 0.3],
+    [0, face], [R * 0.71, face], [R * 0.77, T * 0.86], [R * 0.83, T], [R * 0.9, T], [R * 0.965, T * 0.86], [R, T * 0.5],
   ]
   const pts = half.map(([r, z]) => new THREE.Vector2(r, z))
   for (let i = half.length - 1; i >= 0; i--) pts.push(new THREE.Vector2(half[i][0], -half[i][1]))
@@ -194,7 +196,7 @@ const drawSize = new THREE.Vector2()
 
 export function buildCoins(track: Track, coarse = false): Coins {
   const defs = track.def.coins
-  const mesh = new THREE.InstancedMesh(coinGeometry(coarse ? 22 : 40, coarse ? 1 : 2), coinMaterial(), Math.max(1, defs.length))
+  const mesh = new THREE.InstancedMesh(coinGeometry(coarse ? 20 : 32, coarse ? 1 : 2), coinMaterial(), Math.max(1, defs.length))
   mesh.name = 'coins'
   mesh.count = defs.length
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -274,8 +276,13 @@ export function buildCoins(track: Track, coarse = false): Coins {
     },
     update(t, playerS) {
       let sparkDirty = false
+      // Only coins near the player are drawn: they are packed into the first instance slots
+      // (the far ones are a few pixels in the haze), which keeps the triangle count low.
+      let slot = 0
       for (let i = 0; i < defs.length; i++) {
+        if (pending.has(i) && unreachable[i]) pending.delete(i)
         if (unreachable[i]) continue
+        if (playerS !== undefined && collectedAt[i] < 0 && !pending.has(i) && (defs[i].s < playerS - VIEW_BACK || defs[i].s > playerS + VIEW_AHEAD)) continue
         if (pending.has(i)) {
           collectedAt[i] = t
           pending.delete(i)
@@ -289,10 +296,7 @@ export function buildCoins(track: Track, coarse = false): Coins {
         m.copy(bases[i])
         if (c >= 0) {
           const k = (t - c) / POP_S
-          if (k >= 1) {
-            mesh.setMatrixAt(i, zero)
-            continue
-          }
+          if (k >= 1) continue
           // Pulled up and into the car: ease-in towards a point above the roof, a little
           // pop first, then shrink to nothing while spinning hard.
           from.setFromMatrixPosition(bases[i])
@@ -309,8 +313,9 @@ export function buildCoins(track: Track, coarse = false): Coins {
         lift.makeTranslation(0, c >= 0 ? 0 : rise, 0)
         sc.makeScale(scale, scale, scale)
         m.multiply(lift).multiply(spin).multiply(sc)
-        mesh.setMatrixAt(i, m)
+        mesh.setMatrixAt(slot++, m)
       }
+      mesh.count = slot
       mesh.instanceMatrix.needsUpdate = true
       if (sparkDirty) sPos.needsUpdate = true
     },

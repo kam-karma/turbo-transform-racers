@@ -15,6 +15,7 @@ import { buildPerfectBand } from './trackMeshBand'
 import { buildCoins } from './trackMeshCoins'
 import { buildBoostArrows, buildGlowMarks, buildRails } from './trackMeshProps'
 import { buildRoadGeos } from './trackMeshRoad'
+import { surfaceMaterial } from './trackMeshSurface'
 import { buildTrackside, type TracksideView } from './trackMeshSide'
 import { climbTexture, iceTexture, roadTexture, stripeMask } from './trackMeshTextures'
 import { waterMaterial } from './trackMeshWater'
@@ -66,9 +67,15 @@ export function buildTrackMesh(track: Track, q: QualityProfile, o: TrackMeshOpti
   const ALL = ['position', 'normal', 'uv', 'color']
   const coarse = q.decor < 1
   const road = buildRoadGeos(track, coarse)
-  add(road.road, ALL, toonMaterial({ map: roadTexture(), roughness: 0.62, rim: 0.1, envMapIntensity: 0.55 }), 'road', true)
-  add(road.ice, ALL, toonMaterial({ map: iceTexture(), roughness: 0.12, rim: 0.25, envMapIntensity: 1.1 }), 'ice', true)
-  add(road.climb, ALL, toonMaterial({ map: climbTexture(), roughness: 0.8, rim: 0.15 }), 'climb', true)
+  add(road.road, ALL, surfaceMaterial({
+    kind: 'asphalt', markings: roadTexture(), dark: '#17161d', light: '#7d7986', tile: [4.4, 2.5], bump: 1, paintRoughness: 0.5, envMapIntensity: 0.7,
+  }), 'road', true)
+  add(road.ice, ALL, surfaceMaterial({
+    kind: 'ice', markings: iceTexture(), dark: '#1f78b8', light: '#c6ebfc', tile: [2.3, 1.35], bump: 0.7, paintRoughness: 0.3, envMapIntensity: 1, sheen: 0.35,
+  }), 'ice', true)
+  add(road.climb, ALL, surfaceMaterial({
+    kind: 'rock', markings: climbTexture(), dark: '#5a220c', light: '#e8894a', tile: [3, 2], bump: 1.2, paintRoughness: 0.55,
+  }), 'climb', true)
   add(road.shell, ['position', 'normal', 'color'], toonMaterial({ roughness: 0.34, rim: 0.36, envMapIntensity: 1.1 }), 'slab', true, true)
   const stripe = stripeMaterial(stripeMask())
   add([...road.candy, ...buildRails(track, coarse)], ALL, stripe, 'candy', true, true)
