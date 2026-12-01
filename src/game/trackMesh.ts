@@ -85,7 +85,7 @@ export function buildTrackMesh(track: Track, q: QualityProfile, o: TrackMeshOpti
   const boost = buildBoostArrows(track)
   if (boost !== null) group.add(boost)
   const coins = buildCoins(track, coarse)
-  group.add(coins.mesh)
+  group.add(coins.mesh, coins.sparkles)
   const band = buildPerfectBand(track)
   group.add(band.mesh)
   const side = buildTrackside(track, { decor: q.decor, night: o.night ?? false, stripe, shadows })
@@ -96,7 +96,7 @@ export function buildTrackMesh(track: Track, q: QualityProfile, o: TrackMeshOpti
     side,
     update(timeS, playerS, playerSpeed) {
       WORLD_TIME.value = timeS
-      coins.update(timeS)
+      coins.update(timeS, playerS)
       band.update(playerS, playerSpeed)
       side.update(playerS)
     },
@@ -109,7 +109,7 @@ export function buildTrackMesh(track: Track, q: QualityProfile, o: TrackMeshOpti
     dispose() {
       side.dispose()
       group.traverse((obj) => {
-        if (obj instanceof THREE.Mesh && obj.parent !== side.group) {
+        if ((obj instanceof THREE.Mesh || obj instanceof THREE.Points) && obj.parent !== side.group) {
           obj.geometry.dispose()
           const m = obj.material as THREE.Material | THREE.Material[]
           if (Array.isArray(m)) m.forEach((x) => x.dispose())

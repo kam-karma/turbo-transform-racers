@@ -37,11 +37,19 @@ export function burstPerfect(k: FxKit, at: THREE.Vector3, combo: number, form: F
 }
 
 export function burstCoin(k: FxKit, at: THREE.Vector3): void {
-  flash(k, at, GOLD, 2.2, 1.6)
-  const n = k.n(14)
+  flash(k, at, GOLD, 2.4, 1.9)
+  // A tight white-hot core flash, then gold stars and tiny glints thrown up and out.
+  k.at(at, 0, 0.9, 0).v(0.95, 0, 0, 0, 0).col(2.4, 2.2, 1.6, 1.6, 1.1, 0.3).look(0.12, 0.9, 2.2, 1, SHAPE_GLOW).glowOut()
+  const n = k.n(16)
   for (let i = 0; i < n; i++) {
-    k.at(at, 0, 0.6, 0).jitter(0.3).burstV(0.85, rnd(2, 5), 2.5)
-      .tint(GOLD, 1.7, 1.2).look(rnd(0.4, 0.65), rnd(0.6, 1), 0.15, 1, SHAPE_STAR, 4, 1).spin(5)
+    const a = (i / n) * Math.PI * 2
+    k.at(at, Math.cos(a) * 0.3, 0.8, Math.sin(a) * 0.3).burstV(0.88, rnd(2.5, 5.5), 2.8)
+      .tint(GOLD, 1.9, 1.3).look(rnd(0.35, 0.6), rnd(0.5, 0.85), 0.12, 1, SHAPE_STAR, 5, 1.2).spin(6)
+    k.glowOut()
+  }
+  for (let i = 0; i < k.n(10); i++) {
+    k.at(at, 0, 0.9, 0).jitter(0.4).burstV(0.9, rnd(4, 8), 3)
+      .col(2.2, 1.9, 1.2, 1.5, 0.9, 0.2).look(rnd(0.25, 0.45), rnd(0.14, 0.22), 0.05, 1, SHAPE_GLOW, 9, 0.8)
     k.glowOut()
   }
 }
