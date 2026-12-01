@@ -48,7 +48,7 @@ const rings: PropDef = { r: 10, h: 34, build: (p, rnd) => {
 const crayons: PropDef = { r: 12, h: 3, build: (p, rnd) => {
   if (propModel('crayon') !== null) {
     // Laid side by side in a loose fan (crayons never lie through one another).
-    for (let i = 0; i < 6; i++) drawModel(p, 'crayon', TOY[i], (i - 2.5) * 2.5, 0, (i % 2) * 2.2, 1.1, (i - 2.5) * 0.06)
+    for (let i = 0; i < 6; i++) drawModel(p, 'crayon', TOY[i], (i - 2.5) * 3.2, 0, (i % 2) * 2.2, 1.1, (i % 2 === 0 ? 1 : -1) * 0.04)
     return
   }
   for (let i = 0; i < 6; i++) {

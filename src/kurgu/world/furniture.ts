@@ -284,6 +284,16 @@ function placeModel(model: THREE.Object3D, sp: Span, w: number, l: number): THRE
   return outer
 }
 
+/** True when s is within reach of another anchor built as a hero piece (its overhang). */
+function nearHero(kt: KurguTrack, self: number, s: number, step: number): boolean {
+  return kt.def.anchors.some((b, bi) => {
+    const len = HERO_LEN[b.kind]
+    if (bi === self || HEROES[b.kind] === undefined || len === undefined) return false
+    const over = (len(b.s1 - b.s0) - (b.s1 - b.s0)) / 2 + step / 2 + 2
+    return s > b.s0 - over && s < b.s1 + over
+  })
+}
+
 /** Builds every anchor of the track into the batches (or as models); returns contact shadows. */
 /**
  * Along-road room for a piece of furniture around the middle of its span: it must stay out of
@@ -347,6 +357,9 @@ export function buildAnchors(kt: KurguTrack, batches: BatchSink, models: Readonl
       const f = kt.main.frameAt(s)
       const T = f.pos.y - 0.9
       if (T < 1.5) continue
+      // Stacks and cabinets stop short of a neighbouring hero piece (bed, desk...) instead of
+      // running into it.
+      if (nearHero(kt, ai, s, step)) continue
       const yaw = Math.atan2(f.t.x, f.t.z)
       batchLabel(`module:${a.kind}`)
       mod(new Placer(batches, f.pos.x, 0, f.pos.z, yaw), T, r, i++)

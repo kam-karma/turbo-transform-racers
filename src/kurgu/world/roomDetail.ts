@@ -34,7 +34,7 @@ function star(): THREE.BufferGeometry {
  * Wall finishes. Every piece stands clear of what it is fixed to (wall, wainscot, tiles) by at
  * least 10 cm and no two pieces share a face, so nothing z-fights (world/audit.ts checks it).
  */
-function walls(p: Placer, lay: HouseLayout, room: Room, side: number): void {
+function walls(p: Placer, lay: HouseLayout, room: Room, side: number, windowWall: boolean): void {
   const D = room.z1 - room.z0
   const c = WAINSCOT[room.zone]
   const x = side < 0 ? lay.x0 : lay.x1
@@ -61,6 +61,8 @@ function walls(p: Placer, lay: HouseLayout, room: Room, side: number): void {
     if (room.zone === 'garaj') continue
     const lz = z + 70
     if (lz > D / 2 - 30) continue
+    // Lamps hang between the windows (window wall) or between the pictures (opposite wall).
+    if (windowWall ? [-D / 4, D / 4].some((w) => Math.abs(lz - w) < 70) : artNear(room, D, lz)) continue
     const sconce = new Placer(p.batches, local(0.12) + x, 0, room.z0 + D / 2 + lz, local(1) > 0 ? Math.PI / 2 : -Math.PI / 2)
     if (drawModel(sconce, 'wall_lamp', 0xffffff, 0, 60, 0, 1.7)) continue
     p.part('metal', CYL(12), 0xd9b36a, local(0.45) + x, 62, lz, 3, 0.7, 3, 0, 0, Math.PI / 2)
@@ -127,11 +129,18 @@ function ceiling(batches: BatchSink, lay: HouseLayout, room: Room): void {
   }
 }
 
-export function buildRoomDetail(lay: HouseLayout, batches: BatchSink): void {
+/** True when a framed drawing (decor.ts buildArt: every 120 m from z0 + 70) hangs near lz. */
+function artNear(room: Room, D: number, lz: number): boolean {
+  if (room.zone === 'bahce' || room.zone === 'garaj') return false
+  for (let z = 70; z < D - 60; z += 120) if (Math.abs(-D / 2 + z - lz) < 32) return true
+  return false
+}
+
+export function buildRoomDetail(lay: HouseLayout, batches: BatchSink, sunFromLeft: boolean): void {
   for (const room of lay.rooms) {
     const cz = (room.z0 + room.z1) / 2
     if (room.zone !== 'bahce') {
-      for (const side of [-1, 1]) walls(new Placer(batches, 0, 0, cz, 0), lay, room, side)
+      for (const side of [-1, 1]) walls(new Placer(batches, 0, 0, cz, 0), lay, room, side, (side < 0) === sunFromLeft)
       ceiling(batches, lay, room)
     }
   }

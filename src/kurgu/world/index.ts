@@ -73,7 +73,7 @@ export async function buildDevEvWorld(kt: KurguTrack, scene: THREE.Scene, render
   batchLabel('house')
   const house = buildHouse(lay, router, 2, sunFromLeft, q.bloom)
   batchLabel('roomDetail')
-  buildRoomDetail(lay, router)
+  buildRoomDetail(lay, router, sunFromLeft)
   const decor = buildDecor(kt, lay, router, furniture, q.decor, sunFromLeft)
   batchLabel('items')
   const items = buildItems(kt, router)
