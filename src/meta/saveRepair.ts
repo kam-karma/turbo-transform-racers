@@ -4,7 +4,7 @@
  */
 import { CARS, MOD_CATEGORIES, PERF_IDS, MAX_PERF_LEVEL, STARTER_CAR, carById, modById, type CarId, type ModCategory, type PerfId } from './catalog'
 import { CUPS, isCupId, raceById, type CupId } from './cups'
-import { defaultLook, defaultPerf, defaultSave, type DailyTask, type SaveData, type SaveOffers, type StarSet } from './saveData'
+import { defaultLook, defaultPerf, defaultSave, emptyChallenge, type ChallengeGoal, type ChallengeGoalKind, type DailyTask, type SaveChallenge, type SaveData, type SaveLogin, type SaveOffers, type SavePilot, type StarSet } from './saveData'
 
 type Obj = Record<string, unknown>
 
@@ -117,6 +117,55 @@ function offers(raw: unknown): SaveOffers {
   return { day: day(src.day), carTrials: int(src.carTrials, 0, 0, 99), dailyModDay: day(src.dailyModDay) }
 }
 
+function login(raw: unknown): SaveLogin {
+  const src = obj(raw)
+  return { last: day(src.last), step: int(src.step, 0, 0, 7), weeks: int(src.weeks, 0) }
+}
+
+function pilot(raw: unknown): SavePilot {
+  const src = obj(raw)
+  return { xp: int(src.xp, 0), claimed: int(src.claimed, 1, 1, 999) }
+}
+
+const GOAL_KINDS: readonly ChallengeGoalKind[] = ['place', 'coins', 'time', 'stars']
+
+function goal(raw: unknown): ChallengeGoal | null {
+  const src = obj(raw)
+  const kind = GOAL_KINDS.find((k) => k === src.kind)
+  const target = src.target
+  if (kind === undefined || typeof target !== 'number' || !Number.isFinite(target) || target <= 0) return null
+  return { kind, target }
+}
+
+function challenge(raw: unknown): SaveChallenge {
+  const src = obj(raw)
+  const base = emptyChallenge()
+  const streak = { streak: int(src.streak, 0), lastDone: day(src.lastDone) }
+  const raceId = typeof src.raceId === 'string' && raceById(src.raceId) !== undefined ? src.raceId : ''
+  const goals = Array.isArray(src.goals) ? src.goals.map(goal).filter((g): g is ChallengeGoal => g !== null).slice(0, 3) : []
+  if (raceId === '' || goals.length === 0 || day(src.day) === '') return { ...base, ...streak }
+  const got = goals.map((_, i) => Array.isArray(src.got) && src.got[i] === true)
+  return {
+    day: day(src.day),
+    raceId,
+    rule: typeof src.rule === 'string' ? src.rule.slice(0, 16) : '',
+    goals,
+    got,
+    done: src.done === true,
+    ...streak,
+    attempts: int(src.attempts, 0, 0, 999),
+  }
+}
+
+function mastery(raw: unknown): Record<CarId, number> {
+  const out: Record<CarId, number> = {}
+  for (const [id, v] of Object.entries(obj(raw))) {
+    const n = int(v, 0)
+    if (carById(id) !== undefined && n > 0) out[id] = n
+  }
+  return out
+}
+
 function repairUnsafe(raw: unknown): SaveData {
   if (!isObj(raw)) return defaultSave()
   const base = defaultSave()
@@ -158,6 +207,10 @@ function repairUnsafe(raw: unknown): SaveData {
     offers: offers(raw.offers),
     bossFails: cupCounts(raw.bossFails),
     kurguKeep: Array.isArray(raw.kurguKeep) ? raw.kurguKeep.filter((x): x is string => typeof x === 'string').slice(0, 2) : [],
+    login: login(raw.login),
+    pilot: pilot(raw.pilot),
+    challenge: challenge(raw.challenge),
+    mastery: mastery(raw.mastery),
   }
 }
 

@@ -15,9 +15,11 @@ import './map.css'
 import './race.css'
 import './results.css'
 import './garage.css'
+import './retention.css'
 import { STARTER_CAR, carById, type CarDef, type ModDef } from '../meta/catalog'
 import { cupById, type WorldId } from '../meta/cups'
 import type { SaveData } from '../meta/save'
+import { ensureChallenge } from '../meta/challenge'
 import { dayKey, ensureDaily } from '../meta/daily'
 import { equippedMods } from '../meta/shop'
 import { createRaceHud, type RaceHudExt } from '../ui/hudRace'
@@ -27,6 +29,7 @@ import { saveSettings, type Settings } from '../ui/settings'
 import type { AppDeps, RewardReason, UiSound } from './appTypes'
 import { applyCarLook, lookOf, type CarLook, type CarLookHandle } from './carLook'
 import { openChestModal, openSettingsModal, openTasksModal } from './modals'
+import { openCalendarModal, openLevelModal } from './retentionModals'
 import { RaceFlow } from './raceFlow'
 import type { Ctx, Route, Screen } from './screen'
 import { cupMapScreen } from './screens/cupMap'
@@ -36,7 +39,7 @@ import { loadingScreen } from './screens/loading'
 import { Showroom } from './showroom'
 import { playButton } from './viewModels'
 
-const ICONS = ['coin', 'star', 'star-empty', 'gear', 'pause', 'play', 'garage', 'lock', 'video', 'chest', 'boss', 'flag', 'home', 'back', 'trophy', 'trophy-gold', 'trophy-silver', 'trophy-bronze', 'gift', 'timer', 'map', 'form-car', 'form-boat', 'form-glider', 'form-climber', 'cup-donusum', 'cup-kurgu', 'cup-kaos']
+const ICONS = ['medal', 'neon', 'paint', 'trail', 'horn', 'wheel', 'spoiler', 'coin', 'star', 'star-empty', 'gear', 'pause', 'play', 'garage', 'lock', 'video', 'chest', 'boss', 'flag', 'home', 'back', 'trophy', 'trophy-gold', 'trophy-silver', 'trophy-bronze', 'gift', 'timer', 'map', 'form-car', 'form-boat', 'form-glider', 'form-climber', 'cup-donusum', 'cup-kurgu', 'cup-kaos']
 
 export class App {
   readonly hud: RaceHudExt
@@ -84,6 +87,8 @@ export class App {
       openSettings: () => openSettingsModal(this.ctx, (s) => this.applySettings(s)),
       openChest: () => openChestModal(this.ctx),
       openTasks: () => openTasksModal(this.ctx),
+      openCalendar: (onClosed) => openCalendarModal(this.ctx, onClosed),
+      openLevels: (onClosed) => openLevelModal(this.ctx, onClosed),
       now: () => (deps.now ?? Date.now)(),
       rewarded: (reason) => this.rewarded(reason),
     }
@@ -117,7 +122,8 @@ export class App {
       .catch((error: unknown) => console.error('Preload failed, starting anyway:', error))
       .then(async () => {
         loading.set(1)
-        this.ctx.update((s) => ensureDaily(s, dayKey(new Date(this.ctx.now()))))
+        const today = dayKey(new Date(this.ctx.now()))
+        this.ctx.update((s) => ensureChallenge(ensureDaily(s, today), today))
         await this.showCar()
         const save = this.d.save.get()
         const first = save.firstRun ? playButton(save).race : null

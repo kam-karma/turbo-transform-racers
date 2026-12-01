@@ -15,7 +15,7 @@ import {
 } from './catalog'
 import { isCupId } from './cups'
 
-const buyable = MODS.filter((m) => m.price > 0)
+const buyable = MODS.filter((m) => m.price > 0 && m.exclusive === undefined)
 
 describe('cars', () => {
   it('has 12 cars with unique ids and names, the hero first and free', () => {

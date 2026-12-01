@@ -40,6 +40,10 @@ export interface Ctx {
   openSettings(): void
   openChest(): void
   openTasks(): void
+  /** 7-day login calendar; `onClosed` after it closes. */
+  openCalendar(onClosed?: () => void): void
+  /** Pilot level card (claims pending level rewards). */
+  openLevels(onClosed?: () => void): void
   now(): number
   /** Rewarded video with app bookkeeping (music/pause handled by adFlow). */
   rewarded(reason: RewardReason): Promise<boolean>

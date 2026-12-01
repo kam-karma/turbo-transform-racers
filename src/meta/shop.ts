@@ -114,6 +114,7 @@ export function buyMod(save: SaveData, carId: CarId, modId: string): ShopResult 
   if (mod === undefined) return fail(save, 'unknown')
   if (!ownsCar(save, carId)) return fail(save, 'locked')
   if (ownsMod(save, carId, modId)) return fail(save, 'owned')
+  if (mod.exclusive !== undefined) return fail(save, 'locked')
   if (save.gold < mod.price) return fail(save, 'gold')
   return okay({ ...grantMod(save, carId, modId), gold: save.gold - mod.price })
 }

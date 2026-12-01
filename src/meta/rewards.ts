@@ -2,13 +2,17 @@
  * Turns a finished race into the new save plus a breakdown for the results screen
  * (gold lines, new stars, things unlocked, next goal). Pure: pass `now` for the daily tasks.
  */
+import { L } from '../i18n'
 import { CARS, carById, modById, type CarId } from './catalog'
+import { applyChallengeRun } from './challenge'
 import { CUPS, cupById, raceById, type CupId } from './cups'
 import { dayKey, ensureDaily, trackDaily } from './daily'
 import { BOSS_FIRST_REWARD, BOSS_REPEAT_REWARD, STAR_GOLD, placeGold } from './economy'
 import { cupUnlocked, nextGoal, raceUnlocked, type Goal } from './progress'
 import type { SaveData, StarSet } from './save'
 import { grantCar, grantMod } from './shop'
+import { addMasteryRace, masteryModName } from './mastery'
+import { XP_CHALLENGE, addXp, pilotOf, raceXp } from './pilot'
 
 /** The free spoiler every player gets after the first race (spec §11.2: early unlocks). */
 export const FIRST_RACE_GIFT = 'spoiler-kanatcik'
@@ -31,10 +35,12 @@ export interface RaceResultInput {
   readonly bossBeaten?: boolean
   /** Finish time in seconds (for best times). */
   readonly time?: number
+  /** The car driven: counts towards its mastery when owned (trial cars do not count). */
+  readonly car?: CarId
 }
 
 export interface RewardLine {
-  readonly kind: 'place' | 'coins' | 'stars' | 'boss' | 'gift'
+  readonly kind: 'place' | 'coins' | 'stars' | 'boss' | 'gift' | 'challenge'
   /** Turkish text for the results list, e.g. "1. sıra", "Yeni yıldız ×2". */
   readonly label: string
   readonly gold: number
@@ -59,6 +65,12 @@ export interface RewardBreakdown {
   readonly doubleable: number
   readonly doubled: boolean
   readonly goal: Goal
+  /** Pilot XP: gained this race, total before and after. */
+  readonly xp: { readonly gained: number; readonly before: number; readonly after: number }
+  /** Car mastery step (null when the car is not owned or unknown). */
+  readonly mastery: { readonly car: CarId; readonly before: number; readonly after: number; readonly races: number; readonly mods: readonly string[] } | null
+  /** Today's Daily Challenge, when this race was it. */
+  readonly challenge: { readonly got: readonly boolean[]; readonly newly: readonly boolean[]; readonly completed: boolean; readonly gold: number; readonly streak: number } | null
 }
 
 export function bossPrize(cup: CupId): { car?: CarId; mod?: string } {
@@ -147,18 +159,49 @@ export function applyRaceResult(
     unlocked.push({ kind: 'mod', id: FIRST_RACE_GIFT, label: `Hediye: ${modById(FIRST_RACE_GIFT)?.name ?? 'Spoiler'}` })
   }
 
-  const gold = lines.reduce((n, l) => n + l.gold, 0)
-  next = { ...next, gold: next.gold + gold }
+  const raceGold = lines.reduce((n, l) => n + l.gold, 0)
+  next = { ...next, gold: next.gold + raceGold }
+  const starCount = got.filter(Boolean).length
+  const day = dayKey(new Date(opts.now ?? Date.now()))
   if (cup !== undefined) {
-    next = ensureDaily(next, dayKey(new Date(opts.now ?? Date.now())))
-    const starCount = got.filter(Boolean).length
+    next = ensureDaily(next, day)
     next = trackDaily(next, { kind: 'race', place: input.place, stars: starCount, coins, world: cup.world, boss: isBoss })
   }
   unlocked.push(...newUnlocks(save, next, input.raceId))
 
+  let challenge: RewardBreakdown['challenge'] = null
+  if (race !== undefined && !isBoss) {
+    const c = applyChallengeRun(next, day, race.id, { place: input.place, coins, time: time ?? 0, stars: starCount })
+    next = c.save
+    if (c.got.length > 0) challenge = { got: c.got, newly: c.newly, completed: c.completed, gold: c.gold, streak: c.streak }
+    if (c.completed) lines.push({ kind: 'challenge', label: L('Günün Meydan Okuması', 'Daily Challenge'), gold: c.gold })
+  }
+
+  const xpBefore = pilotOf(next).xp
+  const gained = raceXp({ place: input.place, stars: starCount, coins, boss: isBoss, bossBeaten: input.bossBeaten === true }) + (challenge?.completed === true ? XP_CHALLENGE : 0)
+  next = addXp(next, gained).save
+
+  let mastery: RewardBreakdown['mastery'] = null
+  if (input.car !== undefined && next.owned.includes(input.car)) {
+    const m = addMasteryRace(next, input.car)
+    next = m.save
+    mastery = { car: m.car, before: m.before, after: m.after, races: next.mastery?.[m.car] ?? 0, mods: m.mods }
+    const carName = carById(m.car)?.name ?? m.car
+    m.mods.forEach((id, i) => {
+      const tier = m.before + 1 + i
+      unlocked.push({ kind: 'mod', id, label: L(`${carName} ustalık ${tier}: ${masteryModName(tier)}`, `${carName} mastery ${tier}: ${masteryModName(tier)}`) })
+    })
+  }
+
+  const gold = lines.reduce((n, l) => n + l.gold, 0)
   return {
     save: next,
-    breakdown: { lines, gold, newStars, newBest, unlocked, doubleable, doubled: false, goal: nextGoal(next) },
+    breakdown: {
+      lines, gold, newStars, newBest, unlocked, doubleable, doubled: false, goal: nextGoal(next),
+      xp: { gained, before: xpBefore, after: pilotOf(next).xp },
+      mastery,
+      challenge,
+    },
   }
 }
 

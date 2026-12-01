@@ -31,6 +31,8 @@ export class RaceFlow {
   private phase: Phase = 'idle'
   private mode: RaceMode | null = null
   private raceId = ''
+  /** The car driven this race (a trial car is not owned, so it earns no mastery). */
+  private carId = ''
   private world: WorldId = 'adalar'
   private paused = false
   /** What the mode was last told through pause() (engine sound, mode sfx). */
@@ -75,6 +77,7 @@ export class RaceFlow {
       carId = trialCar
     }
     const car = carById(carId) ?? carById(save.car)!
+    this.carId = car.id
     const look = lookOf(car, equippedMods(save, save.owned.includes(car.id) ? car.id : save.car))
     const spec: RaceSpec = { raceId, cupId: cup.id, trackId: race.trackId, variant: race.variant, boss: race.boss, world: cup.world, firstRace: save.firstRun }
     this.rocket = false
@@ -166,7 +169,7 @@ export class RaceFlow {
     const race = raceById(this.raceId)!
     const firstRun = this.ctx.save().firstRun
     const before = this.ctx.save()
-    const res = applyRaceResult(before, { place: outcome.place, coins: outcome.coins, stars: outcome.stars, raceId: this.raceId, cupId: race.cup, bossBeaten: outcome.bossBeaten, time: outcome.time }, { now: this.ctx.now() })
+    const res = applyRaceResult(before, { place: outcome.place, coins: outcome.coins, stars: outcome.stars, raceId: this.raceId, cupId: race.cup, bossBeaten: outcome.bossBeaten, time: outcome.time, car: this.carId }, { now: this.ctx.now() })
     this.ctx.update(() => res.save)
     this.hud.hide()
     const cup = cupById(race.cup)!

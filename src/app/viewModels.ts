@@ -8,6 +8,9 @@ import { perfPrice } from '../meta/economy'
 import { cupLockReason, cupProgress, cupUnlocked, nextRace, raceUnlocked, worldProgress } from '../meta/progress'
 import type { SaveData } from '../meta/save'
 import { equippedMods, modVideoCount, ownsCar, ownsMod, perfLevel } from '../meta/shop'
+import { L } from '../i18n'
+import { MASTERY_RACES, masteryRaces } from '../meta/mastery'
+import { levelOfMod } from '../meta/pilot'
 
 export interface TierBadge {
   readonly tier: CupTier
@@ -198,6 +201,10 @@ export function perfRows(save: SaveData, carId: string): PerfRowVM[] {
 
 export interface ModItemVM {
   readonly mod: ModDef
+  /** Reward-only mod (mastery, pilot level, calendar): never bought, shows how it is earned. */
+  readonly lockText: string | null
+  /** Short tile tag for a locked reward-only mod ("USTA 3", "SV 10", "7. GÜN"). */
+  readonly lockTag: string | null
   readonly owned: boolean
   readonly equipped: boolean
   readonly canAfford: boolean
@@ -207,13 +214,35 @@ export interface ModItemVM {
 
 export function modItems(save: SaveData, carId: string, cat: ModCategory): ModItemVM[] {
   const worn = equippedMods(save, carId)[cat]
-  return modsOf(cat).map((mod) => ({
+  const list = modsOf(cat).filter((mod) => mod.exclusive?.kind !== 'mastery' || mod.exclusive.car === carId)
+  // Free default first, then the reward-only mods (so players see what they can earn), then the shop.
+  const ordered = [...list.filter((m) => m.price === 0), ...list.filter((m) => m.exclusive !== undefined), ...list.filter((m) => m.price > 0 && m.exclusive === undefined)]
+  return ordered.map((mod) => ({
     mod,
+    ...exclusiveLock(save, carId, mod),
     owned: ownsMod(save, carId, mod.id),
     equipped: worn.id === mod.id,
     canAfford: save.gold >= mod.price,
     videos: modVideoCount(save, carId, mod.id),
   }))
+}
+
+function exclusiveLock(save: SaveData, carId: string, mod: ModDef): { lockText: string | null; lockTag: string | null } {
+  const ex = mod.exclusive
+  if (ex === undefined) return { lockText: null, lockTag: null }
+  if (ex.kind === 'mastery') {
+    const need = MASTERY_RACES[ex.tier - 1] ?? 0
+    const races = masteryRaces(save, carId)
+    return {
+      lockText: L(`Ustalık ${ex.tier}: bu arabayla ${need} yarış bitir (${Math.min(races, need)}/${need})`, `Mastery ${ex.tier}: finish ${need} races with this car (${Math.min(races, need)}/${need})`),
+      lockTag: L(`USTA ${ex.tier}`, `MASTERY ${ex.tier}`),
+    }
+  }
+  if (ex.kind === 'level') {
+    const level = levelOfMod(mod.id) ?? 0
+    return { lockText: L(`Pilot seviyesi ${level} ödülü`, `Pilot level ${level} reward`), lockTag: L(`SV ${level}`, `LV ${level}`) }
+  }
+  return { lockText: L('7 günlük takvimin büyük ödülü', 'Day 7 prize of the login calendar'), lockTag: L('7. GÜN', 'DAY 7') }
 }
 
 /** Stat bar fill 0..1 on a 1..12 scale (upgrades may pass 10). */

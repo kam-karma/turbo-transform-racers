@@ -8,7 +8,8 @@ import type { Settings } from '../ui/settings'
 import { btn, countUp, el, wait } from './dom'
 import type { Ctx } from './screen'
 
-function header(title: string, iconName: string, close?: () => void): HTMLElement {
+/** Ribbon title on top of a modal card, with an optional close button. */
+export function modalHeader(title: string, iconName: string, close?: () => void): HTMLElement {
   const h = el('div', 'modal-head')
   const r = el('div', 'kribbon')
   r.append(icon(iconName), el('span', 'lbl', title))
@@ -66,7 +67,7 @@ export function openSettingsModal(ctx: Ctx, apply: (s: Settings) => void): void 
     )
   }
   render()
-  box.append(header('Ayarlar', 'gear', () => close()), list, el('div', 'set-note', 'Grafik değişikliği oyunu kısa bir an yeniden yükleyebilir.'))
+  box.append(modalHeader('Ayarlar', 'gear', () => close()), list, el('div', 'set-note', 'Grafik değişikliği oyunu kısa bir an yeniden yükleyebilir.'))
   const ok = btn('Tamam', () => close(), { color: 'blue' })
   box.append(el('div', 'modal-actions'))
   box.lastElementChild!.append(ok)
@@ -97,7 +98,7 @@ export function openPauseModal(ctx: Ctx, h: PauseHandlers): () => void {
     btn('Ayarlar', () => ctx.openSettings(), { color: 'white', icon: 'gear' }),
     btn('Harita', then(h.quit), { color: 'white', icon: 'map' }),
   )
-  box.append(header('Duraklatıldı', 'pause'), big, row, el('div', 'set-note', ctx.touch ? '' : 'Esc ya da P ile devam et'))
+  box.append(modalHeader('Duraklatıldı', 'pause'), big, row, el('div', 'set-note', ctx.touch ? '' : 'Esc ya da P ile devam et'))
   close = ctx.modal(box, { onClose: h.closed })
   return close
 }
@@ -161,7 +162,7 @@ export function openChestModal(ctx: Ctx): void {
   }
   render()
   timer = window.setInterval(render, 1000)
-  box.append(header('Günlük Sandık', 'chest', () => close()), stage, info, actions)
+  box.append(modalHeader('Günlük Sandık', 'chest', () => close()), stage, info, actions)
   close = ctx.modal(box, { onClose: () => window.clearInterval(timer) })
 }
 
@@ -211,7 +212,7 @@ export function openTasksModal(ctx: Ctx): void {
     holder.replaceChildren(taskList(ctx, render))
   }
   render()
-  box.append(header('Günlük Görevler', 'flag', () => close()), holder, el('div', 'set-note', 'Görevler her gün yenilenir.'))
+  box.append(modalHeader('Günlük Görevler', 'flag', () => close()), holder, el('div', 'set-note', 'Görevler her gün yenilenir.'))
   close = ctx.modal(box)
 }
 

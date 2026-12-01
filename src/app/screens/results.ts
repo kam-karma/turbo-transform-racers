@@ -4,7 +4,9 @@
  * "Ödülü x2 yap" (video, purple — never green), unlock notes, the "az kaldı" goal bar and
  * Tekrar / Harita / Garaj / Sonraki yarış.
  */
+import { L } from '../../i18n'
 import { PART_DEFS, PART_IDS } from '../../kurgu/sim/parts'
+import { levelInfo } from '../../meta/pilot'
 import { raceById } from '../../meta/cups'
 import { applyDoubleReward, type RewardBreakdown } from '../../meta/rewards'
 import { playButton } from '../viewModels'
@@ -14,6 +16,8 @@ import { icon } from '../../ui/icon'
 import { btn, countUp, el, wait } from '../dom'
 import type { Ctx, Screen } from '../screen'
 import { resultTitle, rowInitial } from './resultsText'
+import { claimAndCelebrate } from '../retentionModals'
+import { levelRing, setRing } from '../retentionUi'
 
 export interface ResultsData {
   readonly raceId: string
@@ -30,7 +34,31 @@ export interface ResultsHandlers {
   garage(gift?: string): void
 }
 
-const LINE_ICON: Readonly<Record<string, string>> = { place: 'trophy', coins: 'coin', stars: 'star', boss: 'boss', gift: 'gift' }
+const LINE_ICON: Readonly<Record<string, string>> = { place: 'trophy', coins: 'coin', stars: 'star', boss: 'boss', gift: 'gift', challenge: 'timer' }
+
+/** Pilot XP card: level ring, animated bar, gained XP and the "az kaldı" goal line. */
+function xpCard(breakdown: RewardBreakdown): { el: HTMLElement; ring: HTMLElement; fill: HTMLElement; gain: HTMLElement; level: HTMLElement } {
+  const before = levelInfo(breakdown.xp.before)
+  const card = el('div', 'res-xp k-rise')
+  card.style.setProperty('--d', '.9s')
+  const ring = levelRing(before.level, before.fraction, 'res-xp-ring')
+  const body = el('div', 'res-xp-body')
+  const head = el('div', 'res-xp-head')
+  const level = el('span', 'res-xp-lv', L(`Pilot seviyesi ${before.level}`, `Pilot level ${before.level}`))
+  const gainBox = el('b', 'res-xp-gain')
+  const gain = el('span', 'num', '0')
+  gainBox.append('+', gain, ' XP')
+  head.append(level, gainBox)
+  const bar = el('div', 'kbar res-xp-bar')
+  const fill = el('i')
+  fill.style.width = `${Math.round(before.fraction * 100)}%`
+  bar.append(fill)
+  const goal = el('div', 'res-xp-goal')
+  goal.append(icon(breakdown.goal.kind === 'car' ? 'garage' : breakdown.goal.kind === 'boss' ? 'boss' : 'lock'), el('span', '', `Az kaldı! ${breakdown.goal.label}`))
+  body.append(head, bar, goal)
+  card.append(ring, body)
+  return { el: card, ring, fill, gain, level }
+}
 const PODIUM_ORDER = [1, 0, 2] as const
 
 function podium(rows: readonly ResultRow[]): HTMLElement {
@@ -130,14 +158,10 @@ export function resultsScreen(ctx: Ctx, data: ResultsData, h: ResultsHandlers): 
   const totalNum = el('span', 'num', formatGold(0))
   total.append(el('span', 'rt-l', 'Toplam'), icon('coin'), totalNum)
   const notes = el('div', 'res-notes')
-  const goal = el('div', 'goal-chip res-goal')
-  const gBar = el('div', 'kbar')
-  const gFill = el('i')
-  gBar.append(gFill)
-  goal.append(icon(breakdown.goal.kind === 'car' ? 'garage' : breakdown.goal.kind === 'boss' ? 'boss' : 'lock'), el('div', 'goal-txt', `Az kaldı! ${breakdown.goal.label}`), gBar)
+  const xp = xpCard(breakdown)
   const offer = el('div', 'res-offer')
   panel.append(stars, lines, total, offer, notes)
-  left.append(podium(outcome.rows), restList(outcome.rows), goal)
+  left.append(podium(outcome.rows), restList(outcome.rows), xp.el)
 
   const actions = el('div', 'res-actions')
   const gift = breakdown.unlocked.find((u) => u.kind === 'mod')?.id
@@ -155,6 +179,34 @@ export function resultsScreen(ctx: Ctx, data: ResultsData, h: ResultsHandlers): 
   root.append(veil, title, left, panel, actions)
 
   let alive = true
+  const animateXp = async (): Promise<void> => {
+    const from = levelInfo(breakdown.xp.before)
+    const to = levelInfo(breakdown.xp.after)
+    void countUp(xp.gain, 0, breakdown.xp.gained, 700)
+    const showLevel = (lv: number): void => {
+      xp.level.textContent = L(`Pilot seviyesi ${lv}`, `Pilot level ${lv}`)
+    }
+    if (to.level > from.level) {
+      xp.fill.style.width = '100%'
+      setRing(xp.ring, from.level, 1)
+      await wait(650)
+      if (!alive) return
+      setRing(xp.ring, to.level, 0)
+      xp.ring.classList.remove('k-bump')
+      void xp.ring.offsetWidth
+      xp.ring.classList.add('k-bump')
+      showLevel(to.level)
+      xp.fill.style.transition = 'none'
+      xp.fill.style.width = '0%'
+      void xp.fill.offsetWidth
+      xp.fill.style.transition = ''
+      await claimAndCelebrate(ctx)
+      if (!alive) return
+    }
+    xp.fill.style.width = `${Math.round(to.fraction * 100)}%`
+    setRing(xp.ring, to.level, to.fraction)
+    await wait(300)
+  }
   const run = async (): Promise<void> => {
     await wait(500)
     for (let i = 0; i < starEls.length && alive; i++) {
@@ -186,7 +238,18 @@ export function resultsScreen(ctx: Ctx, data: ResultsData, h: ResultsHandlers): 
       notes.append(n)
       ctx.sound('unlock')
     }
-    gFill.style.width = `${Math.round(breakdown.goal.progress * 100)}%`
+    const ch = breakdown.challenge
+    if (ch !== null) {
+      const got = ch.got.filter(Boolean).length
+      const n = el('div', `res-note chal${ch.completed ? ' complete' : ''} k-pop`)
+      n.append(icon('timer'), el('span', '', ch.completed
+        ? L(`Günün Meydan Okuması tamam! Seri ×${ch.streak}`, `Daily Challenge complete! Streak ×${ch.streak}`)
+        : L(`Meydan okuma: ${got}/${ch.got.length} hedef`, `Daily Challenge: ${got}/${ch.got.length} goals`)))
+      notes.append(n)
+      if (ch.newly.some(Boolean)) ctx.sound('star')
+    }
+    await animateXp()
+    if (!alive) return
     if (breakdown.doubleable > 0 && !breakdown.doubled && ctx.deps.ads.canReward()) {
       const x2 = btn(`Ödülü x2 yap`, async () => {
         const ok = await ctx.rewarded('x2')

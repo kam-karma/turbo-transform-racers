@@ -81,9 +81,15 @@ export function lookTab(ctx: Ctx, content: HTMLElement, bar: HTMLElement, gift?:
     t.type = 'button'
     t.style.setProperty('--d', `${i * 0.02}s`)
     t.append(swatch(it.mod, hue), el('div', 'mt-name', it.mod.name))
+    if (it.mod.exclusive !== undefined) t.classList.add('excl')
     if (it.equipped) t.append(el('div', 'mt-tag on', 'TAKILI'))
     else if (it.owned) t.append(el('div', 'mt-tag', 'SENİN'))
-    else {
+    else if (it.lockTag !== null) {
+      t.classList.add('locked')
+      const tag = el('div', 'mt-lock')
+      tag.append(icon('lock'), el('span', '', it.lockTag))
+      t.append(tag)
+    } else {
       const foot = el('div', 'mt-foot')
       foot.append(priceTag(it.mod.price, it.canAfford))
       if (it.mod.videos > 0) {
@@ -116,6 +122,11 @@ export function lookTab(ctx: Ctx, content: HTMLElement, bar: HTMLElement, gift?:
     const mod = it.mod
     if (it.equipped) return [el('div', 'g-note', `${mod.name} takılı`)]
     if (it.owned) return [btn('Tak', () => equip(mod), { icon: 'play' })]
+    if (it.lockText !== null) {
+      const note = el('div', 'g-note lock excl-note')
+      note.append(icon(mod.exclusive?.kind === 'mastery' ? 'medal' : 'gift'), el('span', '', it.lockText))
+      return [note]
+    }
     const buy = btn('Satın al', () => {
       const r = buyMod(ctx.save(), ctx.save().car, mod.id)
       if (!r.ok) {

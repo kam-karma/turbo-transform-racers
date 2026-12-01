@@ -11,7 +11,19 @@
  *  - trail:   part (trail fx id, 'none' = off), color, color2
  *  - horn:    sound (sfx id), pitch (playback rate ×)
  */
+import { EXCLUSIVE_MODS } from './exclusiveMods'
+
 export type ModCategory = 'paint' | 'wheels' | 'spoiler' | 'neon' | 'decal' | 'trail' | 'horn'
+
+/**
+ * Mods that can never be bought or unlocked by video: earned through car mastery (one car only),
+ * a pilot level or the 7-day login calendar. They keep a nominal `price` (> 0, the save repair
+ * treats them like owned paid mods) but `videos` is 0.
+ */
+export type ExclusiveSource =
+  | { readonly kind: 'mastery'; readonly car: string; readonly tier: number }
+  | { readonly kind: 'level' }
+  | { readonly kind: 'calendar' }
 
 export interface ModDef {
   readonly id: string
@@ -21,6 +33,8 @@ export interface ModDef {
   readonly videos: 0 | 1 | 2 | 3
   readonly accountWide: boolean
   readonly value: Readonly<Record<string, number | string>>
+  /** Set on reward-only mods (see ExclusiveSource). */
+  readonly exclusive?: ExclusiveSource
 }
 
 export const MOD_CATEGORIES: readonly ModCategory[] = ['paint', 'wheels', 'spoiler', 'neon', 'decal', 'trail', 'horn']
@@ -158,6 +172,7 @@ export const MODS: readonly ModDef[] = Object.freeze([
   ...build('decal', DECALS),
   ...build('trail', TRAILS),
   ...build('horn', HORNS),
+  ...EXCLUSIVE_MODS,
 ])
 
 const BY_ID: ReadonlyMap<string, ModDef> = new Map(MODS.map((m) => [m.id, m]))
@@ -175,6 +190,11 @@ export function defaultModId(category: ModCategory): string {
   const free = MODS.find((m) => m.category === category && m.price === 0)
   if (free === undefined) throw new Error(`No default mod for ${category}`)
   return free.id
+}
+
+/** True for mods sold in the garage (gold or videos); false for free defaults and rewards. */
+export function isForSale(mod: ModDef): boolean {
+  return mod.price > 0 && mod.exclusive === undefined
 }
 
 export function isModCategory(x: unknown): x is ModCategory {

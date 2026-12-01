@@ -5,6 +5,27 @@ import { icon } from '../../ui/icon'
 import { btn, el, logo, starRow } from '../dom'
 import type { Ctx, Screen } from '../screen'
 import { worldTheme } from '../theme'
+import { L } from '../../i18n'
+import { challengeVM } from '../retentionVM'
+import { tick } from '../retentionUi'
+
+/** Today's Daily Challenge goals on the intro card, when this race is the challenge. */
+function challengeStrip(ctx: Ctx, raceId: string): HTMLElement | null {
+  const vm = challengeVM(ctx.save(), ctx.now())
+  if (vm === null || vm.race.id !== raceId || vm.done) return null
+  const box = el('div', 'ic-chal')
+  const head = el('div', 'ic-chal-head')
+  head.append(icon('timer'), el('span', '', `${L('Günün Meydan Okuması', 'Daily Challenge')} · ${vm.title}`))
+  const goals = el('div', 'ic-chal-goals')
+  for (const g of vm.goals) {
+    const chip = el('span', `ic-chal-goal${g.got ? ' got' : ''}`)
+    if (g.got) chip.append(tick())
+    chip.append(el('span', '', g.text))
+    goals.append(chip)
+  }
+  box.append(head, goals)
+  return box
+}
 
 export function raceLoadingScreen(ctx: Ctx, race: RaceDef, cup: CupDef): Screen {
   const theme = worldTheme(cup.world)
@@ -126,7 +147,10 @@ export function raceIntroScreen(ctx: Ctx, race: RaceDef, cup: CupDef, firstRun: 
     ctx.toast('Roket hazır: ilk 3 saniye turbo!', 'part-rocket')
   }, { color: 'video', icon: 'part-rocket', size: 'sm' })
   actions.append(btn('Başla', () => go(rocket), { size: 'xl', icon: 'play', className: 'k-shine' }), rocketBtn)
-  card.append(head, name, facts, goals, actions)
+  card.append(head, name, facts, goals)
+  const chal = challengeStrip(ctx, race.id)
+  if (chal !== null) card.append(chal)
+  card.append(actions)
   const backBtn = btn('', () => h.back(), { color: 'white', round: true, icon: 'back', className: 'intro-back', title: 'Geri' })
   root.append(backBtn, card, controlsHint(ctx.touch, cup.mode))
   return {

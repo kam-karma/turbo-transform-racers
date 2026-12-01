@@ -12,6 +12,37 @@ import { btn, el, pill, priceTag, setPill } from '../dom'
 import type { Ctx, Screen } from '../screen'
 import { carCards, perfRows, playButton, statFill } from '../viewModels'
 import { lookTab } from './garageLook'
+import { L } from '../../i18n'
+import { MASTERY_TIERS, masteryInfo, masteryModName } from '../../meta/mastery'
+import type { SaveData } from '../../meta/saveData'
+
+/** Five small chevrons: the car's mastery tier. */
+function masteryPips(save: SaveData, carId: string): HTMLElement {
+  const m = masteryInfo(save, carId)
+  const row = el('div', 'cc-mastery')
+  row.title = L(`Ustalık ${m.tier}/${MASTERY_TIERS}`, `Mastery ${m.tier}/${MASTERY_TIERS}`)
+  for (let i = 0; i < MASTERY_TIERS; i++) row.append(el('i', i < m.tier ? 'on' : ''))
+  return row
+}
+
+/** Name-plate row: mastery tier, progress to the next tier and what it unlocks. */
+function masteryRow(save: SaveData, carId: string): HTMLElement {
+  const m = masteryInfo(save, carId)
+  const row = el('div', 'cp-mastery')
+  const badge = el('div', 'cpm-badge')
+  badge.append(icon('medal'), el('b', '', String(m.tier)))
+  const txt = el('div', 'cpm-txt')
+  const bar = el('div', 'cpm-bar')
+  const fill = el('i')
+  fill.style.width = `${Math.round(m.fraction * 100)}%`
+  bar.append(fill)
+  const label = m.nextAt === null
+    ? L('Usta pilot! Tüm ödüller açık', 'Master driver! Every reward unlocked')
+    : L(`${m.nextAt - m.races} yarış sonra: ${masteryModName(m.tier + 1)}`, `${m.nextAt - m.races} more ${m.nextAt - m.races === 1 ? 'race' : 'races'}: ${masteryModName(m.tier + 1)}`)
+  txt.append(el('span', 'cpm-l', L(`Ustalık ${m.tier}/${MASTERY_TIERS}`, `Mastery ${m.tier}/${MASTERY_TIERS}`)), bar, el('span', 'cpm-next', label))
+  row.append(badge, txt)
+  return row
+}
 
 type Tab = 'cars' | 'perf' | 'look'
 const TABS: readonly [Tab, string, string][] = [['cars', 'Arabalar', 'garage'], ['perf', 'Performans', 'upgrade-engine'], ['look', 'Görünüm', 'paint']]
@@ -92,7 +123,9 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
       row.append(el('span', 'stat-l', label), b, el('span', 'stat-v', stats[k].toFixed(1).replace('.0', '')))
       bars.append(row)
     }
+    const save = ctx.save()
     plate.replaceChildren(el('div', 'cp-name k-out', car.name), el('div', 'cp-char', car.character), bars)
+    if (save.owned.includes(car.id)) plate.append(masteryRow(save, car.id))
   }
 
   const show = async (carId: string): Promise<void> => {
@@ -131,6 +164,7 @@ export function garageScreen(ctx: Ctx, tabIn: Tab, gift?: string): Screen {
       card.append(carIcon(c.car.hue, c.car.id), el('div', 'cc-name', c.car.name))
       if (!c.owned && c.lockText === null) card.append(priceTag(c.car.price, c.canAfford))
       if (badge !== null) card.append(badge)
+      if (c.owned) card.append(masteryPips(ctx.save(), c.car.id))
       card.addEventListener('click', () => {
         ctx.sound('click')
         void show(c.car.id).then(render)

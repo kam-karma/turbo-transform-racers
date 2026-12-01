@@ -5,7 +5,7 @@
  * App usage: at boot and when the day may have changed, `store.update(s => ensureDaily(s, dayKey(new Date())))`.
  * Race results already feed tasks through rewards.applyRaceResult.
  */
-import { MODS, type CarId } from './catalog'
+import { MODS, isForSale, type CarId } from './catalog'
 import { cupUnlocked, raceUnlocked } from './progress'
 import { CUPS, type WorldId } from './cups'
 import { CHEST_COOLDOWN_MS, CHEST_GOLD_MAX, CHEST_GOLD_MIN, CHEST_MOD_CHANCE, DAILY_TASK_GOLD } from './economy'
@@ -153,7 +153,7 @@ export function openChest(save: SaveData, now: number, rng: () => number = Math.
   let next: SaveData = { ...save, gold: save.gold + gold, chest: { readyAt: now + CHEST_COOLDOWN_MS } }
   let mod: string | undefined
   if (rng() < CHEST_MOD_CHANCE) {
-    const pool = MODS.filter((m) => m.price > 0 && m.videos === 1 && !ownsMod(save, save.car, m.id))
+    const pool = MODS.filter((m) => isForSale(m) && m.videos === 1 && !ownsMod(save, save.car, m.id))
     const pick = pool[Math.floor(rng() * pool.length)]
     if (pick !== undefined) {
       mod = pick.id
@@ -184,7 +184,7 @@ function offersFor(save: SaveData, day: string): SaveOffers {
 export function dailyModOffer(save: SaveData, day: string): string | null {
   if (offersFor(save, day).dailyModDay === day) return null
   const car: CarId = save.car
-  const pool = MODS.filter((m) => m.price > 0 && !ownsMod(save, car, m.id))
+  const pool = MODS.filter((m) => isForSale(m) && !ownsMod(save, car, m.id))
   if (pool.length === 0) return null
   const rng = seededRng(hashString(`mod:${day}:${car}`))
   return pool[Math.floor(rng() * pool.length)]!.id
