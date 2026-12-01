@@ -234,3 +234,49 @@ export const windowLightTexture = (): THREE.CanvasTexture => canvasTex(256, 256,
   for (const i of [0, 1]) for (const j of [0, 1]) c.fillRect(m + i * (pw + bar), m + j * (ph + bar), pw, ph)
   c.filter = 'none'
 }, false)
+
+/** The house seen from the garden: painted clapboard siding with soft shadow lines. */
+export const facadeTexture = (): THREE.CanvasTexture => canvasTex(512, 512, (c, w, h) => {
+  c.fillStyle = '#f1e6d2'
+  c.fillRect(0, 0, w, h)
+  const rows = 12
+  for (let i = 0; i < rows; i++) {
+    const y = (i * h) / rows
+    const g = c.createLinearGradient(0, y, 0, y + h / rows)
+    g.addColorStop(0, 'rgba(120,90,60,0.28)')
+    g.addColorStop(0.18, 'rgba(255,255,255,0.12)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = g
+    c.fillRect(0, y, w, h / rows)
+  }
+  speckle(c, w, h, 3000, 0.04, 23)
+})
+
+/** The window view at night: deep blue sky, stars, a crescent moon, lit windows next door. */
+export const nightWindowTexture = (): THREE.CanvasTexture => canvasTex(512, 512, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, '#0b1238')
+  g.addColorStop(0.65, '#1d2a66')
+  g.addColorStop(1, '#2b3570')
+  c.fillStyle = g
+  c.fillRect(0, 0, w, h)
+  let a = 29
+  const rnd = (): number => ((a = (a * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < 90; i++) {
+    c.fillStyle = `rgba(255,250,220,${0.4 + rnd() * 0.6})`
+    const r = rnd() < 0.85 ? 1.2 : 2.4
+    c.beginPath(); c.arc(rnd() * w, rnd() * h * 0.62, r, 0, Math.PI * 2); c.fill()
+  }
+  c.fillStyle = '#fff3c4'
+  c.beginPath(); c.arc(380, 110, 40, 0, Math.PI * 2); c.fill()
+  c.fillStyle = '#152060'
+  c.beginPath(); c.arc(398, 98, 38, 0, Math.PI * 2); c.fill()
+  c.fillStyle = '#121a3c'
+  c.fillRect(30, 330, 150, 182)
+  c.beginPath(); c.moveTo(20, 330); c.lineTo(105, 270); c.lineTo(190, 330); c.fill()
+  c.fillStyle = '#ffd27a'
+  for (const [x, y] of [[55, 360], [120, 360], [55, 430]]) c.fillRect(x, y, 34, 30)
+  c.fillStyle = '#0e1630'
+  c.beginPath(); c.arc(360, 360, 95, 0, Math.PI * 2); c.fill()
+  c.fillRect(0, 440, w, h - 440)
+}, false)

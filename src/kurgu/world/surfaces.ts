@@ -320,8 +320,8 @@ function concrete(px: Pixels, seed: number): number {
       const cloud = fbm(u, v, 5, 5, seed)
       const pores = vnoise((u * n) / 4, (v * n) / 4, n / 4, seed + 4)
       const crack = Math.abs(fbm(u, v, 3, 4, seed + 8) - 0.5)
-      let shade = 0.8 + 0.16 * cloud - (pores > 0.9 ? 0.1 : 0)
-      let height = 0.6 + 0.2 * cloud - (pores > 0.86 ? 0.4 : 0)
+      let shade = 0.82 + 0.14 * cloud - (pores > 0.95 ? 0.08 : 0)
+      let height = 0.6 + 0.2 * cloud - (pores > 0.95 ? 0.3 : 0)
       // Hairline cracks only where a second, slower field allows (a few per slab, not a map).
       if (crack < 0.0035 && fbm(u, v, 2, 2, seed + 12) > 0.58) {
         shade *= 0.7
@@ -357,6 +357,11 @@ const FLOOR_PAINT: Readonly<Record<ZoneId, (px: Pixels) => number>> = {
 }
 
 export const floorSurface = (zone: ZoneId, n: number): SurfaceSet => surface(`floor-${zone}`, n, FLOOR_PAINT[zone])
+
+/** Glazed wall tiles for the kitchen and the bathroom (lower walls). */
+export const wallTileSurface = (zone: 'mutfak' | 'banyo', n: number): SurfaceSet => surface(`wall-${zone}`, n, (px) => zone === 'mutfak'
+  ? tiles(px, 8, 0xc9c2b6, (i, j) => ((i * 7 + j * 3) % 11 === 0 ? 0xa9cbe2 : 0xf7f2e8), 61, 0.14)
+  : tiles(px, 8, 0xc4dcd9, (i, j) => (j === 6 ? 0x58c7b8 : (i + j) % 2 === 0 ? 0xeaf7f5 : 0xdff2ef), 71, 0.12))
 
 /** Close weave for rugs: tiny over-under loops (used as a detail normal map, repeated a lot). */
 export const weaveSurface = (n: number): SurfaceSet => surface('weave', n, (px) => {

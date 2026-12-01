@@ -10,8 +10,9 @@ import type { HouseLayout, Room } from '../sim/layout'
 import { BOX, type BatchSink, CYL, Placer, RBOX, SPHERE } from './batch'
 import { withMacro } from './materials'
 import { drawModel, propModel } from './models'
-import { disposeSurface, floorSurface, paperSurface, weaveSurface, type SurfaceSet } from './surfaces'
-import { rugTexture, shaftTexture, wallTexture, windowLightTexture, windowTexture } from './textures'
+import { disposeSurface, floorSurface, paperSurface, wallTileSurface, weaveSurface, type SurfaceSet } from './surfaces'
+import { facadeTexture, nightWindowTexture, rugTexture, shaftTexture, wallTexture, windowLightTexture, windowTexture } from './textures'
+import { TILE_H } from './roomDetail'
 
 const FLOOR_TILE: Readonly<Record<ZoneId, number>> = { cocuk: 70, mutfak: 44, banyo: 40, bahce: 48, garaj: 90 }
 const CURTAIN: Readonly<Record<ZoneId, number>> = { cocuk: 0x3d7fd9, mutfak: 0xe86a5a, banyo: 0x58c7b8, bahce: 0xffffff, garaj: 0x8a97a8 }
@@ -128,6 +129,7 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
   // Warm window-shaped sun patches on the floor (added light: black is no change).
   const patchMat = new THREE.MeshBasicMaterial({ map: patchTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   owned.push(shaftTex, shaftMat, winTex, winMat, patchTex, patchMat)
+  let nightTex: THREE.CanvasTexture | null = null
   sunPatch = patchMat
   const floorSets = new Map<ZoneId, THREE.MeshStandardMaterial>()
   const surfaces: SurfaceSet[] = []
@@ -154,6 +156,22 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
     if (!wallTex.has(z)) wallTex.set(z, wallTexture(z))
     return wallTex.get(z) as THREE.CanvasTexture
   }
+  const tileMats = new Map<ZoneId, THREE.MeshStandardMaterial>()
+  /** Kitchen and bathroom lower walls: glazed tiles, repeated every 16 m. */
+  const tileMat = (z: ZoneId): THREE.MeshStandardMaterial | null => {
+    if (z !== 'mutfak' && z !== 'banyo') return null
+    const hit = tileMats.get(z)
+    if (hit !== undefined) return hit
+    const set = wallTileSurface(z, hi ? 512 : 256)
+    surfaces.push(set)
+    const m = new THREE.MeshStandardMaterial({ map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, roughness: 1, envMapIntensity: 0.8 })
+    m.userData.tile = 16
+    tileMats.set(z, m)
+    owned.push(m)
+    return m
+  }
+  const facadeTex = facadeTexture()
+  owned.push(facadeTex)
   const W = lay.x1 - lay.x0
   const H = lay.height
   const cx = (lay.x0 + lay.x1) / 2
@@ -179,6 +197,13 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
       wall.position.set(side < 0 ? lay.x0 : lay.x1, wallH / 2, cz)
       wall.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2
       group.add(wall)
+      const tm = tileMat(room.zone)
+      if (tm !== null) {
+        const t = plane(D, TILE_H, tm, owned)
+        t.position.set(side < 0 ? lay.x0 + 0.15 : lay.x1 - 0.15, TILE_H / 2, cz)
+        t.rotation.y = wall.rotation.y
+        group.add(t)
+      }
       const p = new Placer(batches, side < 0 ? lay.x0 : lay.x1, 0, cz, 0)
       p.part('matte', BOX(), SKIRT, -side * 0.6, 2.4, 0, 1.4, 4.8, D)
       if (garden) addHedge(batches, side < 0 ? lay.x0 + 8 : lay.x1 - 8, room)
@@ -204,8 +229,11 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
   lay.doors.forEach((door, i) => {
     const a = lay.rooms[i]
     const b = lay.rooms[i + 1]
-    const h = a.zone === 'bahce' || b.zone === 'bahce' ? 34 : H
-    group.add(partition(lay, door.x, door.z, wtex(a.zone), wtex(b.zone), h, owned, batches))
+    // The house wall runs full height; the garden sees its painted siding (no cut-away dollhouse).
+    const texA = a.zone === 'bahce' ? facadeTex : wtex(a.zone)
+    const texB = b.zone === 'bahce' ? facadeTex : wtex(b.zone)
+    group.add(partition(lay, door.x, door.z, texA, texB, H, owned, batches, [tileMat(a.zone), tileMat(b.zone)]))
+    if (a.zone === 'bahce' || b.zone === 'bahce') addEaves(batches, lay, door.z, a.zone === 'bahce' ? -1 : 1, H)
   })
   mergeByMaterial(group)
   return {
@@ -213,7 +241,13 @@ export function buildHouse(lay: HouseLayout, batches: BatchSink, windowsPerRoom:
     setNight(night) {
       group.traverse((o) => { if (o instanceof THREE.Mesh && (o.material === shaftMat || o.material === patchMat)) o.visible = !night })
       ceilMat.emissiveIntensity = night ? 0.06 : 0.45
-      winMat.color.setRGB(night ? 0.35 : 1.5, night ? 0.4 : 1.45, night ? 0.75 : 1.35)
+      if (night && nightTex === null) {
+        nightTex = nightWindowTexture()
+        owned.push(nightTex)
+      }
+      winMat.map = night ? nightTex : winTex
+      winMat.needsUpdate = true
+      winMat.color.setRGB(night ? 1.1 : 1.5, night ? 1.1 : 1.45, night ? 1.15 : 1.35)
     },
     dispose() {
       for (const o of owned) o.dispose()
@@ -244,12 +278,17 @@ function endWall(lay: HouseLayout, z: number, facing: number, tex: THREE.CanvasT
   const wall = plane(W, h, texMat(tex, 40, owned, { roughness: 0.9 }), owned)
   wall.position.set((lay.x0 + lay.x1) / 2, h / 2, z)
   wall.rotation.y = facing > 0 ? 0 : Math.PI
-  new Placer(batches, (lay.x0 + lay.x1) / 2, 0, z + facing * 0.6, 0).part('matte', BOX(), SKIRT, 0, 2.4, 0, W, 4.8, 1.4)
+  const p = new Placer(batches, (lay.x0 + lay.x1) / 2, 0, z + facing * 0.6, 0)
+  p.part('matte', BOX(), SKIRT, 0, 2.4, 0, W, 4.8, 1.4)
+  if (h > 50) p.part('wood', RBOX(0.2), 0xfffaf0, 0, h - 2, facing, W, 4, 3.2)
   return wall
 }
 
-/** Wall between two rooms with a doorway (and its white frame) where the track goes through. */
-function partition(lay: HouseLayout, dx: number, z: number, texA: THREE.CanvasTexture, texB: THREE.CanvasTexture, h: number, owned: Owned[], batches: BatchSink): THREE.Group {
+/** Half the thickness of the walls between rooms (they read as solid at the doorways). */
+const WALL_HALF = 3
+
+/** Wall between two rooms with a doorway (jambs, casings, skirting and moulding on both faces). */
+function partition(lay: HouseLayout, dx: number, z: number, texA: THREE.CanvasTexture, texB: THREE.CanvasTexture, h: number, owned: Owned[], batches: BatchSink, tiles: readonly (THREE.Material | null)[]): THREE.Group {
   const g = new THREE.Group()
   const left = dx - DOOR_W / 2 - lay.x0
   const right = lay.x1 - (dx + DOOR_W / 2)
@@ -258,21 +297,58 @@ function partition(lay: HouseLayout, dx: number, z: number, texA: THREE.CanvasTe
     [dx + DOOR_W / 2 + right / 2, h / 2, right, h],
     [dx, (DOOR_H + h) / 2, DOOR_W, h - DOOR_H],
   ]
+  const faces = [[texA, Math.PI, -WALL_HALF, tiles[0]], [texB, 0, WALL_HALF, tiles[1]]] as const
   for (const [x, y, w, hh] of segs) {
     if (w <= 0 || hh <= 0) continue
-    for (const [tex, rot, off] of [[texA, Math.PI, -0.4], [texB, 0, 0.4]] as const) {
+    for (const [tex, rot, off, tile] of faces) {
       const m = plane(w, hh, texMat(tex, 40, owned, { roughness: 0.9 }), owned)
       m.position.set(x, y, z + off)
       m.rotation.y = rot
       g.add(m)
+      if (tile !== null && y - hh / 2 < 1) {
+        const t = plane(w, TILE_H, tile, owned)
+        t.position.set(x, TILE_H / 2, z + off * 1.05)
+        t.rotation.y = rot
+        g.add(t)
+      }
     }
   }
   const p = new Placer(batches, dx, 0, z, 0)
-  for (const side of [-1, 1]) p.part('wood', RBOX(0.2), 0xfff8ee, side * (DOOR_W / 2 + 1.5), DOOR_H / 2, 0, 3, DOOR_H + 3, 3.4)
-  p.part('wood', RBOX(0.2), 0xfff8ee, 0, DOOR_H + 1.5, 0, DOOR_W + 6, 3, 3.4)
-  if (left > 0) p.part('matte', BOX(), SKIRT, -(DOOR_W / 2 + left / 2), 2.4, 0, left, 4.8, 2.4)
-  if (right > 0) p.part('matte', BOX(), SKIRT, DOOR_W / 2 + right / 2, 2.4, 0, right, 4.8, 2.4)
+  // Jambs and head: the wall's own thickness, painted, inside the opening.
+  for (const side of [-1, 1]) p.part('matte', BOX(), 0xf3ead8, side * (DOOR_W / 2 + 0.3), DOOR_H / 2, 0, 0.6, DOOR_H, WALL_HALF * 2)
+  p.part('matte', BOX(), 0xf3ead8, 0, DOOR_H + 0.3, 0, DOOR_W, 0.6, WALL_HALF * 2)
+  // Casings proud of both faces.
+  for (const side of [-1, 1]) p.part('wood', RBOX(0.2), 0xfff8ee, side * (DOOR_W / 2 + 1.6), DOOR_H / 2, 0, 3.2, DOOR_H + 3, WALL_HALF * 2 + 1.6)
+  p.part('wood', RBOX(0.2), 0xfff8ee, 0, DOOR_H + 1.6, 0, DOOR_W + 6.4, 3.2, WALL_HALF * 2 + 1.6)
+  for (const f of [-1, 1]) {
+    const zz = f * (WALL_HALF + 0.6)
+    if (left > 0) p.part('matte', BOX(), SKIRT, -(DOOR_W / 2 + left / 2), 2.4, zz, left, 4.8, 1.4)
+    if (right > 0) p.part('matte', BOX(), SKIRT, DOOR_W / 2 + right / 2, 2.4, zz, right, 4.8, 1.4)
+    p.part('wood', RBOX(0.2), 0xfffaf0, 0, h - 2, f * (WALL_HALF + 1.4), lay.x1 - lay.x0, 4, 3.2)
+  }
   return g
+}
+
+/** Outside the house, over the garden: a roof edge with a gutter, downpipes and a porch lamp. */
+function addEaves(batches: BatchSink, lay: HouseLayout, z: number, toward: number, H: number): void {
+  const p = new Placer(batches, (lay.x0 + lay.x1) / 2, 0, z + toward * WALL_HALF, 0)
+  const W = lay.x1 - lay.x0
+  p.part('wood', BOX(), 0xb4553f, 0, H + 5, toward * 9, W + 20, 3, 22, toward * -0.35)
+  p.part('wood', RBOX(0.2), 0xfdf8ee, 0, H - 1, toward * 1.6, W, 3.2, 3.2)
+  p.part('metal', CYL(10), 0xd9dde3, 0, H - 3, toward * 18, 2.2, W, 2.2, 0, 0, Math.PI / 2)
+  for (const x of [-W / 2 + 30, W / 2 - 30]) p.part('metal', CYL(10), 0xd9dde3, x, (H - 3) / 2, toward * 2.2, 2, H - 3, 2)
+  // Two windows of the house over the garden: white frames, a sill, blue-grey glass.
+  for (const x of [-W * 0.3, W * 0.3]) {
+    p.part('plastic', BOX(), 0x5d7f9e, x, 64, toward * 0.4, 56, 40, 0.6)
+    p.part('wood', RBOX(0.2), 0xfdf8ee, x, 64, toward * 0.8, 1.6, 40, 1.2)
+    p.part('wood', RBOX(0.2), 0xfdf8ee, x, 64, toward * 0.8, 56, 1.6, 1.2)
+    for (const dy of [-21, 21]) p.part('wood', RBOX(0.2), 0xfdf8ee, x, 64 + dy, toward * 1.2, 60, 2.4, 2.4)
+    for (const dx of [-29, 29]) p.part('wood', RBOX(0.2), 0xfdf8ee, x + dx, 64, toward * 1.2, 2.4, 44, 2.4)
+    p.part('wood', RBOX(0.2), 0xfdf8ee, x, 42, toward * 3, 64, 2, 6)
+    for (const dx of [-36, 36]) p.part('wood', RBOX(0.1), 0x4f7a5a, x + dx, 64, toward * 1.4, 10, 44, 1.2)
+  }
+  p.part('metal', RBOX(0.3), 0x2d3a35, -DOOR_W / 2 - 14, 52, toward * 2.4, 6, 9, 4)
+  p.part('glow', SPHERE(12), 0xfff0c0, -DOOR_W / 2 - 14, 51, toward * 4.6, 3.6, 5, 3.6)
 }
 
 function addWindow(group: THREE.Group, batches: BatchSink, wx: number, z: number, inward: number, curtain: number, winMat: THREE.Material, shaftMat: THREE.Material, owned: Owned[], shafts: THREE.Mesh[], wins: THREE.Mesh[]): void {

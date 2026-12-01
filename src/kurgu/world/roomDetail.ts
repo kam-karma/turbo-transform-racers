@@ -9,7 +9,10 @@ import type { ZoneId } from '../sim/kurguTrack'
 import type { HouseLayout, Room } from '../sim/layout'
 import { BOX, type BatchSink, CONE, CYL, Placer, RBOX, SPHERE, TORUS } from './batch'
 
-const WAINSCOT: Partial<Record<ZoneId, number>> = { cocuk: 0x7fb6f0, mutfak: 0xf2ede4, banyo: 0x8fd8cf, garaj: 0x8a96a6 }
+const WAINSCOT: Partial<Record<ZoneId, number>> = { cocuk: 0x7fb6f0, garaj: 0x8a96a6 }
+/** Kitchen and bathroom walls are tiled up to here (house.ts); a rounded cap tops the tiles. */
+export const TILE_H = 34
+const TILED: ReadonlySet<ZoneId> = new Set(['mutfak', 'banyo'])
 
 let starGeo: THREE.BufferGeometry | null = null
 function star(): THREE.BufferGeometry {
@@ -36,7 +39,27 @@ function walls(p: Placer, lay: HouseLayout, room: Room, side: number): void {
     for (let z = -D / 2 + 20; z < D / 2 - 10; z += 24) p.part('wood', RBOX(0.1), c, local(1.4) + x, 15, z, 0.4, 18, 18)
     p.part('wood', RBOX(0.2), 0xfffaf0, local(1.5) + x, 28.5, 0, 2, 2.2, D)
   }
+  if (TILED.has(room.zone)) p.part('plastic', RBOX(0.45), 0xf4f1ea, local(0.6) + x, TILE_H + 0.6, 0, 1.6, 1.4, D)
+  // Crown moulding: a cove and a fillet.
   p.part('wood', RBOX(0.2), 0xfffaf0, local(1.6) + x, lay.height - 2, 0, 3.2, 4, D)
+  p.part('wood', RBOX(0.3), 0xfffaf0, local(0.9) + x, lay.height - 5, 0, 1.6, 1.6, D)
+  // Sockets low on the wall, light switches and brass wall lamps higher up.
+  const sx = local(0.25) + x
+  for (let z = -D / 2 + 40; z < D / 2 - 30; z += 70) {
+    p.part('plastic', RBOX(0.25), 0xfbf8f2, sx, 9, z, 0.5, 4.6, 4.6)
+    for (const dz of [-0.9, 0.9]) p.part('matte', CYL(8), 0x3a3a40, local(0.55) + x, 9, z + dz, 0.5, 0.25, 0.5, 0, 0, Math.PI / 2)
+  }
+  for (let z = -D / 2 + 75; z < D / 2 - 40; z += 140) {
+    p.part('plastic', RBOX(0.25), 0xfbf8f2, sx, 40, z, 0.5, 5.6, 3.6)
+    p.part('plastic', RBOX(0.3), 0xe8e2d6, local(0.6) + x, 40, z, 0.5, 2.2, 1.2)
+    if (room.zone === 'garaj') continue
+    const lz = z + 70
+    if (lz > D / 2 - 30) continue
+    p.part('metal', CYL(12), 0xd9b36a, local(0.35) + x, 62, lz, 3, 0.7, 3, 0, 0, Math.PI / 2)
+    p.part('metal', CYL(8), 0xd9b36a, local(2.6) + x, 63.6, lz, 0.5, 4.6, 0.5, 0, 0, local(1) > 0 ? -1.1 : 1.1)
+    p.part('glow', SPHERE(12), 0xfff0c8, local(4.6) + x, 64.5, lz, 2.6, 2.6, 2.6)
+    p.part('fabric', CONE(16), 0xf6ead2, local(4.6) + x, 66.2, lz, 6.4, 5.4, 6.4)
+  }
 }
 
 function ceiling(batches: BatchSink, lay: HouseLayout, room: Room): void {
@@ -47,6 +70,9 @@ function ceiling(batches: BatchSink, lay: HouseLayout, room: Room): void {
   let a = Math.floor(room.z0 * 13 + 7) >>> 0
   const rnd = (): number => ((a = (a * 1103515245 + 12345) >>> 0) % 10000) / 10000
   const p = new Placer(batches, cx, 0, (room.z0 + room.z1) / 2, 0)
+  // Ceiling beams across the room: the ceiling reads as a ceiling from a toy's height.
+  const beam = room.zone === 'garaj' ? 0x9aa3ad : room.zone === 'cocuk' ? 0xfdf6ea : 0xf8f3ea
+  for (let z = -D / 2 + 60; z < D / 2 - 30; z += 90) p.part(room.zone === 'garaj' ? 'metal' : 'wood', RBOX(0.15), beam, 0, H - 3, z, W, 6, 5)
   switch (room.zone) {
     case 'cocuk': {
       for (let i = 0; i < 46; i++) {
