@@ -114,7 +114,7 @@ export class FormRig {
   /** Rolls wheels, treads and the propeller for this frame. */
   spin(dt: number, speed: number, k: Openness, wheelR: number, cleatPeriod: number): void {
     const roll = (speed / wheelR) * dt * (1 - clamp01(k.boat))
-    for (const w of this.wheels) w.spinner.rotation.x = (w.spinner.rotation.x + roll) % (Math.PI * 2)
+    for (const w of this.wheels) w.spinner.rotation.x = (w.spinner.rotation.x + roll / Math.max(0.2, w.rollScale)) % (Math.PI * 2)
     if (this.treads.visible) this.tex.offset.x = (this.tex.offset.x + (speed * dt) / cleatPeriod) % 1
     if (this.prop.visible) this.prop.rotation.z = (this.prop.rotation.z + Math.min(45, 12 + speed * 1.2) * dt) % (Math.PI * 2)
   }

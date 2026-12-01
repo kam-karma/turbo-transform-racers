@@ -15,6 +15,8 @@ export interface WheelRig {
   readonly front: boolean
   /** +1 on the car's left (+X), -1 on the right. */
   readonly side: number
+  /** This wheel's radius over the car's rolling radius (bigger rear wheels on hot rods roll slower). */
+  readonly rollScale: number
 }
 
 /** Where form parts go on this particular body (cars differ in length and roof line). */
@@ -94,12 +96,20 @@ export function buildBody(src: THREE.Object3D | null, color: number, shadows: bo
     holder.add(spinner)
     spinner.add(w)
     w.position.set(0, 0, 0)
-    wheels.push({ holder, spinner, front: name[6] === 'F', side: name[7] === 'L' ? 1 : -1 })
+    wheels.push({ holder, spinner, front: name[6] === 'F', side: name[7] === 'L' ? 1 : -1, rollScale: 1 })
   }
   let wheelR: number | null = null
   if (wheels.length > 0) {
     const wb = new THREE.Box3().setFromObject(wheels[0].spinner)
     if (!wb.isEmpty()) wheelR = (wb.max.y - wb.min.y) / 2
+    const r0 = wheelR
+    if (r0 !== null && r0 > 1e-6) {
+      wheels.forEach((w, i) => {
+        const b = new THREE.Box3().setFromObject(w.spinner)
+        const r = b.isEmpty() ? r0 : (b.max.y - b.min.y) / 2
+        wheels[i] = { ...w, rollScale: r / r0 }
+      })
+    }
   }
   const key = src ?? model
   let fit = fits.get(key)
