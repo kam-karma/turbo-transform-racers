@@ -45,6 +45,21 @@ export function studioScene(): THREE.Scene {
     strip2.position.set(sx * 14.5, 3.5, 6)
     s.add(strip2)
   }
+  // Horizon strips all round and two ceiling strips: the long crisp reflection lines that glass
+  // and clear coat pick up in a car studio.
+  for (let i = 0; i < 4; i++) {
+    const band = panel(22, 0.7, 0xffffff, 2.6)
+    const a = (i * Math.PI) / 2
+    band.position.set(Math.sin(a) * 14.8, 2.6, Math.cos(a) * 14.8)
+    band.lookAt(0, 2.6, 0)
+    s.add(band)
+  }
+  for (const z of [-3.5, 3.5]) {
+    const strip = panel(24, 0.6, 0xffffff, 4)
+    strip.rotation.x = Math.PI / 2
+    strip.position.set(0, 11.85, z)
+    s.add(strip)
+  }
   // Warm kicker front-right and cool rim behind.
   const warm = panel(6, 4, 0xffd9a8, 2.4)
   warm.position.set(8, 4, 14.5)
