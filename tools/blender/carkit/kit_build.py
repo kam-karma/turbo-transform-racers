@@ -159,18 +159,18 @@ def windows(spec, body, M, depth=0.016):
     cut = []
     if hasattr(spec, 'SIDE_WINDOW'):
         ol = smooth_outline([R.side_pt(x, y) for x, y in spec.SIDE_WINDOW], n=40)
-        o = recess('win_side', tree, ol, lambda a, b: Vector((2.5, a, b)), (-1, 0, 0), depth, cm)
+        o = recess('win_side', tree, ol, lambda a, b: Vector((2.5, a, b)), (-1, 0, 0), depth, cm, spacing=0.07)
         cut.append(mirror_x(o))
     if hasattr(spec, 'WINDSCREEN'):
         half = [(R.X(u), R.Zf(v)) for u, v in spec.WINDSCREEN]
         bottom = [(R.X(u), R.Zf(v)) for u, v in getattr(spec, 'WINDSCREEN_BOTTOM', [])]
         full = half + [(-a, b) for a, b in reversed(half)] + [(-a, b) for a, b in reversed(bottom)] + bottom
         ol = smooth_outline(_dedupe(full), n=44)
-        cut.append(recess('win_front', tree, ol, lambda a, b: Vector((a, -3.0, b)), (0, 1, 0), depth, cm))
+        cut.append(recess('win_front', tree, ol, lambda a, b: Vector((a, -3.0, b)), (0, 1, 0), depth * 1.6, cm, spacing=0.07))
     if hasattr(spec, 'REAR_WINDOW'):
         W = spec.REAR_WINDOW
         ol = round_outline(0.0, R.Zf(W['cy'], 'back'), R.W(W['rx'], 'back'), R.W(W['ry'], 'back'), n=40, squircle=W['sq'])
-        cut.append(recess('win_rear', tree, ol, lambda a, b: Vector((a, 3.0, b)), (0, -1, 0), depth, cm))
+        cut.append(recess('win_rear', tree, ol, lambda a, b: Vector((a, 3.0, b)), (0, -1, 0), depth * 1.6, cm, spacing=0.07))
     from kit_core import join
     if cut:
         boolean(body, join(cut, 'win_cut'))

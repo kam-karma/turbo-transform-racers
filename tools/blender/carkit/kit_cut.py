@@ -52,7 +52,7 @@ def _plane_basis(direction):
 def recess(name, tree, outline, to3d, direction, depth, mats, floor_mi=0, wall_mi=1, spacing=0.11, lift=0.35):
     """A recess cutter from a closed 2D outline [(a, b), …] (no repeated end point).
     to3d(a, b) -> a 3D point on the view plane in front of the body; rays go along `direction`.
-    The floor lies `depth` under the surface (along the normal): glass, lens seat, intake."""
+    The floor is the surface moved `depth` along the view ray: glass, lens seat, intake."""
     d = Vector(direction).normalized()
     n = len(outline)
     # interior points on a grid, then a constrained Delaunay triangulation
@@ -81,7 +81,8 @@ def recess(name, tree, outline, to3d, direction, depth, mats, floor_mi=0, wall_m
         if hit is None:
             print('  recess', name, 'ray missed at', tuple(round(c, 3) for c in o))
             hit, nrm = o, -d
-        floor.append(bm.verts.new(hit - nrm * depth))
+        # along the view ray, not the normal: the floor is the surface itself, shifted (smooth glass)
+        floor.append(bm.verts.new(hit + d * depth))
         top.append(bm.verts.new(hit - d * lift))
     count = {}
     for f in faces:

@@ -39,6 +39,9 @@ def main():
     views = ['left', 'front', 'back']
     panels = [panel(f'{ref_dir}/car-{car}-{v}.png', f'{ren_dir}/{prefix}-{v}.png') for v in views]
     w, h = panels[0].size
+    stem = out.rsplit('.', 1)[0]
+    for v, p in zip(views, panels):
+        p.crop((int(w * 0.05), int(h * 0.27), int(w * 0.95), int(h * 0.76))).save(f'{stem}-{v}.jpg', quality=90)
     sheet = Image.new('RGB', (w * 3, h), 'white')
     for i, p in enumerate(panels):
         sheet.paste(p, (i * w, 0))
