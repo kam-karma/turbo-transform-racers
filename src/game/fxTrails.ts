@@ -55,13 +55,13 @@ export class FxTrails {
     if (st.form === 'glider' && st.airborne) return
     // Smoke: thick lazy billows when slow, thin quick wisps at speed; tinted while hot.
     const sp = Math.min(1, Math.max(0, st.speed / 40))
-    const rate = hot ? 13 : 19 - sp * 9
+    const rate = hot ? 12 : 15 - sp * 6
     const n = this.take('puff', rate, dt)
     for (let i = 0; i < n; i++) {
       this.flip = -this.flip
       const life = (1.25 - sp * 0.55) * rnd(0.8, 1.2)
-      const grow = (hot ? 2.1 : 1.9 - sp * 0.4) * rnd(0.85, 1.2)
-      const alpha = (hot ? 0.5 : 0.68 - sp * 0.26) * rnd(0.85, 1)
+      const grow = (hot ? 2.1 : 1.6 - sp * 0.1) * rnd(0.85, 1.2)
+      const alpha = (hot ? 0.5 : 0.6 - sp * 0.2) * rnd(0.85, 1)
       k.at(k.pos, this.flip * PIPE_SIDE, PIPE_UP + 0.12, -PIPE_BACK - 0.1).back(Math.random() * dt)
         .v(0.62 + sp * 0.2, rnd(-0.5, 0.5) + this.flip * 0.3, rnd(0.5, 1.2), -rnd(1.2, 3), 0.35)
       if (fire) k.col(0.5, 0.45, 0.42, 0.78, 0.76, 0.74)

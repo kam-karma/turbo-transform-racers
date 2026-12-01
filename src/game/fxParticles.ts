@@ -96,7 +96,8 @@ void main() {
     vec3 n = normalize(vec3(nr, max(0.15, sqrt(max(0.0, 1.0 - dot(nr, nr))))));
     float ndl = dot(n, uLightDir);
     float wrap = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
-    vec3 amb = mix(uGroundColor, uSkyColor, n.y * 0.5 + 0.5);
+    // Lifted floor: smoke is never darker than a soft grey, whatever the world's ground light.
+    vec3 amb = max(mix(uGroundColor, uSkyColor, n.y * 0.5 + 0.5), vec3(0.34));
     // Thin, sun-facing edges glow when the sun is behind the smoke (forward scattering).
     float back = pow(clamp(-uLightDir.z, 0.0, 1.0), 3.0) * (1.0 - t.a) * 0.9;
     float occl = mix(0.72, 1.0, t.b);
