@@ -69,10 +69,17 @@ export class KaosFx {
   private readonly pv = new THREE.Vector3()
   private readonly c = new THREE.Color()
 
-  constructor(camera: THREE.PerspectiveCamera, particles: number) {
+  constructor(private readonly camera: THREE.PerspectiveCamera, particles: number) {
     this.cap = Math.round(700 * Math.max(0.3, particles))
-    const geo = new THREE.TetrahedronGeometry(0.22)
-    geo.scale(1, 0.35, 1.6)
+    // an irregular pentagonal plate: reads as a broken pane or panel chip as it tumbles
+    const geo = new THREE.CylinderGeometry(0.2, 0.26, 0.07, 5, 1)
+    const gp = geo.getAttribute('position')
+    for (let i = 0; i < gp.count; i++) {
+      const a = Math.atan2(gp.getZ(i), gp.getX(i))
+      const k = 0.75 + 0.5 * Math.abs(Math.sin(a * 2.3 + 0.7))
+      gp.setXYZ(i, gp.getX(i) * k, gp.getY(i), gp.getZ(i) * k * 1.5)
+    }
+    geo.computeVertexNormals()
     this.shards = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.6, 2.6) }), this.cap)
     this.shards.count = 0
     this.shards.frustumCulled = false
@@ -84,6 +91,14 @@ export class KaosFx {
     this.floor = new Float32Array(this.cap)
     this.size = new Float32Array(this.cap)
     this.glow = new ParticlePool(1400 * Math.max(0.3, particles), makeParticleAtlas(), true, camera)
+    // The chase camera flies through the sparks the player's car leaves behind: up close a
+    // point sprite hits the size cap, so this pool's sprites fade out before the lens; bright
+    // (HDR) glows would also show the atlas cell's faint border as a square, so every sprite
+    // falls off to nothing before its edge.
+    const pm = this.glow.points.material as THREE.ShaderMaterial
+    pm.vertexShader = pm.vertexShader.replace('vColor = aColor;', 'vColor = aColor; vColor.a *= smoothstep(1.5, 4.5, -mv.z);')
+    pm.fragmentShader = pm.fragmentShader.replace('float a = t.a * vColor.a;', 'float a = t.a * vColor.a * smoothstep(0.5, 0.36, length(gl_PointCoord - 0.5));')
+    pm.needsUpdate = true
     const mk = (wall: boolean): THREE.ShaderMaterial => new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Color(0.6, 1.6, 3.2) }, uFade: { value: 0 }, uWall: { value: wall ? 1 : 0 }, uTime: { value: 0 }, ...THREE.UniformsLib.fog },
       vertexShader: WAVE_VERT, fragmentShader: WAVE_FRAG, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -115,8 +130,11 @@ export class KaosFx {
       this.life.set([0, rnd(0.9, 1.6)], i * 2)
       this.floor[i] = floorY
       this.size[i] = rnd(0.5, 1.15)
-      this.c.copy(color).multiplyScalar(rnd(0.8, 1.4))
-      if (Math.random() < 0.15) this.c.lerp(WHITE, 0.5)
+      // most pieces glow in the prop's colour, some burn white-hot, a third are dark debris
+      const roll = Math.random()
+      if (roll < 0.32) this.c.copy(color).multiplyScalar(0.035).addScalar(0.02)
+      else this.c.copy(color).multiplyScalar(rnd(0.8, 1.4))
+      if (roll > 0.86) this.c.lerp(WHITE, 0.5)
       this.shards.setColorAt(i, this.c)
     }
     if (this.shards.instanceColor !== null) this.shards.instanceColor.needsUpdate = true
@@ -148,6 +166,10 @@ export class KaosFx {
   /** A soft flash of light at a point. */
   flash(at: THREE.Vector3, color: THREE.Color, size: number, life: number): void {
     const s = this.spec
+    // A point sprite is a flat card at one depth: a big one is cut by the deck in a hard
+    // horizontal line. Kept smaller than its height over the road, and small near the lens.
+    size = Math.min(size, 2.2, this.camera.position.distanceTo(at) * 0.3)
+    if (size < 0.2) return
     s.x = at.x; s.y = at.y; s.z = at.z; s.vx = 0; s.vy = 0; s.vz = 0
     this.tint(color, 2.5)
     s.life = life; s.size0 = size; s.size1 = size * 1.8; s.alpha = 0.9; s.shape = SHAPE_GLOW; s.gravity = 0; s.drag = 0; s.rot = 0; s.spin = 0
@@ -188,6 +210,15 @@ export class KaosFx {
     this.wallMat.uniforms.uTime.value = t
   }
 
+  private offDeck: ((x: number, z: number) => boolean) | null = null
+  private groundY = -Infinity
+
+  /** Shards that land beyond the deck's parapets keep falling to the city floor. */
+  setDeck(offDeck: (x: number, z: number) => boolean, groundY: number): void {
+    this.offDeck = offDeck
+    this.groundY = groundY
+  }
+
   update(dt: number): void {
     const h = Math.min(Math.max(dt, 0), 0.1)
     for (let i = 0; i < this.n; i++) {
@@ -200,6 +231,11 @@ export class KaosFx {
       const i3 = i * 3
       this.v[i3 + 1] -= 22 * h
       for (let k = 0; k < 3; k++) this.p[i3 + k] += this.v[i3 + k] * h
+      if (this.p[i3 + 1] < this.floor[i] + 0.1 && this.v[i3 + 1] < 0 && this.floor[i] > this.groundY && this.offDeck?.(this.p[i3], this.p[i3 + 2]) === true) {
+        // past the parapet: no deck under it, down it goes (and lives long enough to land)
+        this.floor[i] = this.groundY
+        this.life[i * 2 + 1] = Math.max(this.life[i * 2 + 1], this.life[i * 2] + 1.6)
+      }
       if (this.p[i3 + 1] < this.floor[i] + 0.1 && this.v[i3 + 1] < 0) {
         this.p[i3 + 1] = this.floor[i] + 0.1
         this.v[i3 + 1] *= -0.35

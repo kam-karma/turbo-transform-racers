@@ -60,8 +60,21 @@ void main() {
   vec3 col;
   float a = 1.0;
   if (uGlass > 0.5) {
-    col = vCol * (0.08 + 0.5 * fres) + vCol * edge * 2.2 + vec3(0.8, 0.9, 1.0) * smoothstep(0.96, 1.0, fract((vObj.x + vObj.y) * 1.3 - uTime * 0.6)) * 0.6;
-    a = clamp(0.22 + fres * 0.5 + edge, 0.0, 1.0);
+    // clear pane: a faint cyan tint, the night sky and city glow mirrored in it (strong at
+    // grazing angles), two soft glare streaks and the glowing frame; it dims what is behind
+    // only a little, so it never reads as a grey slab
+    vec3 N = normalize(vN);
+    vec3 r = reflect(-normalize(vV), N);
+    float az = atan(r.x, r.z);
+    vec3 sky = mix(vec3(0.28, 0.1, 0.36), vec3(0.03, 0.04, 0.11), smoothstep(-0.1, 0.5, r.y));
+    sky += vCol * 0.35 * pow(0.5 + 0.5 * sin(az * 9.0 + vW.x * 0.05), 8.0) * smoothstep(0.4, -0.05, r.y);
+    float fr = pow(1.0 - abs(dot(N, normalize(vV))), 3.0);
+    vec2 g = vObj.xy / uHalf.xy;
+    float glare = smoothstep(0.08, 0.0, abs(g.x * 0.6 + g.y * 0.8 - 0.35)) + 0.6 * smoothstep(0.04, 0.0, abs(g.x * 0.6 + g.y * 0.8 - 0.62));
+    float rim = 1.0 - smoothstep(0.75, 0.97, max(abs(g.x), abs(g.y)));
+    vec3 lightC = vCol * 0.05 + sky * (0.18 + 0.9 * fr) + vec3(0.75, 0.9, 1.0) * glare * 0.22 + vCol * (1.0 - rim) * 0.25 + vCol * edge * 2.2;
+    a = clamp(0.08 + fr * 0.35 + edge * 0.9, 0.0, 1.0);
+    col = lightC / max(a, 0.05);
   } else {
     // dark glossy core, a glowing frame on each face and a bright inner square
     vec3 face = abs(vN);
@@ -158,12 +171,13 @@ export class BreakView {
   readonly centres: THREE.Vector3[] = []
   readonly colors: THREE.Color[] = []
 
-  constructor(track: Track, c: KaosCircuit, readonly items: readonly BreakableDef[]) {
+  /** `low`: plain cubes instead of rounded ones (the glowing frame is drawn by the shader either way). */
+  constructor(track: Track, c: KaosCircuit, readonly items: readonly BreakableDef[], low = false) {
     const L = c.lapLen
     const pal = [c.palette.a, c.palette.b, c.palette.c, 0xff9a1f].map((h) => new THREE.Color(h))
     const count = (k: string): number => items.filter((i) => i.kind === k).length
     const nBox = count('block') * 2 + count('sign')
-    const boxGeo = new RoundedBoxGeometry(1.3, 1.3, 1.3, 1, 0.14)
+    const boxGeo = low ? new THREE.BoxGeometry(1.3, 1.3, 1.3) : new RoundedBoxGeometry(1.3, 1.3, 1.3, 1, 0.14)
     const boxMat = this.mat(BOX_VERT, BOX_FRAG, { uHalf: { value: new THREE.Vector3(0.65, 0.65, 0.65) }, uGlass: { value: 0 } }, false)
     const boxes = this.instanced(boxGeo, boxMat, nBox)
     const glassGeo = new THREE.BoxGeometry(3, 1.5, 0.12)

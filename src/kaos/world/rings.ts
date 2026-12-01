@@ -7,6 +7,8 @@
 import * as THREE from 'three'
 import type { Frame, Track } from '../../sim/track'
 import type { KaosCircuit } from '../tracks/index'
+import type { Tower } from './city'
+import { ARCH_N, ARCH_OUT, ARCH_STEP, ARCH_TUNNELS, GATE_S } from './deck'
 import { rand, type RoadField } from './layout'
 
 const NEON_VERT = /* glsl */ `
@@ -51,9 +53,11 @@ class RingSet {
   readonly neon: THREE.InstancedMesh
   private n = 0
 
-  constructor(arc: number, cap: number, bodyMat: THREE.Material, neonMat: THREE.ShaderMaterial) {
-    this.body = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.05, 6, arc > 4 ? 72 : 40, arc), bodyMat, cap)
-    this.neon = new THREE.InstancedMesh(new THREE.TorusGeometry(0.93, 0.024, 4, arc > 4 ? 72 : 40, arc), neonMat, cap)
+  /** `lod` < 1 (low quality) thins the tubes' segment counts. */
+  constructor(arc: number, cap: number, bodyMat: THREE.Material, neonMat: THREE.ShaderMaterial, lod = 1) {
+    const seg = Math.round((arc > 4 ? 72 : 40) * lod)
+    this.body = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.05, lod < 1 ? 4 : 6, seg, arc), bodyMat, cap)
+    this.neon = new THREE.InstancedMesh(new THREE.TorusGeometry(0.93, 0.024, lod < 1 ? 3 : 4, seg, arc), neonMat, cap)
     for (const m of [this.body, this.neon]) {
       m.count = 0
       m.frustumCulled = false
@@ -96,7 +100,7 @@ function roadBasis(f: Frame, lift: number): THREE.Matrix4 {
 
 const scaleM = (r: number): THREE.Matrix4 => new THREE.Matrix4().makeScale(r, r, r)
 
-export function buildRings(track: Track, c: KaosCircuit, field: RoadField, groundY: number, decor: number): RingsView {
+export function buildRings(track: Track, c: KaosCircuit, field: RoadField, groundY: number, decor: number, towers: readonly Tower[]): RingsView {
   const group = new THREE.Group()
   const r = rand(c.seed * 71 + 9)
   const L = c.lapLen
@@ -108,8 +112,9 @@ export function buildRings(track: Track, c: KaosCircuit, field: RoadField, groun
   })
   const ringNeon = neonMat(28)
   const archNeon = neonMat(10)
-  const rings = new RingSet(Math.PI * 2, 40, bodyMat, ringNeon)
-  const arches = new RingSet(Math.PI, 60, bodyMat, archNeon)
+  const lod = decor < 0.75 ? 0.6 : 1
+  const rings = new RingSet(Math.PI * 2, 40, bodyMat, ringNeon, lod)
+  const arches = new RingSet(Math.PI, 60, bodyMat, archNeon, lod)
   const pal = [c.palette.a, c.palette.b, c.palette.c].map((h) => new THREE.Color(h))
   const spins: Spin[] = []
 
@@ -117,7 +122,8 @@ export function buildRings(track: Track, c: KaosCircuit, field: RoadField, groun
   const gyros = [0.14, 0.47, 0.8].slice(0, decor < 0.75 ? 2 : 3)
   for (const u of gyros) {
     const f = track.frameAt(L + u * L)
-    const lift = 8
+    // low enough that the rocking rings cross the deck plane outside the parapets
+    const lift = 5
     const base = roadBasis(f, lift)
     ;[16, 22, 28].forEach((R, k) => {
       const m = base.clone().multiply(scaleM(R))
@@ -126,16 +132,17 @@ export function buildRings(track: Track, c: KaosCircuit, field: RoadField, groun
     })
   }
   // arch tunnels
-  for (const u of [0.3, 0.63, 0.93]) {
-    for (let k = 0; k < 7; k++) {
-      const f = track.frameAt(L + u * L + k * 9)
-      arches.add(roadBasis(f, -0.5).multiply(scaleM(hw + 2.6 + (k % 2) * 0.6)), pal[k % 2])
+  // (their feet stand on the sidewalks, between the barrier and the parapet)
+  for (const u of ARCH_TUNNELS) {
+    for (let k = 0; k < ARCH_N; k++) {
+      const f = track.frameAt(L + u * L + k * ARCH_STEP)
+      arches.add(roadBasis(f, -0.3).multiply(scaleM(hw + ARCH_OUT + (k % 2) * 0.25)), pal[k % 2])
     }
   }
-  // start / finish gate: two big arches
-  for (const ds of [-3, 3]) {
+  // start / finish gate: two arches
+  for (const ds of GATE_S) {
     const f = track.frameAt(L + ds)
-    arches.add(roadBasis(f, -0.5).multiply(scaleM(hw + 5)), pal[ds < 0 ? 2 : 0])
+    arches.add(roadBasis(f, -0.3).multiply(scaleM(hw + ARCH_OUT + 0.6)), pal[ds < 0 ? 2 : 0])
   }
   // ring sculptures standing in the city, turning slowly
   const sculptures = Math.round(5 * decor)
@@ -146,6 +153,7 @@ export function buildRings(track: Track, c: KaosCircuit, field: RoadField, groun
     const z = field.center.z + Math.sin(ang) * rad
     const R = 30 + r() * 30
     if (field.nearest(x, z).dist < R + hw + 15) continue
+    if (towers.some((t) => Math.hypot(t.x - x, t.z - z) < R + Math.hypot(t.w, t.d) / 2 + 4)) continue
     const m = new THREE.Matrix4().makeRotationY(r() * Math.PI).setPosition(x, groundY + R + 10, z).multiply(scaleM(R))
     const i = rings.add(m, pal[k % 3])
     spins.push({ i, base: m, axis: new THREE.Vector3(0, 1, 0), speed: 0.08 + r() * 0.1, amp: -1, phase: r() * 6 })

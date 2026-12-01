@@ -86,4 +86,13 @@ describe('BreakField', () => {
     f.reset()
     expect(f.isBroken(target.id)).toBe(false)
   })
+
+  it('sweeps a fast car through thin props on a long frame (no tunnelling at low fps)', () => {
+    const glass = items.find((i) => i.kind === 'glass') ?? items[0]
+    const f = new BreakField(items)
+    // 70 m/s at a 0.1 s hitch: the car jumps 7 m, past the 3.8 m overlap window of a glass pane
+    expect(f.hits(car(glass.s + 3.5, glass.d), 0, glass.s - 3.5)).toEqual([glass.id])
+    // without the previous position the same jump misses
+    expect(new BreakField(items).hits(car(glass.s + 3.5, glass.d), 0)).toEqual([])
+  })
 })

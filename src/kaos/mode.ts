@@ -24,6 +24,7 @@ import { BossView } from './world/bossView'
 import { loadDragonMesh } from './world/dragonModel'
 import { BreakView } from './world/breakView'
 import { KaosFx } from './world/shards'
+import { WALK_OUT } from './world/deck'
 import { buildNeonWorld, type NeonWorld } from './world/world'
 import { L } from '../i18n'
 
@@ -68,7 +69,9 @@ class KaosMode implements RaceMode {
     this.fx.setPuffs(false)
     this.fx.setTrail(ctx.playerCar.trail ?? null)
     this.kfx = new KaosFx(ctx.camera, ctx.quality.particles)
-    this.breaks = new BreakView(track, circuit, race.cfg.items)
+    const deckHalf = circuit.spec.width / 2 + WALK_OUT
+    this.kfx.setDeck((x, z) => world.field.nearest(x, z).dist > deckHalf, world.groundY)
+    this.breaks = new BreakView(track, circuit, race.cfg.items, ctx.quality.decor < 0.75)
     this.cars = new KaosCars(race, { player: ctx.playerCar.model, applyLook: ctx.playerCar.applyLook, modelFor: ctx.modelFor })
     this.boss = race.dragon === null ? null : new BossView(track, this.kfx, dragonMesh)
     world.landmark.setPerchVisible(this.boss === null)

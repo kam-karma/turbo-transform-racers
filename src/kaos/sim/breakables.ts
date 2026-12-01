@@ -117,6 +117,8 @@ export function layoutBreakables(lapLen: number, width: number, seed: number): B
 }
 
 const NOT_BROKEN = -1
+/** Longest path (m) swept in one frame; anything longer is a teleport. */
+const SWEEP_MAX = 15
 
 export class BreakField {
   /** Race time each item was smashed, or -1. */
@@ -130,12 +132,21 @@ export class BreakField {
     return this.brokenAt[id] !== NOT_BROKEN
   }
 
-  /** Smashes whatever the car (at lap-relative s) touches; returns their ids. */
-  hits(car: Body, time: number): number[] {
+  /**
+   * Smashes whatever the car (at lap-relative s) touches; returns their ids. With `from` (the
+   * car's lap-relative s on the previous frame) the whole path is swept, so a fast car on a
+   * long frame cannot jump over a thin glass pane.
+   */
+  hits(car: Body, time: number, from = car.s): number[] {
     const out: number[] = []
     for (const it of this.items) {
-      if (this.brokenAt[it.id] !== NOT_BROKEN || Math.abs(this.ds(car.s, it.s)) > 6) continue
-      if (overlaps({ ...car, s: it.s + this.ds(car.s, it.s) }, it.s, it.d, it.halfL, it.halfW)) {
+      if (this.brokenAt[it.id] !== NOT_BROKEN) continue
+      const b = this.ds(car.s, it.s)
+      const a = this.ds(from, it.s)
+      // the swept point closest to the item (a teleport or lap wrap counts as no sweep)
+      const near = Math.abs(b - a) > SWEEP_MAX ? b : Math.max(Math.min(a, b), Math.min(0, Math.max(a, b)))
+      if (Math.abs(near) > 6) continue
+      if (overlaps({ ...car, s: it.s + near }, it.s, it.d, it.halfL, it.halfW)) {
         this.brokenAt[it.id] = time
         out.push(it.id)
       }

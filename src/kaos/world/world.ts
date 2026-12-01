@@ -9,12 +9,15 @@ import type { Track } from '../../sim/track'
 import type { KaosCircuit } from '../tracks/index'
 import { buildBackdrop } from './backdrop'
 import { buildBoards, placeBoards } from './billboards'
-import { buildTowers, placeTowers } from './city'
-import { buildLandmark, type Landmark } from './landmark'
+import { buildTowers, placeTowers, towerBlocks } from './city'
+import { buildCityProps } from './cityProps'
+import { loadKit } from './kit'
+import { buildLandmark, LANDMARK_CLEAR, landmarkSpot, type Landmark } from './landmark'
 import { roadField, type RoadField } from './layout'
 import { neonEnvironment } from './materials'
 import { buildRings } from './rings'
 import { buildRoad } from './road'
+import { buildStreet } from './street'
 import { buildStructures } from './structures'
 
 export interface NeonWorld {
@@ -67,17 +70,22 @@ export async function buildNeonWorld(scene: THREE.Scene, renderer: THREE.WebGLRe
   pink.position.set(1, 0.6, -0.4)
   group.add(hemi, cyan, pink)
 
-  const road = buildRoad(track, c)
-  const structures = buildStructures(track, c, groundY)
-  const towers = placeTowers(field, c, q.decor, groundY)
-  const { boards, poles } = placeBoards(track, c, field, towers, q.decor, groundY)
-  const towerView = buildTowers([...towers, ...poles], groundY)
-  const boardView = buildBoards(boards)
-  const rings = buildRings(track, c, field, groundY, q.decor)
+  const kit = await loadKit()
+  const road = buildRoad(track, c, q.particles >= 1)
+  const structures = buildStructures(track, c, groundY, q.decor < 0.75)
+  const spot = landmarkSpot(field, c.spec.width / 2)
+  const towers = placeTowers(field, c, q.decor, groundY, { ...spot, r: LANDMARK_CLEAR })
+  const blocks = towerBlocks(towers, groundY)
+  const { boards, roadside } = placeBoards(track, c, field, towers, q.decor, groundY)
+  const towerView = buildTowers(blocks, groundY, c, q.decor < 0.75)
+  const boardView = buildBoards([...boards, ...roadside], kit, groundY, [c.palette.a, c.palette.b, c.palette.c], q.decor)
+  const cityProps = buildCityProps(towers, blocks, field, groundY, boards, kit, q.decor)
+  const street = buildStreet(track, c, kit, q.decor)
+  const rings = buildRings(track, c, field, groundY, q.decor, towers)
   const backdrop = buildBackdrop(c, field.center, groundY, towers, q.particles)
   const landmark = await buildLandmark(c, field, groundY, q.decor)
   const coins = buildCoins(track, c)
-  group.add(road.mesh, structures, towerView.mesh, boardView.mesh, rings.group, backdrop.group, landmark.group, coins.mesh)
+  group.add(road.mesh, structures, towerView.mesh, boardView.group, cityProps.group, street.group, rings.group, backdrop.group, landmark.group, coins.mesh)
 
   const spin = new THREE.Matrix4()
   const tmp = new THREE.Matrix4()
@@ -96,6 +104,10 @@ export async function buildNeonWorld(scene: THREE.Scene, renderer: THREE.WebGLRe
       road.material.uniforms.uTime.value = t
       towerView.material.uniforms.uTime.value = t
       boardView.material.uniforms.uTime.value = t
+      boardView.update(camera.position)
+      cityProps.update(camera.position)
+      street.update(camera.position)
+      road.setLamps(street.nearestLamps(camera.position))
       rings.update(t)
       backdrop.update(t, camera, dt)
       landmark.update(t)
@@ -107,6 +119,9 @@ export async function buildNeonWorld(scene: THREE.Scene, renderer: THREE.WebGLRe
     },
     dispose() {
       landmark.dispose()
+      boardView.dispose()
+      cityProps.dispose()
+      street.dispose()
       env.dispose()
       group.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.LineSegments) {
