@@ -101,6 +101,55 @@ def decal_shell(name, tree, outline, to3d, direction, offset, mats, spacing=0.05
     return obj_from_bm(name, bm, mats)
 
 
+def ribbon(line, hw, taper=True):
+    """Closed 2D outline of a thin band of half-width hw along a polyline (pointed ends)."""
+    pts = [Vector((a, b)) for a, b in line]
+    left, right = [], []
+    n = len(pts)
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        nn = Vector((-t.y, t.x))
+        w = hw * (0.25 if taper and i in (0, n - 1) else 1.0)
+        left.append(p + nn * w)
+        right.append(p - nn * w)
+    return [tuple(v) for v in left + list(reversed(right))]
+
+
+def extrude_y(name, outline_xz, y0, y1, mats, bevel=0.0, segs=2, mi=0):
+    """Extrudes an (X, Z) outline along Y from y0 to y1 (grille shells, panels), rounded caps."""
+    bm = bmesh.new()
+    vs = [bm.verts.new((x, y0, z)) for x, z in outline_xz]
+    f = bm.faces.new(vs)
+    res = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in [g for g in res['geom'] if isinstance(g, bmesh.types.BMVert)]:
+        v.co.y = y1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bevel > 0:
+        cap = [e for e in bm.edges if abs(e.verts[0].co.y - e.verts[1].co.y) < 1e-6]
+        bmesh.ops.bevel(bm, geom=cap, offset=bevel, segments=segs, profile=0.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='BEAUTY')
+    for f in bm.faces:
+        f.material_index = mi
+        f.smooth = True
+    return obj_from_bm(name, bm, mats)
+
+
+def side_classify(o, base_mat, new_mat, below, side_px, min_abs_nz=0.0):
+    """Livery split along a side-view boundary: faces of base_mat whose centre lies below the
+    curve below(x_px) -> y_px (image y grows downwards) get new_mat. side_px(Y, Z) -> (x, y)."""
+    from kit_core import bm_of, mat_index, set_bm
+    bi, ni = mat_index(o, base_mat), mat_index(o, new_mat)
+    bm = bm_of(o)
+    for f in bm.faces:
+        if f.material_index != bi:
+            continue
+        c = f.calc_center_median()
+        x, y = side_px(c.y, c.z)
+        if y > below(x):
+            f.material_index = ni
+    set_bm(o, bm)
+
+
 # ---------------------------------------------------------------------------------------------
 # swept shapes
 
