@@ -137,7 +137,7 @@ def text(body, size, loc, rot, mat, color, depth=0.25):
     t.data.align_x = 'CENTER'
     t.data.align_y = 'CENTER'
     t.data.bevel_depth = 0
-    t.data.resolution_u = 3
+    t.data.resolution_u = 2
     bpy.ops.object.convert(target='MESH')
     return finish(active(), mat, color, smooth=0.5)
 
@@ -190,7 +190,7 @@ def brick():
 
 def letter_block():
     """Wooden alphabet block, 10 m, with raised letters and an inset border on every face."""
-    cube((10, 10, 10), (0, 0, 5), 'wood', 0xf3dfb8, bevel=0.6, segs=4)
+    cube((10, 10, 10), (0, 0, 5), 'wood', 0xf3dfb8, bevel=0.6, segs=3)
     faces = [
         ('A', (0, -5.02, 5), (math.pi / 2, 0, 0), 0xe8473f), ('B', (0, 5.02, 5), (math.pi / 2, 0, math.pi), 0x2f7de1),
         ('C', (5.02, 0, 5), (math.pi / 2, 0, math.pi / 2), 0x36b37e), ('1', (-5.02, 0, 5), (math.pi / 2, 0, -math.pi / 2), 0xf2b532),
@@ -213,7 +213,7 @@ def letter_block():
                 sx = 0.45 if k % 2 == 0 else 8.2
                 sz = 8.2 if k % 2 == 0 else 0.45
                 size = (abs(side.x) * sx + abs(n.x) * 0.2, abs(side.y) * sx + abs(n.y) * 0.2, sz)
-            cube(size, tuple(c + d * 4.1), 'plastic', col, bevel=0.08, segs=2)
+            cube(size, tuple(c + d * 4.1), 'plastic', col)
 
 
 def rings():
@@ -225,7 +225,7 @@ def rings():
     for i, c in enumerate(cols):
         R = 7.2 - i * 0.85
         r = 2.0 - i * 0.12
-        torus(R, r, (0, 0, z), 'plastic', c, maj=26, mn=10, scale=(1, 1, 0.82))
+        torus(R, r, (0, 0, z), 'plastic', c, maj=22, mn=8, scale=(1, 1, 0.82))
         z += r * 2 * 0.82 + 0.05
     sphere(3.0, (0, 0, z + 2.4), 'plastic', 0xe8473f, seg=24, rings=14)
 

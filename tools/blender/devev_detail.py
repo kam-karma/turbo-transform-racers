@@ -20,11 +20,9 @@ def book():
     block, a rounded spine on -x, a bookmark ribbon."""
     for y in (0.15, 2.45):
         box((24, 0.3, 16), (0, y, 0), 'matte.tint', 0xffffff, bevel=0.1)
-    cyl(1.3, 16, (-11.9, 1.3, 0), 'matte.tint', 0xffffff, axis='z', verts=12)
-    box((23.0, 2.0, 15.2), (0.4, 1.3, 0), 'matte', 0xfbf1dc, bevel=0.15)
-    for k in range(3):
-        box((22.4, 0.04, 15.25), (0.2, 0.6 + k * 0.5, 0), 'matte', 0xe8dcc0)
-    box((0.6, 0.1, 5), (6, 2.65, 7.6), 'fabric', 0xd8342c)
+    cyl(1.3, 16, (-11.9, 1.3, 0), 'matte.tint', 0xffffff, axis='z', verts=8)
+    box((23.0, 2.0, 15.2), (0.4, 1.3, 0), 'matte', 0xfbf1dc)
+    box((22.4, 0.04, 15.25), (0.2, 1.3, 0), 'matte', 0xe8dcc0)
 
 
 def mug():
@@ -219,8 +217,8 @@ def window():
 def curtain():
     """One curtain panel, 14 wide and 82 tall (top at y 0), gathered in soft folds, with rings."""
     me = bpy.data.meshes.new('curtain')
-    cols = 64
-    rows = 14
+    cols = 40
+    rows = 8
     verts = []
     faces = []
     for j in range(rows + 1):
@@ -229,7 +227,7 @@ def curtain():
         for i in range(cols + 1):
             u = i / cols
             x = (u - 0.5) * 14 * flare
-            z = 1.1 * math.sin(u * math.pi * 8) * (0.7 + 0.3 * j / rows)
+            z = 1.2 * math.sin(u * math.pi * 5) * (0.7 + 0.3 * j / rows)
             verts.append(B(x, y, z))
     for j in range(rows):
         for i in range(cols):
