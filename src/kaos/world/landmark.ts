@@ -1,10 +1,9 @@
 /**
  * The Ejderha Kulesi landmark: a tall dark tower with glowing rings near the circuit's heart,
  * a hologram dragon coiled round it, and smaller hologram sky-serpents gliding between the
- * towers. A Tripo `dragon.glb` / `neon-tower.glb` replaces the procedural pieces when present.
+ * towers. The perched dragon is the Tripo `dragon.glb`; the tower is built here.
  */
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { KaosCircuit } from '../tracks/index'
 import { dressDragon, loadDragonMesh, type DragonModel } from './dragonModel'
 import { HoloDragon } from './holoDragon'
@@ -105,25 +104,11 @@ export function landmarkSpot(field: RoadField, hw: number): { x: number; z: numb
   return { x: field.center.x, z: field.max.z + 200 }
 }
 
-async function tryLoad(url: string): Promise<THREE.Object3D | null> {
-  try {
-    return (await new GLTFLoader().loadAsync(url)).scene
-  } catch {
-    return null
-  }
-}
-
 export async function buildLandmark(c: KaosCircuit, field: RoadField, groundY: number, decor: number): Promise<Landmark> {
   const group = new THREE.Group()
   const { x, z } = landmarkSpot(field, c.spec.width / 2)
-  const [glbTower, dragonMesh] = await Promise.all([tryLoad('./models/neon-tower.glb'), loadDragonMesh()])
-  const tower = glbTower ?? towerMesh(c.palette.a, groundY)
-  if (glbTower !== null) {
-    const box = new THREE.Box3().setFromObject(glbTower)
-    const k = (TOWER_H + 50) / Math.max(1, box.max.y - box.min.y)
-    glbTower.scale.setScalar(k)
-    glbTower.position.y = groundY - box.min.y * k
-  }
+  const dragonMesh = await loadDragonMesh()
+  const tower = towerMesh(c.palette.a, groundY)
   tower.position.x += x
   tower.position.z += z
   group.add(tower)

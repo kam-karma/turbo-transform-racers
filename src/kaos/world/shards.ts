@@ -210,6 +210,15 @@ export class KaosFx {
     this.wallMat.uniforms.uTime.value = t
   }
 
+  private offDeck: ((x: number, z: number) => boolean) | null = null
+  private groundY = -Infinity
+
+  /** Shards that land beyond the deck's parapets keep falling to the city floor. */
+  setDeck(offDeck: (x: number, z: number) => boolean, groundY: number): void {
+    this.offDeck = offDeck
+    this.groundY = groundY
+  }
+
   update(dt: number): void {
     const h = Math.min(Math.max(dt, 0), 0.1)
     for (let i = 0; i < this.n; i++) {
@@ -222,6 +231,11 @@ export class KaosFx {
       const i3 = i * 3
       this.v[i3 + 1] -= 22 * h
       for (let k = 0; k < 3; k++) this.p[i3 + k] += this.v[i3 + k] * h
+      if (this.p[i3 + 1] < this.floor[i] + 0.1 && this.v[i3 + 1] < 0 && this.floor[i] > this.groundY && this.offDeck?.(this.p[i3], this.p[i3 + 2]) === true) {
+        // past the parapet: no deck under it, down it goes (and lives long enough to land)
+        this.floor[i] = this.groundY
+        this.life[i * 2 + 1] = Math.max(this.life[i * 2 + 1], this.life[i * 2] + 1.6)
+      }
       if (this.p[i3 + 1] < this.floor[i] + 0.1 && this.v[i3 + 1] < 0) {
         this.p[i3 + 1] = this.floor[i] + 0.1
         this.v[i3 + 1] *= -0.35

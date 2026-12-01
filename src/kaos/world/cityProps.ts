@@ -6,7 +6,7 @@
  * skyscrapers. Nothing goes where a facade billboard hangs.
  */
 import * as THREE from 'three'
-import type { Block, Tower } from './city'
+import { isMechFloor, type Block, type Tower } from './city'
 import { kitMaterial, PropField, type Kit, type PropItem } from './kit'
 import { rand, type RoadField } from './layout'
 
@@ -17,8 +17,8 @@ export interface FacadeBoard {
 }
 
 /** Floor height and bay width per facade style (must match the city shader). */
-const FLOOR_H = [3.9, 3.3, 4.2] as const
-const BAY_W = [3.0, 3.6, 4.8] as const
+const FLOOR_H = [3.2, 3.2, 3.6] as const
+const BAY_W = [1.6, 2.6, 2.0] as const
 
 interface Face {
   /** Outward normal (axis aligned), the face centre, its width and the lateral axis. */
@@ -108,19 +108,20 @@ export function buildCityProps(towers: readonly Tower[], blocks: readonly Block[
         const k0 = Math.ceil((shaft.y - groundY) / fh) + 1
         const k1 = Math.floor((Math.min(shaft.y + shaft.h, roadY + 22) - groundY) / fh) - 1
         const kLo = Math.max(k0, Math.floor((roadY - 18 - groundY) / fh))
-        const balcCols = new Set<number>()
-        if (t.style === 1 && cwF >= 3.15) for (let i = 0; i < nCells; i++) if (r() < 0.22) balcCols.add(i)
+        // balconies span a pair of bays (i, i + 1), centred on the mullion between them
+        const balcPairs = new Set<number>()
+        if (t.style === 1 && cwF * 2 >= 3.1) for (let i = 0; i + 1 < nCells; i += 2) if (r() < 0.3) balcPairs.add(i)
         for (let i = 0; i < nCells; i++) {
           const lat = -face.width / 2 + 0.8 + (i + 0.5) * cwF
+          const inPair = balcPairs.has(i) || balcPairs.has(i - 1)
           for (let k = kLo; k <= k1; k++) {
+            if (isMechFloor(t, k)) continue
             const base = face.centre.clone().addScaledVector(face.lat, lat).setY(groundY + k * fh)
             if (underBoard(base, boards)) continue
-            if (balcCols.has(i)) {
-              if (r() < 0.9) balc.push({ m: onFace(face.n, base.clone().addScaledVector(face.n, 0.01)) })
-            } else if (t.style === 1 && r() < 0.13) {
-              ac.push({ m: onFace(face.n, base.clone().setY(base.y + 0.12).addScaledVector(face.n, 0.31)), c: acCol })
-            } else if (t.style === 0 && r() < 0.03) {
-              ac.push({ m: onFace(face.n, base.clone().setY(base.y + 0.12).addScaledVector(face.n, 0.31)), c: acCol })
+            if (inPair) {
+              if (balcPairs.has(i) && r() < 0.9) balc.push({ m: onFace(face.n, base.clone().addScaledVector(face.lat, cwF / 2).addScaledVector(face.n, 0.01)) })
+            } else if (t.style === 1 && r() < 0.11) {
+              ac.push({ m: onFace(face.n, base.clone().setY(base.y + 0.02).addScaledVector(face.n, 0.31)), c: acCol })
             }
           }
         }
@@ -161,11 +162,13 @@ export function buildCityProps(towers: readonly Tower[], blocks: readonly Block[
   }
   // budgets: the nearest facades keep their detail, the rest is dropped
   const cap = (xs: PropItem[], n: number): PropItem[] => xs.slice(0, Math.round(n * decor * decor))
-  props.add(kit.geo.ac, mat, cap(ac, 320 * decor), 300)
-  props.add(kit.geo.balcony, mat, cap(balc, 320), 320)
+  // low quality keeps the signs and masts; facade and rooftop clutter is high only
+  const high = decor >= 0.75
+  if (high) props.add(kit.geo.ac, mat, cap(ac, 320), 300)
+  if (high) props.add(kit.geo.balcony, mat, cap(balc, 320), 320)
   props.add(kit.geo.sign, mat, cap(signs, 60), 500)
-  props.add(kit.geo.roofac, mat, cap(roofac, 70), 450)
-  props.add(kit.geo.tank, mat, cap(tanks, 50), 450)
+  if (high) props.add(kit.geo.roofac, mat, cap(roofac, 70), 450)
+  if (high) props.add(kit.geo.tank, mat, cap(tanks, 50), 450)
   props.add(kit.geo.mast, mat, cap(masts, 24), 1400)
   return {
     group: props.group,

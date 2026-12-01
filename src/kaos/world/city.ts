@@ -107,8 +107,8 @@ vec3 skyRefl(vec3 r, float seed) {
  * A room behind a window: f is the point on the opening (0..1), rd the view ray in room space
  * (x across, y up, z into the building, already divided by the opening size).
  */
-vec3 room(vec2 id, vec2 f, vec3 rd, float seed, float litP, out float lit) {
-  float r0 = h2(id + seed * 7.3);
+vec3 room(vec2 id, vec2 litId, vec2 f, vec3 rd, float seed, float litP, out float lit) {
+  float r0 = h2(litId + seed * 7.3);
   float r1 = h2(id * 1.37 + seed);
   float r2 = h2(id * 2.11 - seed);
   lit = step(r0, litP);
@@ -178,8 +178,9 @@ void main() {
     float hx = u * wFace;
     float edgeDist = (0.5 - abs(u)) * wFace;
     // floors line up across the blocks of one building (world height)
-    float fh = style < 0.5 ? 3.9 : style < 1.5 ? 3.3 : 4.2;
-    float cw = style < 0.5 ? 3.0 : style < 1.5 ? 3.6 : 4.8;
+    // real proportions next to a 3-4 m kart: 3.2 m storeys, narrow bays
+    float fh = style < 1.5 ? 3.2 : 3.6;
+    float cw = kind > 0.5 && kind < 1.5 ? 4.2 : style < 0.5 ? 1.6 : style < 1.5 ? 2.6 : 2.0;
     float nCells = max(1.0, floor((wFace - 1.6) / cw));
     float cwF = (wFace - 1.6) / nCells;
     float xc = (hx + wFace * 0.5 - 0.8) / cwF;
@@ -187,14 +188,15 @@ void main() {
     vec2 f = vec2(fract(xc), fract(yW / fh));
     float inside = step(0.0, xc) * step(xc, nCells);
     vec3 rd = vec3(dot(V, T), V.y, -dot(V, N));
-    float aa = clamp(max(fwidth(xc), fwidth(yW / fh)) * 1.5 - 0.25, 0.0, 1.0);
+    // far away the grid would shimmer: fade to its average well before a cell is a pixel
+    float aa = clamp(max(fwidth(xc), fwidth(yW / fh)) * 2.2 - 0.3, 0.0, 1.0);
     float litP = (style < 0.5 ? 0.17 : style < 1.5 ? 0.24 : 0.13) + 0.12 * h1(seed * 3.1);
     float fres = pow(1.0 - clamp(-dot(V, N), 0.0, 1.0), 4.0) * 0.55 + 0.05;
     vec3 refl = skyRefl(reflect(V, N), seed) * 0.6;
     // body colour (between the windows)
     vec3 body;
     if (style < 0.5) body = vec3(0.016, 0.022, 0.04) + refl * 0.5;
-    else if (style < 1.5) body = vec3(0.075, 0.07, 0.082) * (0.75 + 0.5 * vnoise(vec2(hx * 0.4, yW * 0.08) + seed)) * (1.0 - 0.25 * smoothstep(0.6, 1.0, vnoise(vec2(hx * 1.3, yW * 0.25))));
+    else if (style < 1.5) body = vec3(0.058, 0.054, 0.066) * (0.75 + 0.5 * vnoise(vec2(hx * 0.4, yW * 0.08) + seed)) * (1.0 - 0.25 * smoothstep(0.6, 1.0, vnoise(vec2(hx * 1.3, yW * 0.25))));
     else body = vec3(0.022, 0.022, 0.032) * (0.85 + 0.3 * step(0.5, fract(yW * 2.2)));
     vec3 avgWin = vec3(0.32, 0.26, 0.2) * litP * 1.4;
     if (kind > 0.5 && kind < 1.5) {
@@ -206,7 +208,7 @@ void main() {
       float shut = step(0.78, r);
       float glass = step(0.35, y) * step(y, sh - 1.7) * step(0.06, f.x) * step(f.x, 0.94) * inside;
       float lit;
-      vec3 shop = room(cell + 31.0, vec2(f.x, (y - 0.35) / (sh - 2.05)), rd / vec3(cwF * 0.88, sh - 2.05, cwF * 0.88), seed, 0.85, lit) * 1.6;
+      vec3 shop = room(cell + 31.0, cell + 31.0, vec2(f.x, (y - 0.35) / (sh - 2.05)), rd / vec3(cwF * 0.88, sh - 2.05, cwF * 0.88), seed, 0.85, lit) * 1.6;
       vec3 shutter = vec3(0.05, 0.05, 0.06) * (0.6 + 0.4 * step(0.5, fract(y * 6.0))) + vCol * 0.04;
       col = mix(body * 0.8, mix(shop * (1.0 - fres) + refl * fres, shutter, shut), glass);
       float letters = step(0.45, vnoise(vec2(hx * 2.2, y * 3.0) + r * 20.0)) * step(abs(f.x - 0.5), 0.38);
@@ -221,36 +223,52 @@ void main() {
       col += vCol * (smoothstep(vScale.y - 0.6, vScale.y - 0.45, y) * 2.6 + smoothstep(0.35, 0.2, y) * 0.8);
     } else {
       vec2 a, b;
-      if (style < 0.5) { a = vec2(0.04, 0.12); b = vec2(0.96, 0.94); }
-      else if (style < 1.5) { a = vec2(0.22, 0.26); b = vec2(0.78, 0.82); }
-      else { a = vec2(0.03, 0.36); b = vec2(0.97, 0.7); }
-      float win = box2(f, a, b) * inside;
-      float lit;
+      if (style < 0.5) { a = vec2(0.05, 0.1); b = vec2(0.95, 0.86); }
+      else if (style < 1.5) { a = vec2(0.27, 0.24); b = vec2(0.73, 0.82); }
+      else { a = vec2(0.03, 0.34); b = vec2(0.97, 0.72); }
+      // a mechanical floor every so often: louvres instead of windows
+      float every = vInfo.w;
+      float mech = step(every - 1.0, mod(cell.y + floor(seed), every));
+      float win = box2(f, a, b) * inside * (1.0 - mech);
       vec2 wf = (f - a) / (b - a);
-      vec3 rm = room(cell, wf, rd / vec3(cwF * (b.x - a.x), fh * (b.y - a.y), cwF * (b.x - a.x)), seed, litP, lit);
+      // lights go by flat / office unit (2-3 bays) and by floor, not window by window
+      float unitW = style < 0.5 ? 3.0 : 2.0;
+      vec2 litId = vec2(floor(cell.x / unitW), cell.y);
+      float floorOn = 0.35 + 1.3 * h2(vec2(cell.y * 1.7, seed));
+      float lit;
+      vec3 rm = room(cell, litId, wf, rd / vec3(cwF * (b.x - a.x), fh * (b.y - a.y), cwF * (b.x - a.x)), seed, litP * floorOn, lit);
       // blinds on some windows
       float bl = step(0.8, h2(cell * 1.9 + seed)) * h2(cell + 9.0);
       float blind = step(1.0 - bl, wf.y) * (0.55 + 0.45 * step(0.4, fract(wf.y * 14.0)));
       rm = mix(rm, (lit > 0.5 ? vec3(1.0, 0.8, 0.55) * 0.4 : vec3(0.015)) * (0.7 + 0.3 * vnoise(wf * 3.0)), blind);
-      vec3 glassC = rm * (1.0 - fres) + refl * fres;
+      // unlit glass mirrors the sky; lit glass shows the room
+      vec3 glassC = rm * (1.0 - fres) + refl * (fres + (1.0 - lit) * 0.35);
+      // mullions and transoms: dark frames that catch a little light
+      float fw = style < 0.5 ? 0.035 : 0.05;
+      float frame = max(1.0 - smoothstep(0.0, fw, min(wf.x, 1.0 - wf.x)), 1.0 - smoothstep(0.0, fw * 1.4, min(wf.y, 1.0 - wf.y)));
+      if (style > 0.5 && style < 1.5) frame = max(frame, max(1.0 - smoothstep(0.0, 0.035, abs(wf.x - 0.5)), 1.0 - smoothstep(0.0, 0.03, abs(wf.y - 0.72))));
+      if (style > 1.5) frame = max(frame, 1.0 - smoothstep(0.0, 0.02, abs(fract(wf.x * 2.0) - 0.5) - 0.48));
+      glassC = mix(glassC, vec3(0.03, 0.032, 0.04) + refl * 0.25, frame * 0.85);
       col = mix(body, glassC, win);
+      // mechanical floors: dark louvres and, on some towers, an accent strip
+      vec3 louvre = vec3(0.028, 0.028, 0.036) * (0.6 + 0.4 * smoothstep(0.3, 0.5, fract(yW * 3.0))) + refl * 0.1;
+      col = mix(col, louvre + vCol * step(0.5, h1(seed * 9.1)) * box2(f, vec2(-1.0, 0.45), vec2(2.0, 0.52)) * 1.6, mech * inside);
       if (style < 0.5) {
-        // mullions catch a little light
-        float mul = (1.0 - smoothstep(0.0, 0.03, min(f.x, 1.0 - f.x))) + (1.0 - smoothstep(0.0, 0.025, min(f.y, 1.0 - f.y)));
-        col += vec3(0.05, 0.055, 0.07) * clamp(mul, 0.0, 1.0) * inside;
+        // spandrel line at every slab
+        col = mix(col, vec3(0.04, 0.045, 0.06) + refl * 0.3, box2(f, vec2(-1.0, 0.0), vec2(2.0, 0.1)) * inside * (1.0 - mech));
       } else if (style < 1.5) {
         // sill below and a shadowed reveal above every window
-        float sill = box2(f, vec2(a.x - 0.04, a.y - 0.05), vec2(b.x + 0.04, a.y)) * inside;
+        float sill = box2(f, vec2(a.x - 0.04, a.y - 0.05), vec2(b.x + 0.04, a.y)) * inside * (1.0 - mech);
         col = mix(col, vec3(0.11, 0.105, 0.12), sill);
-        float reveal = box2(f, vec2(a.x, b.y - 0.08), b) * inside;
-        col *= 1.0 - 0.6 * reveal;
+        float reveal = box2(f, vec2(a.x, b.y - 0.06), b) * inside;
+        col *= 1.0 - 0.5 * reveal;
       } else {
         // neon fins every few bays and an LED band every six floors
-        float fin = step(0.5, h1(seed * 5.0)) * (1.0 - smoothstep(0.0, 0.035, abs(fract(xc / 3.0 + 0.5) - 0.5) * 3.0 * cwF / 3.0));
+        float fin = step(0.5, h1(seed * 5.0)) * (1.0 - smoothstep(0.0, 0.035, abs(fract(xc / 4.0 + 0.5) - 0.5) * 4.0 * cwF / 3.0));
         float band = step(mod(cell.y, 6.0), 0.0) * box2(f, vec2(-1.0, 0.86), vec2(2.0, 0.93));
         col += vCol * (fin * 2.0 + band * 2.2) * inside;
       }
-      col = mix(col, mix(body, avgWin + refl * 0.2, 0.35 + 0.3 * float(style < 0.5)), aa);
+      col = mix(col, mix(body, avgWin + refl * 0.12, 0.4 + 0.3 * float(style < 0.5)), aa);
     }
     // corner pilasters: darker, with a thin highlight on the arris
     float corner = 1.0 - smoothstep(0.55, 0.8, edgeDist);
@@ -269,6 +287,12 @@ void main() {
 `
 
 const GAP = 3
+
+/** Every n-th storey is a louvred mechanical floor (the shader and the facade props agree). */
+export const mechEvery = (t: Tower): number => 9 + (Math.floor(t.seed * 7.31) % 6)
+
+/** True when storey k of a tower is a mechanical floor. */
+export const isMechFloor = (t: Tower, k: number): boolean => (k + Math.floor(t.seed)) % mechEvery(t) === mechEvery(t) - 1
 
 /** Places buildings on a jittered grid round the circuit, clear of the roads and of each other. */
 export function placeTowers(field: RoadField, c: KaosCircuit, decor: number, groundY: number, keepOut?: { x: number; z: number; r: number }): Tower[] {
@@ -352,7 +376,7 @@ export function buildTowers(blocks: readonly Block[], groundY: number, c: KaosCi
   geo.translate(0, 0.5, 0)
   const n = Math.max(1, blocks.length)
   const info = new Float32Array(n * 4)
-  blocks.forEach((b, i) => info.set([b.kind, b.t.style, b.t.seed, 0], i * 4))
+  blocks.forEach((b, i) => info.set([b.kind, b.t.style, b.t.seed, mechEvery(b.t)], i * 4))
   geo.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 4))
   const material = new THREE.ShaderMaterial({
     uniforms: {
