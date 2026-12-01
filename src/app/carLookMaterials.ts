@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three'
 import {
-  GLASS_FRAG, GLASS_FRAG_ROUGH, GLASS_HEAD_FRAG, LAMP_FRAG, LAMP_FRAG_EMISSIVE, LAMP_FRAG_ROUGH, LAMP_HEAD_FRAG,
+  GLASS_FRAG, GLASS_FRAG_EMISSIVE, GLASS_FRAG_ROUGH, GLASS_HEAD_FRAG, LAMP_FRAG, LAMP_FRAG_EMISSIVE, LAMP_FRAG_ROUGH, LAMP_HEAD_FRAG,
   PAINT_FRAG, PAINT_FRAG_EMISSIVE, PAINT_FRAG_ROUGH, PAINT_HEAD_FRAG, PAINT_HEAD_VERT, PAINT_VERT_NORMAL, PAINT_VERT_POS,
   WHEEL_FRAG, WHEEL_FRAG_NORMAL, WHEEL_FRAG_ROUGH, WHEEL_HEAD_FRAG, WHEEL_HEAD_VERT, WHEEL_VERT,
 } from './carLookGlsl'
@@ -81,8 +81,9 @@ function hookGlass(mat: THREE.MeshStandardMaterial, colors: CarColors): void {
       .replace('void main() {', `${GLASS_HEAD_FRAG}\nvoid main() {`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${GLASS_FRAG}`)
       .replace(AFTER_ROUGH, `${AFTER_ROUGH}\n${GLASS_FRAG_ROUGH}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${GLASS_FRAG_EMISSIVE}`)
   }
-  mat.customProgramCacheKey = () => 'kupa-glass-v1'
+  mat.customProgramCacheKey = () => 'kupa-glass-v3'
 }
 
 function hookLamp(mat: THREE.MeshStandardMaterial, colors: CarColors): void {
@@ -136,7 +137,7 @@ export function roleMaterial(role: Role, src: THREE.MeshStandardMaterial, geo: T
     case 'paint':
       return high ? new THREE.MeshPhysicalMaterial(base) : new THREE.MeshStandardMaterial({ ...base, roughness: 0.32, metalness: 0.05 })
     case 'glass': {
-      const m = phys({ ...base, roughness: 0.03, metalness: 0.1, ior: 2.2, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 3.2 })
+      const m = phys({ ...base, roughness: 0.03, metalness: 0.1, ior: 2.33, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 5 })
       hookGlass(m, colors)
       return m
     }

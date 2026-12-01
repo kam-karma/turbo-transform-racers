@@ -131,8 +131,24 @@ float kBodyG = 0.0;
   vec3 kLin = diffuseColor.rgb;
   vec3 kHsv = kHsvOf(kLin);
   kBodyG = kBodyMask(kHsv);
-  vec3 kTint = kLin * 1.5 + vec3(0.006, 0.009, 0.016);
+  vec3 kTint = kLin * 0.9 + vec3(0.004, 0.006, 0.012);
   diffuseColor.rgb = mix(kTint, uPaint * kShadeOf(kHsv), kBodyG);
+}
+`
+
+/**
+ * After emissivemap_fragment: a fresnel sheen and two soft diagonal studio streaks in the
+ * reflection direction (view space), so dark glass always reads as glass and the streaks slide
+ * across it as the car turns, like a car-commercial shot.
+ */
+export const GLASS_FRAG_EMISSIVE = /* glsl */ `
+{
+  vec3 kV = normalize(vViewPosition);
+  vec3 kR = reflect(-kV, normal);
+  float kF = pow(1.0 - clamp(dot(normal, kV), 0.0, 1.0), 3.0);
+  float kU = kR.x * 0.7 + kR.y;
+  float kStreak = (1.0 - smoothstep(0.03, 0.09, abs(kU - 0.42))) + 0.6 * (1.0 - smoothstep(0.015, 0.05, abs(kU - 0.18)));
+  totalEmissiveRadiance += (1.0 - kBodyG) * (vec3(0.85, 0.9, 1.0) * kStreak * 0.28 + vec3(0.5, 0.56, 0.68) * kF * 0.45);
 }
 `
 
