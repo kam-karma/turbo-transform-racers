@@ -6,6 +6,7 @@
  * Contract notes for modes: frame() is also called before start() (intro card, attract view)
  * and after `finished` (victory roll behind the results); both must be safe.
  */
+import type { BreakKind } from '../platform/adFlow'
 import type * as THREE from 'three'
 import { carById, effectiveStats } from '../meta/catalog'
 import { cupById, raceById, type WorldId } from '../meta/cups'
@@ -174,10 +175,10 @@ export class RaceFlow {
     this.hud.hide()
     const cup = cupById(race.cup)!
     this.setScreen(resultsScreen(this.ctx, { raceId: this.raceId, outcome, breakdown: res.breakdown, goldBefore: before.gold, firstRun }, {
-      retry: () => this.breakThen(() => this.retry()),
-      next: (raceId) => this.breakThen(() => void this.play(raceId)),
-      map: () => this.breakThen(() => this.leave({ name: 'cupMap', world: cup.world, tier: cup.tier })),
-      garage: (gift) => this.breakThen(() => this.leave({ name: 'garage', tab: gift === undefined ? 'cars' : 'look', gift })),
+      retry: () => this.breakThen('next-race', () => this.retry()),
+      next: (raceId) => this.breakThen('next-race', () => void this.play(raceId)),
+      map: () => this.breakThen('menu', () => this.leave({ name: 'cupMap', world: cup.world, tier: cup.tier })),
+      garage: (gift) => this.breakThen('menu', () => this.leave({ name: 'garage', tab: gift === undefined ? 'cars' : 'look', gift })),
     }))
   }
 
@@ -188,8 +189,8 @@ export class RaceFlow {
     this.begin()
   }
 
-  private breakThen(fn: () => void): void {
-    void this.ctx.deps.ads.commercialBreak().catch(() => undefined).then(fn)
+  private breakThen(kind: BreakKind, fn: () => void): void {
+    void this.ctx.deps.ads.commercialBreak(kind).catch(() => undefined).then(fn)
   }
 
   private leave(route: Parameters<Ctx['go']>[0]): void {
